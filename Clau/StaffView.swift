@@ -253,9 +253,10 @@ struct StaffView: View {
             return xAt(note.start) + (score.bars ? max(offset, 0.85 * s) : offset) + sign
         }
 
-        // Si el rengle és ple i l'última nota quedaria sobre la doble ratlla, totes s'estrenyen una mica.
-        if score.bars, system.isLast, score.ends || score.repeats, let last = system.notes.last {
-            let over = headX(last) + 1.9 * s - right
+        // Si el rengle és ple i l'última nota quedaria sobre la ratlla del final, totes s'estrenyen una mica.
+        let clearance = (system.isLast && (score.ends || score.repeats) ? 1.9 : 1.2) * s
+        if score.bars, let last = system.notes.last {
+            let over = headX(last) + clearance - right
             if over > 0, last.start > 0 { beatWidth = max(beatWidth - over / CGFloat(last.start), beatWidth * 0.6) }
         }
 
@@ -325,7 +326,7 @@ struct StaffView: View {
             // Al final d'un rengle curt no hi ha ratlla de compàs entremig: el marge sobra.
             let onBar = system.total < total - 0.001 && system.total.truncatingRemainder(dividingBy: meter) < 0.001
             // L'última nota no ha de tocar la ratlla, per curta que sigui.
-            let clear = system.notes.last.map { headX($0) + 1.9 * s } ?? 0
+            let clear = system.notes.last.map { headX($0) + clearance } ?? 0
             let end = max(xAt(system.total) - (onBar ? barPad : 0), min(clear, right))
             if system.isLast, score.ends || score.repeats {
                 barline(in: &context, x: end - 0.55 * s, width: max(1, s * 0.11))

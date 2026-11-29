@@ -1493,7 +1493,7 @@ enum Course {
         id: 7,
         title: "Sortir dels cinc dits",
         summary: "El pas del polze i l'escala de do",
-        lessons: [pasDelPolze, escalaPuja, escalaBaixa]
+        lessons: [pasDelPolze, escalaPuja, escalaBaixa, escalaEsquerra, cim]
     )
 
     /// El do agut, una octava per sobre del do del mig.
@@ -1613,5 +1613,138 @@ enum Course {
             scaleRhythm("Toca-la d'anada i tornada.", escalaAnarITornar, scaleNotes, rounds: 1),
             scaleRhythm("Ara sense els punts: només amb el que veus escrit.", escalaAnarITornar, scaleNotes, rounds: 1, counts: false),
         ]
+    )
+
+    // 46
+    private static let lA = 57, lB = 59
+    private static let leftScale = [lC, lD, lE, lF, lG, lA, lB, C]
+    /// Els dits de l'escala amb l'esquerra: 5, 4, 3, 2, 1 i, quan el dit 3 ha passat per sobre, 3, 2, 1.
+    private static let leftScaleFingers = [lC: 5, lD: 4, lE: 3, lF: 2, lG: 1, lA: 3, lB: 2, C: 1]
+
+    private static func leftScaleKeys(_ marked: [Int], _ score: Score? = nil) -> Keyboard {
+        var keyboard = Keyboard(low: lC, high: C, marked: marked, fingers: leftScaleFingers.filter { marked.contains($0.key) })
+        if score == nil || score?.names == true {
+            for key in marked { keyboard.names[key] = Music.name(key) }
+        }
+        keyboard.score = score
+        return keyboard
+    }
+
+    private static func leftBars(_ tones: [Tone], counts: Bool = true, names: Bool = false) -> Score {
+        Score(tones: tones, names: names, counts: counts, bars: true, bass: true)
+    }
+
+    private static func leftListen(_ text: String, _ notes: [Tone], _ keys: [Int], names: Bool = false) -> Step {
+        .listen(text: text, tones: notes, bpm: 60, keyboard: leftScaleKeys(keys, leftBars(notes, names: names)), pulse: true)
+    }
+
+    private static func leftRhythm(_ text: String, _ notes: [Tone], _ keys: [Int], names: Bool = false, rounds: Int = 2, counts: Bool = true) -> Step {
+        .rhythm(text: text, tones: notes, bpm: 60, rounds: rounds, keyboard: leftScaleKeys(keys, leftBars(notes, counts: counts, names: names)))
+    }
+
+    private static let leftPassKeys = [lG, lA, lB, C]
+    private static let esqCinc = tones([lC, lD, lE, lF]) + [long(lG, 4)]
+    private static let esqPas = tones([lG, lA, lB, C])
+    private static let esqPasBaixa = tones([C, lB, lA, lG])
+    private static let esqPuja = tones(leftScale)
+    private static let esqBaixa = tones(leftScale.reversed())
+    private static let esqTot = esqPuja + esqBaixa
+
+    static let escalaEsquerra = Lesson(
+        id: "7-escala-esquerra", number: 46,
+        title: "L'escala amb l'esquerra",
+        summary: "El mateix camí, amb els dits al revés",
+        minutes: 8,
+        steps: [
+            .look(text: "L'esquerra fa la mateixa escala, però els dits van al revés. Pujant comença pel petit: 5, 4, 3, 2, 1. Quan el polze és al sol, el dit 3 passa per sobre i va al la; després, el 2 i l'1.",
+                  picture: .keyboard(leftScaleKeys(leftScale))),
+            .look(text: "En clau de fa, després del sol venen el la, a la ratlla de dalt; el si, just a sobre, i el do del mig, en una ratlleta pròpia.",
+                  picture: .staff(leftBars(esqPas, counts: false, names: true))),
+            leftListen("Primer, els cinc dits de sempre: de do a sol.", esqCinc, [lC, lD, lE, lF, lG], names: true),
+            leftRhythm("Toca-ho amb l'esquerra: 5, 4, 3, 2, 1. El sol, amb el polze, dura quatre cops.", esqCinc, [lC, lD, lE, lF, lG], names: true),
+            .play("Sense pols: sol amb el polze i la amb el dit 3, que passa per sobre.",
+                  [Goal(accept: .exact(lG), label: "sol", key: lG), Goal(accept: .exact(lA), label: "la", key: lA)],
+                  rounds: 3, keyboard: leftScaleKeys([lG, lA])),
+            leftListen("Escolta el pas: sol, la, si, do.", esqPas, leftPassKeys, names: true),
+            leftRhythm("Toca-ho: 1, el 3 per sobre, 2 i 1.", esqPas, leftPassKeys, names: true),
+            leftRhythm("De baixada: do, si, la, sol. Dits 1, 2, 3, i el polze passa per sota fins al sol.", esqPasBaixa, leftPassKeys, names: true),
+            leftListen("L'escala sencera, pujant fins al do del mig.", esqPuja, leftScale, names: true),
+            leftRhythm("Toca-la: 5, 4, 3, 2, 1, el 3 per sobre, 2 i 1.", esqPuja, leftScale, names: true),
+            leftListen("I baixant. Fins al la, dits 1, 2 i 3; el polze passa per sota, i cap avall.", esqBaixa, leftScale, names: true),
+            leftRhythm("Toca la baixada: 1, 2, 3, el polze per sota, 2, 3, 4 i 5.", esqBaixa, leftScale, names: true),
+            leftListen("Anar i tornar, amb l'esquerra.", esqTot, leftScale),
+            leftRhythm("Toca-la d'anada i tornada.", esqTot, leftScale, rounds: 1),
+            leftRhythm("Ara sense els punts: només amb el que veus escrit.", esqTot, leftScale, rounds: 1, counts: false),
+        ]
+    )
+
+    // 47
+    private static let cimDreta1 = tones([C, D, E, F, G, A, G, F])
+    private static let cimDreta2 = tones([E, F, G, A, B, highC, B, G])
+    private static let cimDreta3 = tones([highC, B, A, G, F, A, G, F])
+    private static let cimDreta4 = tones([E, F, E, D]) + [long(C, 4)]
+    private static let cimDreta = cimDreta1 + cimDreta2 + cimDreta3 + cimDreta4
+
+    /// Dos compassos de melodia, amb una nota de sota a cada un.
+    private static func cimMans(_ melody: [Tone], _ first: Int, _ second: Int) -> [Tone] {
+        withBass(first, Array(melody.prefix(4))) + withBass(second, Array(melody.dropFirst(4)))
+    }
+
+    private static let cim1 = cimMans(cimDreta1, lC, lF)
+    private static let cim2 = cimMans(cimDreta2, lC, lG)
+    private static let cim3 = cimMans(cimDreta3, lC, lF)
+    private static let cim4 = cimMans(cimDreta4, lG, lC)
+    private static let cimTot = cim1 + cim2 + cim3 + cim4
+    private static let cimBaixos = tones([lC, lF, lG, lC])
+
+    /// Les dues mans: l'esquerra a baix, amb tres notes, i la dreta a tota l'escala.
+    private static func cimKeys(_ score: Score? = nil) -> Keyboard {
+        var keyboard = Keyboard(low: lC, high: highC, marked: [lC, lF, lG] + scaleNotes,
+                                fingers: [lC: 5, lF: 2, lG: 1].merging(scaleFingers) { $1 })
+        keyboard.score = score
+        return keyboard
+    }
+
+    private static func cimScore(_ tones: [Tone], counts: Bool = true) -> Score {
+        Score(tones: tones, counts: counts, bars: true, grand: true)
+    }
+
+    private static func cimListen(_ text: String, _ tones: [Tone]) -> Step {
+        .listen(text: text, tones: tones, bpm: 60, keyboard: cimKeys(cimScore(tones)), pulse: true)
+    }
+
+    private static func cimRhythm(_ text: String, _ tones: [Tone], rounds: Int = 2, counts: Bool = true) -> Step {
+        .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds, keyboard: cimKeys(cimScore(tones, counts: counts)))
+    }
+
+    static let cim = Lesson(
+        id: "7-cim", number: 47,
+        title: "Muntanya amunt",
+        summary: "La peça de l'etapa: pujar al cim i tornar",
+        minutes: 12,
+        steps: [
+            .look(text: "La peça de l'etapa és una excursió: la dreta puja per l'escala, arriba al do agut i torna a baixar fins al do del mig. El polze hi passa moltes vegades.",
+                  picture: .staff(bars(cimDreta1, counts: false))),
+            scaleListen("Escolta la melodia sencera.", cimDreta, scaleNotes),
+            scaleRhythm("El primer tros: de do a la, i tornar al fa. Dits 1, 2, 3, 1, 2, 3, 2 i 1.", cimDreta1, scaleNotes),
+            scaleRhythm("El segon: el dit 3 passa per sobre fins al mi, el polze per sota fins al fa, i amunt fins al cim.", cimDreta2, scaleNotes),
+            scaleRhythm("El tercer: del cim cap avall, amb els cinc dits; després fa, la, sol i fa.", cimDreta3, scaleNotes),
+            scaleRhythm("L'últim: mi, fa, mi, re, i el do llarg. Dits 3, 1, 3, 2 i 1.", cimDreta4, scaleNotes),
+            .look(text: "L'esquerra l'acompanya amb tres notes: do amb el dit 5, fa amb el 2 i sol amb el polze. Ara calen dues octaves: si toques a la pantalla del telèfon, posa'l de costat.",
+                  picture: .keyboard(cimKeys())),
+            cimRhythm("L'esquerra sola, una nota a cada cop: do, fa, sol, do.", cimBaixos),
+            cimListen("El primer tros amb les dues mans. L'esquerra aguanta una nota a cada compàs: do i fa.", cim1),
+            cimRhythm("Toca'l. Les mans comencen juntes a cada compàs; l'esquerra aguanta i la dreta continua.", cim1),
+            cimListen("El segon tros: do i sol a sota.", cim2),
+            cimRhythm("Toca'l. Quan la dreta arriba al si, l'esquerra va al sol, amb el polze.", cim2),
+            cimListen("El tercer: do i fa, com al primer.", cim3),
+            cimRhythm("Toca'l. El do agut i el do greu comencen junts, amb els dits 5 de totes dues mans.", cim3),
+            cimListen("L'últim: sol, i els dos do per acabar.", cim4),
+            cimRhythm("Toca'l. L'últim do, amb les dues mans, dura quatre cops.", cim4),
+            cimListen("Sencera, amb les dues mans.", cimTot),
+            cimRhythm("Toca-la sencera.", cimTot, rounds: 1),
+            cimRhythm("Ara sense els punts: només amb el que veus escrit.", cimTot, rounds: 1, counts: false),
+        ],
+        isPiece: true
     )
 }

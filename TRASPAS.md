@@ -87,12 +87,20 @@
 - Vist al Mac: la llista, la primera partitura i el teclat amb els dits a les negres. No s'ha vist a l'iPhone.
 
 ## L43–L45, etapa 7 començada: el pas del polze i l'escala de do (2026-11-29)
-- `Course.stage7` «Sortir dels cinc dits» (surt de `upcoming`; «Acords» queda com a etapa 8). L43 «El pas del polze», L44 «L'escala de do, pujant», L45 «L'escala de do, baixant». Només mà dreta; l'esquerra i la peça de l'etapa encara no hi són.
+- `Course.stage7` «Sortir dels cinc dits» (surt de `upcoming`; «Acords» queda com a etapa 8). L43 «El pas del polze», L44 «L'escala de do, pujant», L45 «L'escala de do, baixant». Només mà dreta; l'esquerra i la peça són a les L46–L47.
 - `scaleKeys`: teclat fins al do agut (72) amb els dits 1 2 3 1 2 3 4 5. L'app no comprova els dits, i el text de la L43 ho diu.
 - `LessonRunner.startRhythm`: amb pantalla o cable, un ritme amb el do agut demana l'octava exacta. El marge d'un error cada vuit notes també hi val: en una escala sencera, un sol do a l'octava equivocada es perdona.
 - `llico.swift`, «octava»: ara també baixa una octava les notes de 72 amunt.
 - `llico.sh 43`, `44` i `45`: tot bé; «octava» falla als passos L44 7, 10, 11 i L45 3; «solta», als de nota llarga curts. Alumne simulat (principiant / ritme propi): L43 84–98 % / 23–77 %; L44 81–99 % / 25–78 %; L45 80–99 % / 20–62 %. No mesura el pas del polze.
 - Partitures mirades totes. No s'ha vist a la pantalla del Mac (estava bloquejada) ni a l'iPhone.
+
+## L46–L47: l'escala amb l'esquerra i la peça de l'etapa 7 (2026-11-29)
+- L46 «L'escala amb l'esquerra» (do greu–do del mig, dits 5 4 3 2 1 3 2 1; el do del mig en clau de fa). L47 «Muntanya amunt»: peça pròpia de vuit compassos, la dreta per tota l'escala amb el pas del polze, l'esquerra amb do, fa i sol de quatre cops. Etapa 7 tancada.
+- El primer intent de la peça (el començament de «Joy to the World») es va descartar: el principiant simulat només la passava un 9 %, perquè gairebé tot són notes llargues.
+- Les dues mans de la L47 necessiten dues octaves (48–72): en un telèfon dret les tecles fan menys de 30 punts. El pas 7 demana posar-lo de costat. No s'ha vist a l'iPhone.
+- Pentagrama: l'última nota d'un rengle ple tampoc no toca la ratlla simple (canvien les L39, L41 i L47).
+- `llico.sh 46` i `47`: tot bé; «octava» falla a tots els passos amb esquerra i «solta», als de notes llargues. A la L47, «octava» no falla als passos 4 i 5 (un do agut entre vuit notes es perdona). Alumne simulat (principiant / ritme propi): L46 82–99 % / 18–76 %; L47 trossos 83–99 % / 41–77 %, sencera 96–100 % / 10–14 %.
+- Vist al Mac: la llista i el teclat de la L46.
 
 ## Auditoria de ChatGPT (2026-11-25)
 - 17 punts sobre el commit 44eb4ba (abans de la L35). Gairebé tots són certs; en Sergi ha dit de començar pels arreglos petits.
