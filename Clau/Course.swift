@@ -1186,10 +1186,10 @@ enum Course {
 
     // 37
     /// Un compàs de melodia amb una nota de sota que comença alhora amb la primera i s'aguanta tot el compàs.
-    private static func withBass(_ bass: Int, _ bar: [Tone]) -> [Tone] {
+    private static func withBass(_ bass: Int, _ bar: [Tone], _ beats: Double = 4) -> [Tone] {
         var tones = bar
         tones[0].also = bass
-        tones[0].alsoHold = 4
+        tones[0].alsoHold = beats
         return tones
     }
 
@@ -1238,7 +1238,7 @@ enum Course {
         id: 6,
         title: "Tres cops i tecles negres",
         summary: "El compàs de tres per quatre, sostinguts i bemolls",
-        lessons: [tresPerQuatre, sostingut, bemoll, becaire]
+        lessons: [tresPerQuatre, sostingut, bemoll, becaire, valsNegre]
     )
 
     /// Una partitura en tres per quatre.
@@ -1414,5 +1414,77 @@ enum Course {
             .rhythm(text: "Toca els quatre compassos. Mira bé cada signe.", tones: bec, bpm: 66, rounds: 1, keyboard: bothKeys(bars(bec))),
             .rhythm(text: "Ara sense els punts: només amb el que veus escrit.", tones: bec, bpm: 66, rounds: 1, keyboard: bothKeys(bars(bec, counts: false))),
         ]
+    )
+
+    // 42
+    /// Les dues mans sobre el teclat, amb els dits que van a les tecles negres.
+    private static let valsHands: Keyboard = {
+        var keyboard = bothHands
+        keyboard.marked += [Eb, Fs]
+        keyboard.fingers[Eb] = 3
+        keyboard.fingers[Fs] = 4
+        return keyboard
+    }()
+
+    private static func valsScore(_ tones: [Tone], counts: Bool = true) -> Score {
+        Score(tones: tones, counts: counts, bars: true, grand: true, meter: 3)
+    }
+
+    private static func valsKeyboard(_ score: Score) -> Keyboard {
+        var keyboard = valsHands
+        keyboard.names = [:]
+        keyboard.score = score
+        return keyboard
+    }
+
+    private static func valsListen(_ text: String, _ tones: [Tone]) -> Step {
+        .listen(text: text, tones: tones, bpm: 60, keyboard: valsKeyboard(valsScore(tones)), pulse: true)
+    }
+
+    private static func valsRhythm(_ text: String, _ tones: [Tone], rounds: Int = 2, counts: Bool = true) -> Step {
+        .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds, keyboard: valsKeyboard(valsScore(tones, counts: counts)))
+    }
+
+    private static let negreDreta1: [Tone] = [Tone(midi: C), Tone(midi: D), mib, long(G, 2), mib]
+    private static let negreBaixos: [Tone] = [long(lC, 3), long(lG, 3)]
+    private static let negre1 = withBass(lC, [Tone(midi: C), Tone(midi: D), mib], 3) + withBass(lC, [long(G, 2), mib], 3)
+    private static let negre2 = withBass(lG, [Tone(midi: F), mib, Tone(midi: D)], 3) + withBass(lC, [long(C, 3)], 3)
+    private static let negreDreta3 = tones([E, F, Fs, G, Fs, F])
+    private static let negre3 = withBass(lC, tones([E, F, Fs]), 3) + withBass(lG, tones([G, Fs, F]), 3)
+    private static let negre4 = withBass(lG, [Tone(midi: E), mib, Tone(midi: D)], 3) + withBass(lC, [long(C, 3)], 3)
+    private static let negreA = negre1 + negre2
+    private static let negreB = negre3 + negre4
+    private static let negreTot = negreA + negreB
+
+    static let valsNegre = Lesson(
+        id: "6-vals", number: 42,
+        title: "Vals de les tecles negres",
+        summary: "La peça de l'etapa, amb les dues mans",
+        minutes: 10,
+        steps: [
+            .look(text: "La peça de l'etapa és un vals, i ho ajunta tot: els compassos de tres, el bemoll, el sostingut i el becaire. La dreta fa la melodia i l'esquerra, una nota llarga a cada compàs.",
+                  picture: .staff(valsScore(negre1, counts: false))),
+            .look(text: "Les mans van on sempre. A la dreta, el dit 3 fa el mi i el mi bemoll; el dit 4, el fa i el fa sostingut.",
+                  picture: .keyboard(valsHands)),
+            valsListen("Primer, només l'esquerra: el do greu i el sol. Cada nota omple tot un compàs de tres.", negreBaixos),
+            valsRhythm("Toca l'esquerra: do amb el dit 5 i sol amb el polze. Aguanta cada nota els tres cops.", negreBaixos),
+            valsListen("Ara la dreta sola: do, re, mi bemoll; sol i mi bemoll.", negreDreta1),
+            valsRhythm("Toca la dreta. Els dos mi són bemolls: el dit 3 va a la tecla negra.", negreDreta1),
+            valsListen("El mateix amb les dues mans. L'esquerra fa dos cops el do, un a cada compàs.", negre1),
+            valsRhythm("Toca els dos compassos. Les mans comencen juntes; l'esquerra aguanta i la dreta continua.", negre1),
+            valsListen("Els dos compassos següents: fa, mi bemoll, re sobre el sol, i el do llarg amb les dues mans.", negre2),
+            valsRhythm("Toca'ls. Al segon compàs, els dos do s'aguanten tres cops.", negre2),
+            valsRhythm("El primer tros sencer: quatre compassos.", negreA, rounds: 1),
+            valsListen("El segon tros comença més clar, amb el mi blanc. Primer la dreta sola: mi, fa, fa sostingut; i tornar, sol, fa sostingut, fa.", negreDreta3),
+            valsRhythm("Toca la dreta. El dit 4 passa del fa a la tecla negra i, al segon compàs, torna a la blanca: hi ha un becaire.", negreDreta3),
+            valsRhythm("Ara amb les dues mans: do a sota al primer compàs i sol al segon.", negre3),
+            valsListen("El final: mi, mi bemoll, re, i el do llarg. A sota, sol i do.", negre4),
+            valsRhythm("Toca el final. El mi comença blanc i tot seguit és bemoll.", negre4),
+            valsRhythm("El segon tros sencer.", negreB, rounds: 1),
+            valsListen("El vals sencer: el primer tros, trist, i el segon, que puja i baixa per les tecles negres.", negreTot),
+            valsRhythm("Toca'l sencer, amb les dues mans.", negreTot, rounds: 1),
+            valsRhythm("Ara sense els punts: només amb el que veus escrit.", negreTot, rounds: 1, counts: false),
+        ],
+        isPiece: true
     )
 }

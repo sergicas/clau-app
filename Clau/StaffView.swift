@@ -234,7 +234,7 @@ struct StaffView: View {
         let signPad: CGFloat = 1.3 * s
         let signed = Set(signs.filter { $0.value.main != nil || $0.value.twin != nil }.keys)
         let signedCount = system.notes.filter { signed.contains($0.index) }.count
-        let beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad, room * 0.3) / CGFloat(total)
+        var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad, room * 0.3) / CGFloat(total)
         /// On comença el cop `beat` dins del rengle. Si hi cau una ratlla de compàs, ja és després del seu marge.
         func xAt(_ beat: Double) -> CGFloat {
             let notesBefore = system.notes.filter { $0.start < beat - 0.001 }
@@ -251,6 +251,12 @@ struct StaffView: View {
             let offset = min(slot * 0.42, 1.7 * s)
             let sign = signed.contains(note.index) ? signPad : 0
             return xAt(note.start) + (score.bars ? max(offset, 0.85 * s) : offset) + sign
+        }
+
+        // Si el rengle és ple i l'última nota quedaria sobre la doble ratlla, totes s'estrenyen una mica.
+        if score.bars, system.isLast, score.ends || score.repeats, let last = system.notes.last {
+            let over = headX(last) + 1.9 * s - right
+            if over > 0, last.start > 0 { beatWidth = max(beatWidth - over / CGFloat(last.start), beatWidth * 0.6) }
         }
 
         for (position, note) in system.notes.enumerated() {
@@ -318,7 +324,9 @@ struct StaffView: View {
         if score.bars, !system.notes.isEmpty {
             // Al final d'un rengle curt no hi ha ratlla de compàs entremig: el marge sobra.
             let onBar = system.total < total - 0.001 && system.total.truncatingRemainder(dividingBy: meter) < 0.001
-            let end = xAt(system.total) - (onBar ? barPad : 0)
+            // L'última nota no ha de tocar la ratlla, per curta que sigui.
+            let clear = system.notes.last.map { headX($0) + 1.9 * s } ?? 0
+            let end = max(xAt(system.total) - (onBar ? barPad : 0), min(clear, right))
             if system.isLast, score.ends || score.repeats {
                 barline(in: &context, x: end - 0.55 * s, width: max(1, s * 0.11))
                 barline(in: &context, x: end, width: s * 0.38)

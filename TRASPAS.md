@@ -79,6 +79,13 @@
 - Vist al Mac: el teclat de la L39 (dit 4 al fa♯) i el pas de tocar el mi♭ de la L40 (el mi blanc diu «No és aquesta», el mi♭ «Bé»). No s'ha vist a l'iPhone.
 - Pendent petit: la veu de VoiceOver diu el nom de les tecles negres sempre amb sostingut (`KeyboardView`, «re♯» per al mi♭).
 
+## L42, la peça de l'etapa 6 (2026-11-29)
+- «Vals de les tecles negres» (id "6-vals", `valsNegre`): vals nou, de vuit compassos, amb les dues mans. La dreta porta mi♭, fa♯ i becaire; l'esquerra, do o sol de tres cops (`withBass(..., 3)`). 20 passos: l'esquerra sola, la dreta sola, cada dos compassos, cada tros i tot sencer. Etapa 6 tancada.
+- Pentagrama: l'última nota ja no toca la doble ratlla. En un rengle curt, la ratlla se'n va més a la dreta; en un de ple, les notes s'estrenyen una mica. Canvia el dibuix de les L32–L42 i n'he mirat una part (L32, L35, L37–L39 i L42).
+- `llico.sh 42`: tot bé; «octava» i «solta» fallen on han de fallar. Alumne simulat (principiant / ritme propi): trossos 52–98 % / 21–77 %; sencer 53–62 % / 6–10 %.
+- Compte: `llico.sh 42 0 octava` demana arguments separats (des de zsh, una variable amb espais és un sol argument i toca bé).
+- Vist al Mac: la llista, la primera partitura i el teclat amb els dits a les negres. No s'ha vist a l'iPhone.
+
 ## Auditoria de ChatGPT (2026-11-25)
 - 17 punts sobre el commit 44eb4ba (abans de la L35). Gairebé tots són certs; en Sergi ha dit de començar pels arreglos petits.
 - **Fets:**
