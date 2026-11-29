@@ -86,6 +86,14 @@
 - Compte: `llico.sh 42 0 octava` demana arguments separats (des de zsh, una variable amb espais és un sol argument i toca bé).
 - Vist al Mac: la llista, la primera partitura i el teclat amb els dits a les negres. No s'ha vist a l'iPhone.
 
+## L43–L45, etapa 7 començada: el pas del polze i l'escala de do (2026-11-29)
+- `Course.stage7` «Sortir dels cinc dits» (surt de `upcoming`; «Acords» queda com a etapa 8). L43 «El pas del polze», L44 «L'escala de do, pujant», L45 «L'escala de do, baixant». Només mà dreta; l'esquerra i la peça de l'etapa encara no hi són.
+- `scaleKeys`: teclat fins al do agut (72) amb els dits 1 2 3 1 2 3 4 5. L'app no comprova els dits, i el text de la L43 ho diu.
+- `LessonRunner.startRhythm`: amb pantalla o cable, un ritme amb el do agut demana l'octava exacta. El marge d'un error cada vuit notes també hi val: en una escala sencera, un sol do a l'octava equivocada es perdona.
+- `llico.swift`, «octava»: ara també baixa una octava les notes de 72 amunt.
+- `llico.sh 43`, `44` i `45`: tot bé; «octava» falla als passos L44 7, 10, 11 i L45 3; «solta», als de nota llarga curts. Alumne simulat (principiant / ritme propi): L43 84–98 % / 23–77 %; L44 81–99 % / 25–78 %; L45 80–99 % / 20–62 %. No mesura el pas del polze.
+- Partitures mirades totes. No s'ha vist a la pantalla del Mac (estava bloquejada) ni a l'iPhone.
+
 ## Auditoria de ChatGPT (2026-11-25)
 - 17 punts sobre el commit 44eb4ba (abans de la L35). Gairebé tots són certs; en Sergi ha dit de començar pels arreglos petits.
 - **Fets:**

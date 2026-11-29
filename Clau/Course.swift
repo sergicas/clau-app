@@ -163,11 +163,10 @@ struct Stage: Identifiable, Equatable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
     static let upcoming: [(title: String, summary: String)] = [
-        ("Sortir dels cinc dits", "El pas del polze, l'escala i les tecles negres"),
         ("Acords", "Do, fa i sol, menors i acompanyar"),
     ]
 
@@ -1486,5 +1485,133 @@ enum Course {
             valsRhythm("Ara sense els punts: només amb el que veus escrit.", negreTot, rounds: 1, counts: false),
         ],
         isPiece: true
+    )
+
+    // MARK: Etapa 7 · Sortir dels cinc dits
+
+    static let stage7 = Stage(
+        id: 7,
+        title: "Sortir dels cinc dits",
+        summary: "El pas del polze i l'escala de do",
+        lessons: [pasDelPolze, escalaPuja, escalaBaixa]
+    )
+
+    /// El do agut, una octava per sobre del do del mig.
+    private static let highC = 72
+
+    /// Els dits de l'escala de do amb la dreta: 1, 2, 3 i, després del pas del polze, 1, 2, 3, 4, 5.
+    private static let scaleFingers = [C: 1, D: 2, E: 3, F: 1, G: 2, A: 3, B: 4, highC: 5]
+
+    private static func scaleKeys(_ marked: [Int], _ score: Score? = nil) -> Keyboard {
+        var keyboard = Keyboard(low: C, high: marked.contains(highC) ? highC : B, marked: marked,
+                                fingers: scaleFingers.filter { marked.contains($0.key) })
+        if score == nil || score?.names == true {
+            for key in marked { keyboard.names[key] = Music.name(key) }
+        }
+        keyboard.score = score
+        return keyboard
+    }
+
+    private static let passing = [C, D, E, F]
+    private static let sixKeys = [C, D, E, F, G, A]
+    private static let topKeys = [F, G, A, B, highC]
+    private static let scaleNotes = [C, D, E, F, G, A, B, highC]
+
+    private static func scaleListen(_ text: String, _ notes: [Tone], _ keys: [Int], names: Bool = false) -> Step {
+        .listen(text: text, tones: notes, bpm: 60, keyboard: scaleKeys(keys, bars(notes, names: names)), pulse: true)
+    }
+
+    private static func scaleRhythm(_ text: String, _ notes: [Tone], _ keys: [Int], names: Bool = false, rounds: Int = 2, counts: Bool = true) -> Step {
+        .rhythm(text: text, tones: notes, bpm: 60, rounds: rounds, keyboard: scaleKeys(keys, bars(notes, counts: counts, names: names)))
+    }
+
+    // 43
+    private static let polzePuja = tones([C, D, E, F])
+    private static let polzeBaixa = tones([F, E, D, C])
+    private static let polzeVa = tones([C, D, E, F, E, F, E, F])
+    private static let polzeSis = tones([C, D, E, F, G, A, G, F])
+    private static let polzeTorna = tones([E, F, E, D]) + [long(C, 4)]
+    private static let polzeTot = polzeSis + polzeTorna
+
+    static let pasDelPolze = Lesson(
+        id: "7-polze", number: 43,
+        title: "El pas del polze",
+        summary: "Anar més enllà del cinquè dit",
+        minutes: 7,
+        steps: [
+            .look(text: "Amb els cinc dits quiets només arribes de do a sol. Per anar més amunt, el polze passa per sota: do, re i mi amb els dits 1, 2 i 3, i el fa, un altre cop amb el polze.",
+                  picture: .keyboard(scaleKeys(passing))),
+            .look(text: "Mentre el dit 3 encara toca el mi, el polze ja va per sota de la mà cap al fa. El colze i el canell no fan cap salt. L'app sent les notes, però no veu els dits: mira-te'ls tu.",
+                  picture: .keyboard(scaleKeys([E, F]))),
+            .play("Sense pols: mi amb el dit 3 i fa amb el polze, que passa per sota.",
+                  [Goal(accept: .exact(E), label: "mi", key: E), Goal(accept: .exact(F), label: "fa", key: F)],
+                  rounds: 3, keyboard: scaleKeys([E, F])),
+            scaleListen("Escolta: do, re, mi, fa. No s'ha de sentir on passa el polze.", polzePuja, passing, names: true),
+            scaleRhythm("Toca-ho amb els dits 1, 2, 3 i 1.", polzePuja, passing, names: true),
+            .look(text: "Per tornar es fa al revés: amb el polze al fa, el dit 3 passa per sobre i va al mi. Després, el 2 i l'1.",
+                  picture: .keyboard(scaleKeys(passing))),
+            scaleRhythm("De baixada: fa, mi, re, do. Dits 1, 3, 2 i 1.", polzeBaixa, passing, names: true),
+            scaleRhythm("Anar i tornar: al segon compàs, el polze i el dit 3 es creuen a cada nota.", polzeVa, passing),
+            scaleListen("Ara, des del fa, la mà continua: sol amb el dit 2 i la amb el dit 3.", polzeSis, sixKeys, names: true),
+            scaleRhythm("Toca-ho. Del la tornes al fa: dits 3, 2 i 1.", polzeSis, sixKeys, names: true),
+            scaleListen("Tota sencera: puja fins al la i torna fins al do.", polzeTot, sixKeys),
+            scaleRhythm("Toca-la sencera. Al tercer compàs els dits es creuen tres vegades abans de baixar.", polzeTot, sixKeys, rounds: 1),
+            scaleRhythm("Ara sense els punts: només amb el que veus escrit.", polzeTot, sixKeys, rounds: 1, counts: false),
+        ]
+    )
+
+    // 44
+    private static let escalaDalt = tones([F, G, A, B]) + [long(highC, 4)]
+    private static let escalaAmunt = tones(scaleNotes)
+    private static let escalaAmuntLlarga = escalaAmunt + tones([B, highC, B, highC])
+
+    static let escalaPuja = Lesson(
+        id: "7-escala-puja", number: 44,
+        title: "L'escala de do, pujant",
+        summary: "Vuit notes, de do a do",
+        minutes: 7,
+        steps: [
+            .look(text: "Una escala és una filera de notes veïnes. La de do va de do a do per totes les blanques: do, re, mi, fa, sol, la, si, do. L'últim do és el mateix nom, una octava més amunt.",
+                  picture: .keyboard(scaleKeys(scaleNotes))),
+            .look(text: "Al pentagrama, després del sol l'escala continua pujant: la, si i do agut. Cada nota va un lloc més amunt, un cop en un espai i un cop en una ratlla.",
+                  picture: .staff(Score(tones: escalaDalt, names: true, bars: true))),
+            .listen(text: "Escolta l'escala sencera. Cada nota és una mica més aguda que l'anterior.", tones: escalaAmunt, bpm: 60,
+                    keyboard: scaleKeys(scaleNotes, bars(escalaAmunt, names: true)), pulse: true),
+            .play("Sense pols: busca el do agut amb el dit 5. Ha de ser aquest, no el do del mig.",
+                  [Goal(accept: .exact(highC), label: "do agut", key: highC)], rounds: 3, keyboard: scaleKeys(topKeys)),
+            scaleRhythm("La primera meitat, amb el pas del polze: do, re, mi, fa.", polzePuja, passing, names: true),
+            scaleListen("La segona meitat: del fa al do agut, els cinc dits seguits.", escalaDalt, topKeys, names: true),
+            scaleRhythm("Toca-ho: fa amb el polze i el do agut amb el dit 5. Aguanta'l quatre cops.", escalaDalt, topKeys, names: true),
+            scaleRhythm("L'escala sencera: 1, 2, 3, el polze per sota, i 1, 2, 3, 4, 5.", escalaAmunt, scaleNotes, names: true),
+            scaleListen("L'escala i, a dalt de tot, si i do agut dues vegades.", escalaAmuntLlarga, scaleNotes),
+            scaleRhythm("Toca-ho. Al final, els dits 4 i 5 fan si i do, si i do.", escalaAmuntLlarga, scaleNotes, rounds: 1),
+            scaleRhythm("Ara sense els punts: només amb el que veus escrit.", escalaAmuntLlarga, scaleNotes, rounds: 1, counts: false),
+        ]
+    )
+
+    // 45
+    private static let baixaDalt = tones([highC, B, A, G]) + [long(F, 4)]
+    private static let baixaPas = tones([G, F, E, D]) + [long(C, 4)]
+    private static let escalaAvall = tones(scaleNotes.reversed())
+    private static let escalaAnarITornar = escalaAmunt + escalaAvall
+
+    static let escalaBaixa = Lesson(
+        id: "7-escala-baixa", number: 45,
+        title: "L'escala de do, baixant",
+        summary: "Anar i tornar",
+        minutes: 8,
+        steps: [
+            .look(text: "L'escala també baixa, i els dits van al revés: 5, 4, 3, 2, 1 del do agut al fa. Llavors el dit 3 passa per sobre del polze i fa el mi, i després el 2 i l'1.",
+                  picture: .keyboard(scaleKeys(scaleNotes))),
+            scaleListen("La primera meitat de la baixada: del do agut al fa, els cinc dits seguits.", baixaDalt, topKeys, names: true),
+            scaleRhythm("Toca-ho: 5, 4, 3, 2, 1. El fa, amb el polze, dura quatre cops.", baixaDalt, topKeys, names: true),
+            scaleListen("Ara el pas: sol, fa, i el dit 3 per sobre fins al mi.", baixaPas, [C, D, E, F, G], names: true),
+            scaleRhythm("Toca-ho: 2, 1, el 3 per sobre, 2 i 1. El do dura quatre cops.", baixaPas, [C, D, E, F, G], names: true),
+            scaleListen("La baixada sencera, de do agut a do.", escalaAvall, scaleNotes, names: true),
+            scaleRhythm("Toca la baixada sencera. Que no s'ajunti ni s'aturi res quan el dit 3 passa per sobre.", escalaAvall, scaleNotes, names: true),
+            scaleListen("Anar i tornar. El do agut es toca dues vegades: acaba la pujada i comença la baixada.", escalaAnarITornar, scaleNotes),
+            scaleRhythm("Toca-la d'anada i tornada.", escalaAnarITornar, scaleNotes, rounds: 1),
+            scaleRhythm("Ara sense els punts: només amb el que veus escrit.", escalaAnarITornar, scaleNotes, rounds: 1, counts: false),
+        ]
     )
 }
