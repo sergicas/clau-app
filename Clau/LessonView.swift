@@ -99,13 +99,16 @@ struct LessonView: View {
 
     private var realLayout: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                realContent
-                    .padding(.horizontal, 22)
-                    .padding(.top, 18)
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: compact ? 900 : 640)
-                    .frame(maxWidth: .infinity)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    realContent
+                        .padding(.horizontal, 22)
+                        .padding(.top, 18)
+                        .padding(.bottom, 24)
+                        .frame(maxWidth: compact ? 900 : 640)
+                        .frame(maxWidth: .infinity)
+                }
+                .onChange(of: scoreRow) { _, row in follow(row, proxy) }
             }
             footer
         }
@@ -148,11 +151,16 @@ struct LessonView: View {
     private var screenLayout: some View {
         if compact {
             HStack(alignment: .top, spacing: 16) {
-                ScrollView {
-                    stepWords
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading) { stepWords }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id("dalt")
+                    }
+                    .scrollIndicatorsFlash(trigger: runner.stepIndex)
+                    .onChange(of: runner.stepIndex) { proxy.scrollTo("dalt", anchor: .top) }
+                    .onChange(of: scoreRow) { _, row in follow(row, proxy) }
                 }
-                .scrollIndicatorsFlash(trigger: runner.stepIndex)
                 // El pols, la velocitat i el que diu l'app, sempre a la vista al costat dels botons.
                 VStack(alignment: .leading, spacing: 8) {
                     stepStatus
@@ -186,6 +194,7 @@ struct LessonView: View {
                 }
                 .scrollIndicatorsFlash(trigger: runner.stepIndex)
                 .onChange(of: runner.stepIndex) { proxy.scrollTo("dalt", anchor: .top) }
+                .onChange(of: scoreRow) { _, row in follow(row, proxy) }
                 .onChange(of: runner.rhythmPhase) { _, phase in
                     if phase != .idle { showScore(proxy) }
                 }
@@ -217,7 +226,44 @@ struct LessonView: View {
         return true
     }
 
+    /// El rengle que s'ha de veure mentre sona o es toca: el de la nota següent, perquè es pugui llegir abans de tocar-la.
+    /// Nil si no sona res o si la partitura només té un rengle (apaïsat, també s'hi va: el text la deixa mig tapada).
+    private var scoreRow: Int? {
+        guard let score = stepScore else { return nil }
+        let view = StaffView(score: score)
+        guard view.rowCount > 1 || (compact && onScreen) else { return nil }
+        let count = max(score.tones.count, 1)
+        switch runner.step {
+        case .look:
+            return nil
+        case .listen:
+            guard runner.isPlaying else { return nil }
+            return view.row(of: min(runner.soundingIndex.map { $0 % count + 1 } ?? 0, count - 1))
+        case .play:
+            return runner.goalIndex > 0 ? view.row(of: min(runner.goalIndex, count - 1)) : nil
+        case .rhythm:
+            guard runner.rhythmPhase != .idle else { return nil }
+            // `rhythmIndex` ja és la nota que ve. Quan l'alumne s'escolta, no hi és: es mira el cop.
+            if let index = runner.rhythmIndex { return view.row(of: index % count) }
+            let length = score.tones.reduce(0) { $0 + $1.beats }
+            let next = ((runner.rhythmBeat ?? -1) + 1).truncatingRemainder(dividingBy: max(length, 1))
+            var start = 0.0
+            for (index, tone) in score.tones.enumerated() {
+                start += tone.beats
+                if next < start - 0.001 { return view.row(of: index) }
+            }
+            return nil
+        }
+    }
+
+    private func follow(_ row: Int?, _ proxy: ScrollViewProxy) {
+        guard let row else { return }
+        withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(StaffView.rowID(row), anchor: row == 0 ? .top : .bottom) }
+    }
+
     private func showScore(_ proxy: ScrollViewProxy) {
+        // Amb més d'un rengle, ja se'n cuida `follow`.
+        guard scoreRow == nil else { return }
         withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("partitura", anchor: .bottom) }
     }
 
@@ -417,6 +463,10 @@ struct LessonView: View {
                     speedPicker
                 }
                 if pulse { pulseLine }
+            } else if onScreen {
+                // Apaïsat, en una sola ratlla no hi cap: la columna es desborda i tapa la partitura.
+                if pulse { pulseDots }
+                speedPicker
             } else {
                 HStack {
                     if pulse { pulseRow }

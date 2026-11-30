@@ -26,13 +26,15 @@ struct KeyboardView: View {
 
     /// Per sota d'aquesta amplada una tecla no es pot tocar bé amb el dit.
     private let narrowest: CGFloat = 30
+    /// Si hi toquen les dues mans, calen totes les tecles alhora: val més estretes que partides en pàgines.
+    private var bothHands: Bool { keyboard.score?.grand == true }
     private let pagerHeight: CGFloat = 44
 
     private var allWhites: Int { (keyboard.low...keyboard.high).filter { !Music.isBlack($0) }.count }
 
     var body: some View {
         let content = GeometryReader { geometry in
-            let paged = pages && geometry.size.width / CGFloat(max(allWhites, 1)) < narrowest
+            let paged = pages && !bothHands && geometry.size.width / CGFloat(max(allWhites, 1)) < narrowest
             let low = paged ? (pageStart ?? keyboard.low) : keyboard.low
             let high = paged ? min(low + 11, keyboard.high) : keyboard.high
             VStack(spacing: 6) {

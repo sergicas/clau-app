@@ -98,13 +98,20 @@ struct StaffView: View {
         return result
     }
 
+    /// El nom d'un rengle, per poder-hi desplaçar la pantalla.
+    static func rowID(_ row: Int) -> String { "rengle-\(row)" }
+    var rowCount: Int { systems.count }
+    /// En quin rengle cau una nota.
+    func row(of index: Int) -> Int { systems.firstIndex { $0.notes.contains { $0.index == index } } ?? 0 }
+
     var body: some View {
         VStack(spacing: 2) {
-            ForEach(Array(systems.enumerated()), id: \.offset) { _, system in
+            ForEach(Array(systems.enumerated()), id: \.offset) { row, system in
                 Canvas { context, size in
                     draw(system, in: &context, width: size.width)
                 }
                 .frame(height: systemHeight)
+                .id(Self.rowID(row))
             }
         }
         .accessibilityElement()

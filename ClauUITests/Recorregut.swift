@@ -46,8 +46,8 @@ final class Recorregut: XCTestCase {
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Lliçó \(number),")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5), "No trobo la lliçó \(number)")
             // La llista és llarga: es busca cap avall i, si no hi és, cap amunt.
-            for _ in 0..<6 where !row.isHittable { app.swipeUp(velocity: .slow) }
-            for _ in 0..<12 where !row.isHittable { app.swipeDown(velocity: .slow) }
+            for _ in 0..<16 where !row.isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<20 where !row.isHittable { app.swipeDown(velocity: .slow) }
             row.tap()
             if app.staticTexts["Lliçó \(number)"].waitForExistence(timeout: 5) { return }
             let close = app.buttons["Tanca la lliçó"].firstMatch
@@ -282,5 +282,47 @@ final class Recorregut: XCTestCase {
         tap("Continua"); tap("Ara jo")
         capture("e09-l32-primer-tros")
         tap("Tanca la lliçó")
+    }
+
+    /// Passa al pas següent, sigui quin sigui el botó que hi ha.
+    private func advance() {
+        for label in ["Continua", "Ara jo", "Salta aquest pas"] {
+            let button = app.buttons[label].firstMatch
+            if button.exists, button.isHittable { button.tap(); return }
+        }
+        XCTFail("No trobo com passar de pas")
+    }
+
+    /// Etapes 6 i 7: captures de les peces, dret i de costat, i les tecles del pas de les dues mans.
+    func testEtapesSisISet() {
+        for (name, orientation) in [("dret", UIDeviceOrientation.portrait), ("costat", .landscapeLeft)] {
+            XCUIDevice.shared.orientation = .portrait
+            launch(instrument: "screen")
+            for (lesson, wanted, whole) in [(42, [1, 2, 8], 18), (47, [1, 7, 8, 10], 17)] {
+                XCUIDevice.shared.orientation = .portrait
+                open(lesson: lesson)
+                XCUIDevice.shared.orientation = orientation
+                sleep(2)
+                for step in 1...whole + 1 {
+                    if step > 1 { advance(); usleep(600_000) }
+                    if wanted.contains(step) {
+                        capture("s-l\(lesson)-pas\(step)-\(name)")
+                        let keys = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tecla-'")).allElementsBoundByIndex
+                        print("TECLES l\(lesson) pas \(step) \(name): \(keys.count); blanca \(keys.first.map { $0.frame.width } ?? 0)")
+                    }
+                    if step == (lesson == 42 ? 7 : 9) { sleep(5); capture("s-l\(lesson)-sona-\(name)") }
+                    // La peça sencera: es mira el començament i el segon rengle mentre sona i mentre es toca.
+                    if step >= whole {
+                        if step > whole { tap("Comença") }
+                        sleep(6); capture("s-l\(lesson)-pas\(step)a-\(name)")
+                        sleep(24); capture("s-l\(lesson)-pas\(step)b-\(name)")
+                    }
+                }
+                XCUIDevice.shared.orientation = .portrait
+                sleep(1)
+                tap("Tanca la lliçó")
+            }
+        }
+        XCUIDevice.shared.orientation = .portrait
     }
 }

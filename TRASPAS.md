@@ -102,6 +102,14 @@
 - `llico.sh 46` i `47`: tot bé; «octava» falla a tots els passos amb esquerra i «solta», als de notes llargues. A la L47, «octava» no falla als passos 4 i 5 (un do agut entre vuit notes es perdona). Alumne simulat (principiant / ritme propi): L46 82–99 % / 18–76 %; L47 trossos 83–99 % / 41–77 %, sencera 96–100 % / 10–14 %.
 - Vist al Mac: la llista i el teclat de la L46.
 
+## Vist a l'iPhone (2026-11-30)
+- iPhone 16 Pro Max, per cable: `testEtapesSisISet` obre la L42 i la L47, dret i de costat, i en captura els passos i la peça sencera sonant i tocant-se. Passa. El test no toca les notes: no s'hi ha provat tocar amb dos dits, ni cap telèfon més petit, ni un piano.
+- Arreglat:
+  - Amb les dues mans (`score.grand`), el teclat no es parteix mai en pàgines: a la L47 dret calien dues octaves i només se'n veia una. Les tecles fan 29,7 punts al Pro Max; en un telèfon petit, uns 25.
+  - La partitura segueix el rengle que sona (`LessonView.scoreRow`, `follow`). De costat no es desplaçava, i el segon rengle de les peces no es veia mentre es tocava.
+  - De costat, als passos d'escoltar, el pols i la velocitat no cabien en una ratlla i la columna tapava el final de la partitura: ara van en dues.
+- Instal·lada la versió amb la L47 a l'iPhone (Release) i al Mac.
+
 ## Auditoria de ChatGPT (2026-11-25)
 - 17 punts sobre el commit 44eb4ba (abans de la L35). Gairebé tots són certs; en Sergi ha dit de començar pels arreglos petits.
 - **Fets:**
