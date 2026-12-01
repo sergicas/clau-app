@@ -1386,6 +1386,8 @@ enum Course {
     )
 
     // 41
+    /// Sense becaire: el bemoll val pels dos mi del primer compàs i s'acaba a la ratlla.
+    private static let becRatlla: [Tone] = [mib, Tone(midi: D), mib, Tone(midi: C)] + [long(E, 2), long(C, 2)]
     private static let becA: [Tone] = [Tone(midi: C), Tone(midi: D), mib, Tone(midi: E)] + [long(F, 2), long(E, 2)]
     private static let becB: [Tone] = tones([G, Fs, F, E]) + [long(D, 2), long(C, 2)]
     private static let bec = becA + becB
@@ -1396,15 +1398,15 @@ enum Course {
         summary: "Tornar a la tecla blanca",
         minutes: 7,
         steps: [
-            .look(text: "Un bemoll o un sostingut val fins a la ratlla de compàs. Si dins del mateix compàs la nota ha de tornar a ser blanca, porta aquest signe: el becaire, ♮.",
+            .look(text: "Un bemoll o un sostingut val fins a la ratlla de compàs. Si vols anul·lar-lo abans, dins del mateix compàs, la nota porta aquest signe: el becaire, ♮. Aquí, el primer mi és bemoll i el segon torna a ser el mi de sempre.",
                   picture: .staff(Score(tones: Array(becA.prefix(4)), names: true, bars: true, ends: false))),
-            .look(text: "Després de la ratlla de compàs, el bemoll ja no hi és: el mi del segon compàs és blanc, encara que no porti cap signe.",
-                  picture: .staff(Score(tones: becA, names: true, bars: true))),
-            .listen(text: "Escolta: do, re, mi bemoll, mi. Del bemoll al becaire, la tecla del costat.", tones: becA, bpm: 66,
+            .look(text: "I si no hi ha cap becaire? Llavors el bemoll s'acaba tot sol a la ratlla. Els dos mi del primer compàs són bemolls; el del segon torna a ser el mi de sempre, encara que no porti cap signe.",
+                  picture: .staff(Score(tones: becRatlla, names: true, bars: true))),
+            .listen(text: "Escolta: do, re, mi bemoll, mi. El becaire anul·la el bemoll i es toca la tecla blanca.", tones: becA, bpm: 66,
                     keyboard: bothKeys(bars(becA, names: true)), pulse: true),
             .rhythm(text: "Toca-ho. El dit 3 va primer a la tecla negra i després a la blanca.", tones: becA, bpm: 66, rounds: 2,
                     keyboard: bothKeys(bars(becA, names: true))),
-            .listen(text: "Ara amb el sostingut: sol, fa sostingut, fa i mi. El fa porta becaire perquè torna a ser blanc.", tones: becB, bpm: 66,
+            .listen(text: "Ara amb el sostingut: sol, fa sostingut, fa i mi. El becaire anul·la el sostingut: el segon fa es toca a la tecla blanca.", tones: becB, bpm: 66,
                     keyboard: bothKeys(bars(becB, names: true)), pulse: true),
             .rhythm(text: "Toca-ho. El dit 4 fa el fa sostingut i després el fa.", tones: becB, bpm: 66, rounds: 2,
                     keyboard: bothKeys(bars(becB, names: true))),
@@ -1474,11 +1476,11 @@ enum Course {
             valsListen("Els dos compassos següents: fa, mi bemoll, re sobre el sol, i el do llarg amb les dues mans.", negre2),
             valsRhythm("Toca'ls. Al segon compàs, els dos do s'aguanten tres cops.", negre2),
             valsRhythm("El primer tros sencer: quatre compassos.", negreA, rounds: 1),
-            valsListen("El segon tros comença més clar, amb el mi blanc. Primer la dreta sola: mi, fa, fa sostingut; i tornar, sol, fa sostingut, fa.", negreDreta3),
+            valsListen("El segon tros comença més clar, amb el mi sense bemoll. Primer la dreta sola: mi, fa, fa sostingut; i tornar, sol, fa sostingut, fa.", negreDreta3),
             valsRhythm("Toca la dreta. El dit 4 passa del fa a la tecla negra i, al segon compàs, torna a la blanca: hi ha un becaire.", negreDreta3),
             valsRhythm("Ara amb les dues mans: do a sota al primer compàs i sol al segon.", negre3),
             valsListen("El final: mi, mi bemoll, re, i el do llarg. A sota, sol i do.", negre4),
-            valsRhythm("Toca el final. El mi comença blanc i tot seguit és bemoll.", negre4),
+            valsRhythm("Toca el final. El primer mi és a la tecla blanca, i el segon és bemoll.", negre4),
             valsRhythm("El segon tros sencer.", negreB, rounds: 1),
             valsListen("El vals sencer: el primer tros, trist, i el segon, que puja i baixa per les tecles negres.", negreTot),
             valsRhythm("Toca'l sencer, amb les dues mans.", negreTot, rounds: 1),

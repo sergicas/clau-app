@@ -110,6 +110,11 @@
   - De costat, als passos d'escoltar, el pols i la velocitat no cabien en una ratlla i la columna tapava el final de la partitura: ara van en dues.
 - Instal·lada la versió amb la L47 a l'iPhone (Release) i al Mac.
 
+## L41 corregida (2026-12-01)
+- En Sergi va avisar que l'explicació era errònia. El pas 2 deia que el bemoll s'acaba a la ratlla, però l'exemple ja l'havia anul·lat amb un becaire. Ara l'exemple és `becRatlla` (mi♭ re mi♭ do | mi do), sense becaire.
+- A les L41 i L42 ja no es diu «el mi blanc»: es confon amb la blanca, la figura de dos cops. «Blanca» només es diu de la tecla o de la figura.
+- En Sergi ha provat l'app a l'iPhone (2026-12-01) i ha dit «va bé».
+
 ## Auditoria de ChatGPT (2026-11-25)
 - 17 punts sobre el commit 44eb4ba (abans de la L35). Gairebé tots són certs; en Sergi ha dit de començar pels arreglos petits.
 - **Fets:**
