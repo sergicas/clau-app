@@ -100,6 +100,8 @@ struct Score: Equatable {
     var grand = false
     /// Cops a cada compàs: 4 (el quatre per quatre de sempre) o 3 (tres per quatre, com un vals).
     var meter = 4
+    /// Cops a cada rengle, si ha de ser més ample que el de sempre: els bemolls i els sostinguts demanen lloc.
+    var rowBeats: Int?
 }
 
 /// El teclat dibuixat que acompanya un pas.
@@ -1761,8 +1763,8 @@ enum Course {
     static let stage8 = Stage(
         id: 8,
         title: "Acords",
-        summary: "Tres notes alhora: do, fa, sol i do menor",
-        lessons: [acordDo, acordsFaSol, acordMenor]
+        summary: "Tres notes alhora, i acompanyar una melodia",
+        lessons: [acordDo, acordsFaSol, acordMenor, acompanyar, nuvols]
     )
 
     /// Un acord: la nota de més avall i les altres.
@@ -1893,4 +1895,157 @@ enum Course {
             chordRhythm("Ara sense els punts: només amb el que veus escrit.", menorAlternat, bothThirds, right: true, rounds: 1, counts: false),
         ]
     )
+
+    // 51
+    /// Un compàs de melodia amb un acord sencer a sota, que comença amb la primera nota.
+    private static func withChord(_ keys: [Int], _ bar: [Tone], flat: Bool = false) -> [Tone] {
+        var tones = withBass(keys[0], bar)
+        tones[0].chord = Array(keys.dropFirst())
+        tones[0].flat = flat
+        return tones
+    }
+
+    private static let leftCm = [lC, 51, lG]
+
+    /// Les dues mans: l'esquerra amb els acords i la dreta amb els cinc dits de sempre.
+    private static func bothKeys(_ left: [Int], _ right: [Int], _ score: Score? = nil) -> Keyboard {
+        var keyboard = Keyboard(low: 47, high: B, marked: left + right,
+                                fingers: leftChordFingers.merging([51: 3, C: 1, D: 2, Eb: 3, E: 3, F: 4, G: 5]) { $1 }
+                                    .filter { (left + right).contains($0.key) })
+        keyboard.score = score
+        return keyboard
+    }
+
+    /// Les tecles d'un tros, separades per mans.
+    private static func handKeys(_ tones: [Tone]) -> (left: [Int], right: [Int]) {
+        let all = Set(tones.flatMap { [$0.midi] + $0.others.map(\.midi) })
+        return (all.filter { $0 < C }.sorted(), all.filter { $0 >= C }.sorted())
+    }
+
+    /// Amb bemolls, dos compassos per rengle: amb quatre, els signes toquen els pals.
+    private static func bothScore(_ tones: [Tone], counts: Bool = true) -> Score {
+        Score(tones: tones, counts: counts, bars: true, grand: true, rowBeats: tones.contains(where: \.flat) ? 8 : nil)
+    }
+
+    private static func bothListen(_ text: String, _ tones: [Tone]) -> Step {
+        let keys = handKeys(tones)
+        return .listen(text: text, tones: tones, bpm: 60,
+                       keyboard: bothKeys(keys.left, keys.right, bothScore(tones)), pulse: true)
+    }
+
+    private static func bothRhythm(_ text: String, _ tones: [Tone], rounds: Int = 2, counts: Bool = true) -> Step {
+        let keys = handKeys(tones)
+        return .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds,
+                       keyboard: bothKeys(keys.left, keys.right, bothScore(tones, counts: counts)))
+    }
+
+    private static func handRhythm(_ text: String, _ tones: [Tone]) -> Step {
+        let keys = handKeys(tones).right
+        return .rhythm(text: text, tones: tones, bpm: 60, rounds: 2,
+                       keyboard: bothKeys([], keys, Score(tones: tones, counts: true, bars: true)).rightHandOnly)
+    }
+
+    private static func handListen(_ text: String, _ tones: [Tone]) -> Step {
+        let keys = handKeys(tones).right
+        return .listen(text: text, tones: tones, bpm: 60,
+                       keyboard: bothKeys([], keys, Score(tones: tones, counts: true, bars: true)).rightHandOnly, pulse: true)
+    }
+
+    private static let acomp1 = tones([E, G, E, C]), acomp2 = tones([F, E, F, G])
+    private static let acomp3 = tones([D, F, E, D]), acomp4 = [long(C, 4)]
+    private static let acompDreta = acomp1 + acomp2 + acomp3 + acomp4
+    private static let acompCompas = withChord(leftC, acomp1)
+    private static let acompA = withChord(leftC, acomp1) + withChord(leftF, acomp2)
+    private static let acompB = withChord(leftG, acomp3) + withChord(leftC, acomp4)
+    private static let acompBaixos = withBass(lC, acomp1) + withBass(lF, acomp2) + withBass(lG, acomp3) + withBass(lC, acomp4)
+
+    static let acompanyar = Lesson(
+        id: "8-acompanyar", number: 51,
+        title: "Acompanyar una melodia",
+        summary: "La dreta canta, l'esquerra fa els acords",
+        minutes: 11,
+        steps: [
+            .look(text: "Acompanyar és posar acords sota una melodia. L'esquerra en toca un a cada compàs i l'aguanta; la dreta continua cantant a sobre. Si toques a la pantalla del telèfon, posa'l de costat.",
+                  picture: .staff(Score(tones: acompCompas, bars: true, ends: false, grand: true))),
+            handListen("La melodia sola: va de do a sol, amb els cinc dits de la dreta.", acompDreta),
+            handRhythm("Toca-la amb la dreta.", acompDreta),
+            .look(text: "Quin acord hi posem? Un que tingui la nota que comença el compàs. El mi és a l'acord de do; el fa, al de fa; el re, al de sol. De vegades n'hi va bé més d'un: llavors tria l'orella.",
+                  picture: .staff(bars(acompDreta, counts: false, names: true))),
+            chordListen("Els acords sols, quatre de cada: do, fa, sol i do.", tresAcords, allChordKeys),
+            chordRhythm("Toca'ls amb l'esquerra. Aquí cada acord es repeteix a cada cop; amb la melodia, només en tocaràs un per compàs i l'aguantaràs.", tresAcords, allChordKeys),
+            bothListen("Abans, amb una sola nota a l'esquerra: do, fa, sol i do.", acompBaixos),
+            bothRhythm("Toca-ho amb les dues mans. Així, més endavant, només caldrà afegir-hi dits.", acompBaixos),
+            bothListen("Ara, un compàs amb l'acord de do. Les dues mans comencen juntes.", acompCompas),
+            bothRhythm("Toca-ho. L'esquerra es queda quieta; la dreta continua.", acompCompas),
+            bothListen("Els dos primers compassos: do i fa.", acompA),
+            bothRhythm("Toca'ls. Al canvi, el dit 5 de l'esquerra no es mou de lloc: torna a tocar el do.", acompA),
+            bothListen("Els dos últims: sol i do.", acompB),
+            bothRhythm("Toca'ls. Al canvi, el polze torna a tocar el sol.", acompB),
+            bothListen("Tot seguit.", acompA + acompB),
+            bothRhythm("Toca-ho sencer. Si et perds, atura't i torna-ho a fer més lent: els acords arriben a poc a poc.", acompA + acompB, rounds: 1),
+            bothRhythm("Ara sense els punts: només amb el que veus escrit.", acompA + acompB, rounds: 1, counts: false),
+        ]
+    )
+
+    // 52
+    private static let sol1 = tones([C, E, G, E]), sol2 = tones([F, G, F, E])
+    private static let sol3 = tones([D, E, F, D]), sol4 = tones([E, D]) + [long(C, 2)]
+    private static let nuvol1 = [Tone(midi: C), mib, Tone(midi: G), mib], nuvol2 = tones([D, F, G, F])
+    private static let nuvol3 = [mib, Tone(midi: D), Tone(midi: C), mib], nuvol4 = tones([D, C, D, G])
+    private static let claror4 = [long(C, 4)]
+
+    private static let solDreta = sol1 + sol2 + sol3 + sol4
+    private static let nuvolDreta = nuvol1 + nuvol2 + nuvol3 + nuvol4
+    private static let sol12 = withChord(leftC, sol1) + withChord(leftF, sol2)
+    private static let sol34 = withChord(leftG, sol3) + withChord(leftC, sol4)
+    private static let nuvol12 = withChord(leftCm, nuvol1, flat: true) + withChord(leftG, nuvol2)
+    private static let nuvol34 = withChord(leftCm, nuvol3, flat: true) + withChord(leftG, nuvol4)
+    private static let claror34 = withChord(leftG, sol3) + withChord(leftC, claror4)
+    private static let fourCm = Array(repeating: chord(leftCm, flat: true), count: 4)
+    private static let nuvolAcords = fourCm + four(leftG) + fourCm + four(leftG)
+    private static let nuvolsTot = sol12 + sol34 + nuvol12 + nuvol34 + sol12 + claror34
+
+    static let nuvols = Lesson(
+        id: "8-nuvols", number: 52,
+        title: "Núvols i claror",
+        summary: "La peça de l'etapa: una melodia amb acords",
+        minutes: 15,
+        steps: [
+            .look(text: "L'última peça té tres parts de quatre compassos. La primera és clara, amb acords majors; a la segona arriben els núvols, amb l'acord de do menor; a la tercera, torna la claror.",
+                  picture: .symbol("cloud.sun.fill")),
+            bothListen("Escolta-la sencera.", nuvolsTot),
+            handRhythm("La part clara, amb la dreta: els cinc dits de sempre.", solDreta),
+            chordRhythm("Els acords de la part clara, amb l'esquerra: do, fa, sol i do, quatre de cada.", tresAcords, allChordKeys),
+            bothListen("Els dos primers compassos, amb les dues mans: do i fa.", sol12),
+            bothRhythm("Toca'ls.", sol12),
+            bothListen("Els dos següents: sol i do.", sol34),
+            bothRhythm("Toca'ls. L'últim do de la dreta dura dos cops.", sol34),
+            bothRhythm("La part clara, sencera.", sol12 + sol34),
+            .look(text: "Ara, els núvols. L'esquerra ja sap el do major; per fer-lo menor, el dit 3 baixa del mi al mi bemoll. La dreta fa el mateix: el dit 3 va a la tecla negra.",
+                  picture: .keyboard(bothKeys(leftCm, [C, D, Eb, F, G]))),
+            handRhythm("Els núvols, amb la dreta. El bemoll val fins al final del compàs.", nuvolDreta),
+            chordNotes("Les notes del do menor amb l'esquerra, d'una en una: do, mi bemoll i sol.", leftCm),
+            chordRhythm("Els acords dels núvols: do menor, sol, do menor i sol, quatre de cada. El polze sempre fa la mateixa nota: el sol.", nuvolAcords, [47, lC, lD, 51, lG]),
+            bothListen("Els dos primers compassos dels núvols: do menor i sol.", nuvol12),
+            bothRhythm("Toca'ls.", nuvol12),
+            bothListen("Els dos següents, amb els mateixos acords.", nuvol34),
+            bothRhythm("Toca'ls. L'última nota queda a l'aire: sembla que esperi que els núvols marxin.", nuvol34),
+            bothRhythm("La part dels núvols, sencera.", nuvol12 + nuvol34),
+            bothListen("El final. El mi torna a ser natural, i l'últim do dura quatre cops.", sol12 + claror34),
+            bothRhythm("Toca la tercera part.", sol12 + claror34),
+            bothListen("Sencera: claror, núvols i claror.", nuvolsTot),
+            bothRhythm("Toca-la sencera.", nuvolsTot, rounds: 1),
+            bothRhythm("Ara sense els punts: només amb el que veus escrit.", nuvolsTot, rounds: 1, counts: false),
+        ],
+        isPiece: true
+    )
+}
+
+private extension Keyboard {
+    /// Només la mitja part de la dreta.
+    var rightHandOnly: Keyboard {
+        var keyboard = self
+        keyboard.low = 60
+        return keyboard
+    }
 }

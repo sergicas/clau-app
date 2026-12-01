@@ -125,6 +125,14 @@
 - L41: els textos ja no diuen que el becaire torna la nota «blanca» (en Sergi: semblava que convertia una negra en una blanca).
 - No s'ha vist a l'iPhone, ni tocat amb tres dits, ni amb un piano.
 
+## L51–L52, etapa 8 tancada: acompanyar i la peça (2026-12-01)
+- L51 «Acompanyar una melodia» (melodia original, un acord per compàs a l'esquerra: do, fa, sol, do) i L52 «Núvols i claror» (peça original de dotze compassos: claror en do major, núvols amb do menor, claror). Amb això el curs previst és complet: 52 lliçons, 8 etapes.
+- Jutge: (1) si la primera tecla d'un grup de notes alhora és equivocada, l'error passa a una germana pendent quan arriba la bona (abans una sola tecla feia fallar tot l'acord); (2) amb acords, aixecar-ne un massa aviat és un sol error. Cinc proves noves a `proves/main.swift`; les xifres de l'alumne a L1–L50 no canvien.
+- `Score.rowBeats`: cops per rengle. Les partitures de dues mans amb bemolls en porten dos compassos (amb quatre, el signe tocava un pal). Els dibuixos de L1–L50 no canvien.
+- Els acords sols es toquen en negres: en rodones, el principiant simulat només passava un 31 %.
+- `proves/llico.sh`: 47, 49, 51 i 52 bé; 51 «octava» i «solta», falla com toca. Alumne (principiant / ritme propi): L51 81–100 % / 17–75 %; L52 passos 74–100 % / 16–47 %, peça sencera 60–78 % / 3–6 %.
+- Vist al Mac (llista, L52 passos 1 i 2 sonant). Instal·lada a l'iPhone (Release), però no s'hi ha provat. Sense provar: amb els dits a la pantalla, piano, micròfon, com sona.
+
 ## Auditoria de ChatGPT (2026-11-25)
 - 17 punts sobre el commit 44eb4ba (abans de la L35). Gairebé tots són certs; en Sergi ha dit de començar pels arreglos petits.
 - **Fets:**

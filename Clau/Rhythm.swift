@@ -43,6 +43,9 @@ struct RhythmJudge {
     /// Tocs de més que han caigut dins d'un silenci.
     private var restStrays = 0
     private var firstWrong: (heard: Int, wanted: Int)?
+    /// De quina nota parlen `firstWrong` i `firstOctave`.
+    private var firstWrongNote: Int?
+    private var firstOctaveNote: Int?
     /// Tot el que s'ha tocat, per poder explicar què ha passat.
     private var presses: [(midi: Int, time: Double, result: String)] = []
     /// La primera nota llarga que no s'ha esperat prou: quina és i quants cops dura.
@@ -128,6 +131,27 @@ struct RhythmJudge {
             return .hit
         }
 
+        // Una tecla equivocada ha ocupat el lloc d'una nota que comença alhora amb altres, i ara arriba la bona: l'error passa
+        // a una germana que encara espera. Si no, una sola tecla dolenta faria fallar totes les que venen després.
+        if let index = notes.indices.first(where: { marks[$0] == .wrong && self.key(of: $0) == key && abs(time - notes[$0].time) <= tolerance }),
+           !notes.indices.contains(where: { marks[$0] == .pending && self.key(of: $0) == key && abs(time - notes[$0].time) <= tolerance }),
+           let sibling = notes.indices.last(where: { marks[$0] == .pending && abs(notes[$0].time - notes[index].time) < 0.001 }) {
+            marks[index] = .hit
+            marks[sibling] = .wrong
+            if firstWrongNote == index, let first = firstWrong {
+                firstWrongNote = sibling
+                firstWrong = (first.heard, notes[sibling].pitchClass)
+            }
+            if firstOctaveNote == index, let first = firstOctave {
+                firstOctaveNote = nil
+                firstOctave = nil
+                if firstWrong == nil { firstWrongNote = sibling; firstWrong = (first.heard, notes[sibling].pitchClass) }
+            }
+            down[midi] = index
+            presses.append((midi, time, "nota \(index + 1)"))
+            return .hit
+        }
+
         // La nota esperada més propera que encara no s'ha tocat.
         var nearest: Int?
         var distance = Double.infinity
@@ -166,8 +190,9 @@ struct RhythmJudge {
             marks[index] = .wrong
             // El nom és bo però l'octava no: és una altra tecla, i cal dir-ho així.
             if pitchClass == notes[index].pitchClass {
-                if firstOctave == nil { firstOctave = (midi, notes[index].midi) }
+                if firstOctave == nil { firstOctave = (midi, notes[index].midi); firstOctaveNote = index }
             } else if firstWrong == nil {
+                firstWrongNote = index
                 firstWrong = (midi, notes[index].pitchClass)
             }
             // Tres o més seguides amb la tecla de la nota següent (o de l'anterior): no és una relliscada, és que s'ha perdut.
@@ -321,7 +346,10 @@ struct RhythmJudge {
     private var missed: Int { marks.filter { $0 == .missed }.count }
     private var wrong: Int { marks.filter { $0 == .wrong }.count }
 
-    var errors: Int { missed + wrong + extras + letGo.count }
+    /// Aixecar un acord és un sol gest: amb acords, els dits que es deixen anar a la mateixa posició són un error.
+    private var lifted: Int { hasChords ? Set(letGo.map { notes[$0].toneIndex }).count : letGo.count }
+
+    var errors: Int { missed + wrong + extras + lifted }
 
     /// En un ritme curt han de sortir totes; en un de llarg es perdona una nota de cada vuit.
     /// Amb acords de tres notes es compten acords, no notes: si no, n'hi hauria prou d'encertar-ne dues de cada tres.

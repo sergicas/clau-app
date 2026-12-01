@@ -412,6 +412,25 @@ verify("Dos acords menors tocats com a majors, de vuit: no passa", !totMajor.pas
 let ambMelodia = [Tone(midi: 67, also: 48, alsoHold: 4, chord: [52, 55]), Tone(midi: 65), Tone(midi: 64), Tone(midi: 62)]
 verify("Melodia amb acord a l'esquerra: passa", perform(ambMelodia, beat: 0.9, exact: true).passed && ambMelodia[0].others.allSatisfy { $0.written == 4 })
 
+var primerMal = RhythmJudge(tones: ambMelodia, beat: 0.9, exact: true)
+for (midi, time) in [(50, 0.0), (67, 0.01), (48, 0.02), (55, 0.03), (65, 0.9), (64, 1.8), (62, 2.7)] { primerMal.heard(midi: midi, at: time) }
+primerMal.close(upTo: .infinity)
+verify("Amb l'acord, la primera tecla equivocada només és un error: les bones que venen després compten", primerMal.errors == 1)
+verify("I el missatge diu la tecla que anava allà", primerMal.verdict == "Has tocat re on anava mi.")
+var mansMal = RhythmJudge(tones: ambMelodia, beat: 0.9, exact: true)
+for (midi, time) in [(50, 0.0), (48, 0.01), (55, 0.02), (67, 0.03), (67, 0.05), (65, 0.9), (64, 1.8), (62, 2.7)] { mansMal.heard(midi: midi, at: time) }
+mansMal.close(upTo: .infinity)
+verify("Repetir una nota bona no en tapa una d'equivocada", mansMal.errors >= 2)
+var aixecat = RhythmJudge(tones: ambMelodia + ambMelodia, beat: 0.9, exact: true)
+for bar in 0..<2 {
+    let start = Double(bar) * 3.6
+    for midi in [67, 48, 52, 55] { aixecat.heard(midi: midi, at: start) }
+    if bar == 0 { for midi in [48, 52, 55] { aixecat.released(midi: midi, at: start + 0.5) } }
+    for (index, midi) in [65, 64, 62].enumerated() { aixecat.heard(midi: midi, at: start + 0.9 * Double(index + 1)) }
+}
+aixecat.close(upTo: .infinity)
+verify("Aixecar un acord massa aviat és un sol error, no tres", aixecat.errors == 1 && aixecat.toneMarks[0] == .wrong)
+
 print("Curs")
 for lesson in Course.allLessons {
     for step in lesson.steps {

@@ -16,7 +16,8 @@ struct StaffView: View {
 
     /// Cops (o notes, si no hi ha compassos) que caben en un rengle. Amb dues mans, més, perquè cada rengle ocupa el doble d'alçada.
     private var capacity: Double {
-        score.meter == 3 ? (score.grand ? 12 : 6) : (score.grand ? 16 : 8)
+        if let beats = score.rowBeats { return Double(beats) }
+        return score.meter == 3 ? (score.grand ? 12 : 6) : (score.grand ? 16 : 8)
     }
     /// Cops a cada compàs.
     private var meter: Double { Double(score.meter) }
