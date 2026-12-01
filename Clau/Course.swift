@@ -26,6 +26,9 @@ struct Tone: Equatable {
     var also: Int?
     /// La nota de l'altra mà (`also`) s'aguanta més: sona i s'escriu així de llarga, mentre la primera mà continua.
     var alsoHold: Double?
+    /// Les altres notes d'un acord, a la mateixa mà: de la nota de l'altra mà si n'hi ha (`also`), i si no, de la primera.
+    /// Comencen i duren el mateix que ella, i es jutgen una per una.
+    var chord: [Int] = []
     /// Si és una tecla negra, s'escriu amb bemoll (mi♭, a la ratlla del mi) i no amb sostingut (re♯, a la del re).
     var flat = false
 
@@ -33,6 +36,10 @@ struct Tone: Equatable {
     var written: Double { hold ?? beats }
     /// El que dura la nota de l'altra mà.
     var alsoWritten: Double { alsoHold ?? written }
+    /// Les notes que comencen alhora amb la primera, i quant dura cada una.
+    var others: [(midi: Int, written: Double)] {
+        (also.map { [$0] } ?? []).map { ($0, alsoWritten) } + chord.map { ($0, also == nil ? written : alsoWritten) }
+    }
     /// El nom de la nota tal com s'escriu.
     var name: String { Music.name(midi, flat: flat) }
 
@@ -163,11 +170,10 @@ struct Stage: Identifiable, Equatable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
     static let upcoming: [(title: String, summary: String)] = [
-        ("Acords", "Do, fa i sol, menors i acompanyar"),
     ]
 
     static var allLessons: [Lesson] { stages.flatMap(\.lessons) }
@@ -1395,18 +1401,18 @@ enum Course {
     static let becaire = Lesson(
         id: "6-becaire", number: 41,
         title: "El becaire",
-        summary: "Tornar a la tecla blanca",
+        summary: "Anul·lar un sostingut o un bemoll",
         minutes: 7,
         steps: [
             .look(text: "Un bemoll o un sostingut val fins a la ratlla de compàs. Si vols anul·lar-lo abans, dins del mateix compàs, la nota porta aquest signe: el becaire, ♮. Aquí, el primer mi és bemoll i el segon torna a ser el mi de sempre.",
                   picture: .staff(Score(tones: Array(becA.prefix(4)), names: true, bars: true, ends: false))),
             .look(text: "I si no hi ha cap becaire? Llavors el bemoll s'acaba tot sol a la ratlla. Els dos mi del primer compàs són bemolls; el del segon torna a ser el mi de sempre, encara que no porti cap signe.",
                   picture: .staff(Score(tones: becRatlla, names: true, bars: true))),
-            .listen(text: "Escolta: do, re, mi bemoll, mi. El becaire anul·la el bemoll i es toca la tecla blanca.", tones: becA, bpm: 66,
+            .listen(text: "Escolta: do, re, mi bemoll, mi. El becaire anul·la el bemoll.", tones: becA, bpm: 66,
                     keyboard: bothKeys(bars(becA, names: true)), pulse: true),
-            .rhythm(text: "Toca-ho. El dit 3 va primer a la tecla negra i després a la blanca.", tones: becA, bpm: 66, rounds: 2,
+            .rhythm(text: "Toca-ho. El dit 3 toca primer el mi bemoll i després el mi.", tones: becA, bpm: 66, rounds: 2,
                     keyboard: bothKeys(bars(becA, names: true))),
-            .listen(text: "Ara amb el sostingut: sol, fa sostingut, fa i mi. El becaire anul·la el sostingut: el segon fa es toca a la tecla blanca.", tones: becB, bpm: 66,
+            .listen(text: "Ara amb el sostingut: sol, fa sostingut, fa i mi. El becaire anul·la el sostingut.", tones: becB, bpm: 66,
                     keyboard: bothKeys(bars(becB, names: true)), pulse: true),
             .rhythm(text: "Toca-ho. El dit 4 fa el fa sostingut i després el fa.", tones: becB, bpm: 66, rounds: 2,
                     keyboard: bothKeys(bars(becB, names: true))),
@@ -1748,5 +1754,143 @@ enum Course {
             cimRhythm("Ara sense els punts: només amb el que veus escrit.", cimTot, rounds: 1, counts: false),
         ],
         isPiece: true
+    )
+
+    // MARK: Etapa 8 · Acords
+
+    static let stage8 = Stage(
+        id: 8,
+        title: "Acords",
+        summary: "Tres notes alhora: do, fa, sol i do menor",
+        lessons: [acordDo, acordsFaSol, acordMenor]
+    )
+
+    /// Un acord: la nota de més avall i les altres.
+    private static func chord(_ keys: [Int], _ beats: Double = 1, flat: Bool = false) -> Tone {
+        Tone(midi: keys[0], beats: beats, chord: Array(keys.dropFirst()), flat: flat)
+    }
+
+    private static let rightC = [C, E, G], rightCm = [C, Eb, G]
+    /// Els acords de l'esquerra, sense moure gaire la mà: el sol i el fa no comencen per la seva nota.
+    private static let leftC = [lC, lE, lG], leftF = [lC, lF, lA], leftG = [47, lD, lG]
+    private static let leftChordFingers = [47: 5, lC: 5, lD: 3, lE: 3, lF: 2, lG: 1, lA: 1]
+
+    private static func chordKeys(_ keys: [Int], right: Bool, _ score: Score? = nil) -> Keyboard {
+        let fingers = right ? [C: 1, Eb: 3, E: 3, G: 5] : leftChordFingers
+        var keyboard = Keyboard(low: right ? C : 47, high: right ? B : lB, marked: keys, fingers: fingers.filter { keys.contains($0.key) })
+        if score == nil {
+            for key in keys { keyboard.names[key] = Music.name(key, flat: true) }
+        }
+        keyboard.score = score
+        return keyboard
+    }
+
+    private static func chordListen(_ text: String, _ tones: [Tone], _ keys: [Int], right: Bool = false) -> Step {
+        .listen(text: text, tones: tones, bpm: 60,
+                keyboard: chordKeys(keys, right: right, Score(tones: tones, counts: true, bars: true, bass: !right)), pulse: true)
+    }
+
+    private static func chordRhythm(_ text: String, _ tones: [Tone], _ keys: [Int], right: Bool = false, rounds: Int = 2, counts: Bool = true) -> Step {
+        .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds,
+                keyboard: chordKeys(keys, right: right, Score(tones: tones, counts: counts, bars: true, bass: !right)))
+    }
+
+    /// Una per una, sense pols.
+    private static func chordNotes(_ text: String, _ keys: [Int], right: Bool = false) -> Step {
+        .play(text, keys.map { Goal(accept: .exact($0), label: Music.name($0, flat: true), key: $0) }, rounds: 2, keyboard: chordKeys(keys, right: right))
+    }
+
+    // 48
+    private static let trencatDo = tones([C, E, G, E])
+    private static let quatreDo = [chord(rightC), chord(rightC), chord(rightC), chord(rightC)]
+    private static let trencatIPle = tones([C, E, G, E]) + [chord(rightC), chord(rightC), chord(rightC), chord(rightC)]
+    private static let trencatEsq = tones([lC, lE, lG, lE])
+    private static let trencatIPleEsq = tones([lC, lE, lG, lE]) + [chord(leftC), chord(leftC), chord(leftC), chord(leftC)]
+
+    static let acordDo = Lesson(
+        id: "8-acord-do", number: 48,
+        title: "L'acord de do",
+        summary: "Tres notes alhora",
+        minutes: 8,
+        steps: [
+            .look(text: "Un acord són tres notes o més que sonen alhora. El de do es fa amb do, mi i sol: del do, en saltes una i en toques una, dues vegades. Dits 1, 3 i 5.",
+                  picture: .keyboard(chordKeys(rightC, right: true))),
+            .look(text: "A la partitura, les tres notes s'escriuen una sobre l'altra, amb un sol pal. Es llegeixen de baix a dalt: do, mi, sol.",
+                  picture: .staff(Score(tones: [chord(rightC, 2), chord(rightC, 2)], bars: true))),
+            chordNotes("Primer, trencat: les notes d'una en una. Do, mi i sol.", rightC, right: true),
+            chordListen("L'acord trencat, amb el pols: do, mi, sol i mi.", trencatDo, rightC, right: true),
+            chordRhythm("Toca'l trencat: dits 1, 3, 5 i 3.", trencatDo, rightC, right: true),
+            chordListen("Ara ple: les tres notes alhora, quatre vegades.", quatreDo, rightC, right: true),
+            chordRhythm("Toca l'acord ple a cada cop. Els tres dits baixen junts; el 2 i el 4 no toquen res.", quatreDo, rightC, right: true),
+            chordRhythm("Un compàs trencat i un de ple.", trencatIPle, rightC, right: true),
+            .look(text: "Amb l'esquerra és el mateix acord, una octava més avall. Els dits van al revés: 5, 3 i 1.",
+                  picture: .keyboard(chordKeys(leftC, right: false))),
+            chordRhythm("Trencat, amb l'esquerra: do, mi, sol i mi. Dits 5, 3, 1 i 3.", trencatEsq, leftC),
+            chordListen("Trencat i ple, amb l'esquerra.", trencatIPleEsq, leftC),
+            chordRhythm("Toca-ho. Al segon compàs, els tres dits baixen junts.", trencatIPleEsq, leftC),
+            chordRhythm("Ara sense els punts: només amb el que veus escrit.", trencatIPleEsq, leftC, rounds: 1, counts: false),
+        ]
+    )
+
+    // 49
+    private static func four(_ keys: [Int]) -> [Tone] { [chord(keys), chord(keys), chord(keys), chord(keys)] }
+    private static let doFa = [chord(leftC), chord(leftC), chord(leftF), chord(leftF)]
+    private static let doSol = [chord(leftC), chord(leftC), chord(leftG), chord(leftG)]
+    private static let doFaDo = doFa + four(leftC)
+    private static let doSolDo = doSol + four(leftC)
+    private static let tresAcords = four(leftC) + four(leftF) + four(leftG) + four(leftC)
+    private static let faKeys = [lC, lE, lF, lG, lA], solKeys = [47, lC, lD, lE, lG], allChordKeys = [47, lC, lD, lE, lF, lG, lA]
+
+    static let acordsFaSol = Lesson(
+        id: "8-fa-sol", number: 49,
+        title: "Els acords de fa i de sol",
+        summary: "Canviar d'acord movent poc la mà",
+        minutes: 9,
+        steps: [
+            .look(text: "Amb tres acords, do, fa i sol, s'acompanyen moltíssimes cançons. El de fa es fa amb fa, la i do. Si deixes el do a sota, la mà gairebé no es mou: do, fa i la, amb els dits 5, 2 i 1.",
+                  picture: .keyboard(chordKeys(leftF, right: false))),
+            chordNotes("Toca'n les notes, d'una en una: do, fa i la.", leftF),
+            chordRhythm("L'acord de fa, ple, quatre vegades.", four(leftF), leftF),
+            chordListen("De do a fa: el dit 5 es queda al do; els altres dos pugen.", doFaDo, faKeys),
+            chordRhythm("Toca-ho: dos de do, dos de fa, i quatre de do.", doFaDo, faKeys),
+            .look(text: "El de sol es fa amb sol, si i re. El sol ja el tens amb el polze: el si és just a sota del do, amb el dit 5, i el re, amb el 3.",
+                  picture: .keyboard(chordKeys(leftG, right: false))),
+            chordNotes("Toca'n les notes, d'una en una: si, re i sol.", leftG),
+            chordRhythm("L'acord de sol, ple, quatre vegades.", four(leftG), leftG),
+            chordListen("De do a sol: el polze es queda al sol; els altres dos baixen.", doSolDo, solKeys),
+            chordRhythm("Toca-ho: dos de do, dos de sol, i quatre de do.", doSolDo, solKeys),
+            chordListen("Els tres acords, un compàs cada un: do, fa, sol i do.", tresAcords, allChordKeys),
+            chordRhythm("Toca'ls. Prepara cada canvi mentre encara sona l'últim acord del compàs.", tresAcords, allChordKeys, rounds: 1),
+            chordRhythm("Ara sense els punts: només amb el que veus escrit.", tresAcords, allChordKeys, rounds: 1, counts: false),
+        ]
+    )
+
+    // 50
+    private static let menorPle = chord(rightCm, flat: true)
+    private static let trencatMenor = [Tone(midi: C), mib, Tone(midi: G), mib]
+    private static let quatreMenor = [menorPle, menorPle, menorPle, menorPle]
+    private static let majorIMenor = four(rightC) + quatreMenor
+    private static let menorAlternat = [chord(rightC), chord(rightC), menorPle, menorPle] + four(rightC)
+    private static let bothThirds = [C, Eb, E, G]
+
+    static let acordMenor = Lesson(
+        id: "8-menor", number: 50,
+        title: "L'acord menor",
+        summary: "Només canvia la nota del mig",
+        minutes: 7,
+        steps: [
+            .look(text: "L'acord de do que coneixes és major. Si baixes la nota del mig, del mi al mi bemoll, es torna menor. El do i el sol no canvien.",
+                  picture: .keyboard(chordKeys(rightCm, right: true))),
+            .look(text: "A la partitura només hi ha una diferència: el bemoll davant del mi.",
+                  picture: .staff(Score(tones: [chord(rightC, 4), chord(rightCm, 4, flat: true)], bars: true))),
+            chordListen("Escolta: quatre acords majors i quatre de menors. El menor sona més fosc.", majorIMenor, bothThirds, right: true),
+            chordNotes("Les notes del menor, d'una en una: do, mi bemoll i sol. El dit 3 s'avança fins a la tecla negra.", rightCm, right: true),
+            chordRhythm("Trencat: do, mi bemoll, sol, mi bemoll. El bemoll val fins al final del compàs.", trencatMenor, rightCm, right: true),
+            chordRhythm("Ple: do menor, quatre vegades.", quatreMenor, rightCm, right: true),
+            chordRhythm("Un compàs de major i un de menor. Només es mou el dit 3.", majorIMenor, bothThirds, right: true),
+            chordListen("Dos de majors i dos de menors. Al segon compàs tornen a ser majors: el bemoll s'ha acabat a la ratlla.", menorAlternat, bothThirds, right: true),
+            chordRhythm("Toca-ho.", menorAlternat, bothThirds, right: true),
+            chordRhythm("Ara sense els punts: només amb el que veus escrit.", menorAlternat, bothThirds, right: true, rounds: 1, counts: false),
+        ]
     )
 }

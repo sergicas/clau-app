@@ -60,7 +60,7 @@ func attempt(_ tones: [Tone], beat: Double, profile: Profile, rng: inout Seeded)
                 let moment = at + profile.jitter * rng.normal()
                 presses.append((moment, wrong ? tone.midi + 2 : tone.midi))
                 // L'altra mà baixa gairebé alhora, però no exactament.
-                if let also = tone.also { presses.append((moment + handGap * rng.normal(), also)) }
+                for other in tone.others { presses.append((moment + handGap * rng.normal(), other.midi)) }
             }
             var length = tone.beats * beat * ratio
             if tone.beats >= 2, Double.random(in: 0..<1, using: &rng) < profile.shortenChance { length *= 1 - profile.shortenBy }
@@ -76,7 +76,7 @@ func attempt(_ tones: [Tone], beat: Double, profile: Profile, rng: inout Seeded)
             if !tone.rest {
                 let wrong = Double.random(in: 0..<1, using: &rng) < profile.wrongChance
                 presses.append((time + error, wrong ? tone.midi + 2 : tone.midi))
-                if let also = tone.also { presses.append((time + error + handGap * rng.normal(), also)) }
+                for other in tone.others { presses.append((time + error + handGap * rng.normal(), other.midi)) }
             }
             // Si no aguanta prou una nota llarga, la següent arriba abans d'hora.
             if tone.beats >= 2, !tone.rest, Double.random(in: 0..<1, using: &rng) < profile.shortenChance { cut = tone.beats * beat * profile.shortenBy }

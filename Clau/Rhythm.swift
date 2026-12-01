@@ -31,6 +31,7 @@ struct RhythmJudge {
     private let notes: [Note]
     private let beat: Double
     private let toneCount: Int
+    private let hasChords: Bool
     /// On són els silencis, en segons des del primer cop.
     private let rests: [Range<Double>]
     private var marks: [Mark]
@@ -76,7 +77,7 @@ struct RhythmJudge {
 
     /// `slack` afegeix marge, per quan les notes arriben pel micròfon. `exact` demana la tecla exacta, amb l'octava.
     init(tones: [Tone], beat: Double, slack: Double = 0, exact: Bool = false) {
-        flats = Set(tones.filter { $0.flat && !$0.rest }.map { Music.pitchClass($0.midi) } + tones.filter { $0.flat && $0.also != nil }.map { Music.pitchClass($0.also!) })
+        flats = Set(tones.filter { $0.flat && !$0.rest }.map { Music.pitchClass($0.midi) } + tones.filter { $0.flat }.flatMap { $0.others.map { Music.pitchClass($0.midi) } })
         var time = 0.0
         var notes: [Note] = []
         var rests: [Range<Double>] = []
@@ -84,9 +85,9 @@ struct RhythmJudge {
             if tone.rest { rests.append(time..<(time + tone.beats * beat)) }
             if !tone.rest {
                 notes.append(Note(time: time, beats: tone.beats, written: tone.written, midi: tone.midi, pitchClass: Music.pitchClass(tone.midi), toneIndex: index))
-                // La nota de l'altra mà, que comença alhora: una nota més al mateix moment.
-                if let also = tone.also {
-                    notes.append(Note(time: time, beats: tone.beats, written: tone.alsoWritten, midi: also, pitchClass: Music.pitchClass(also), toneIndex: index))
+                // Les que comencen alhora (l'altra mà o un acord): una nota més cada una, al mateix moment.
+                for other in tone.others {
+                    notes.append(Note(time: time, beats: tone.beats, written: other.written, midi: other.midi, pitchClass: Music.pitchClass(other.midi), toneIndex: index))
                 }
             }
             time += tone.beats * beat
@@ -99,6 +100,7 @@ struct RhythmJudge {
         self.beat = beat
         length = time
         toneCount = tones.count
+        hasChords = tones.contains { !$0.rest && !$0.chord.isEmpty }
         self.rests = rests
         self.exact = exact
         // Ample per a qui comença, però mai tant que dues notes seguides es confonguin.
@@ -322,7 +324,8 @@ struct RhythmJudge {
     var errors: Int { missed + wrong + extras + letGo.count }
 
     /// En un ritme curt han de sortir totes; en un de llarg es perdona una nota de cada vuit.
-    var passed: Bool { errors <= notes.count / 8 }
+    /// Amb acords de tres notes es compten acords, no notes: si no, n'hi hauria prou d'encertar-ne dues de cada tres.
+    var passed: Bool { errors <= (hasChords ? Set(notes.map(\.toneIndex)).count : notes.count) / 8 }
 
     /// Si s'han tocat totes les notes amb el ritme bo però totes desplaçades igual, quant (en cops).
     private var wholeShift: Double? {

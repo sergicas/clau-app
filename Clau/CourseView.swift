@@ -17,7 +17,7 @@ struct CourseView: View {
                 ForEach(Course.stages) { stage in
                     stageSection(stage)
                 }
-                upcomingSection
+                if !Course.upcoming.isEmpty { upcomingSection }
                 privacyNote
             }
             .padding(.horizontal, 22)

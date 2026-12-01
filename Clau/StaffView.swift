@@ -64,9 +64,16 @@ struct StaffView: View {
         return tone.midi >= 60 ? staves[0] : staves[1]
     }
 
-    /// La nota que l'altra mà toca alhora, si n'hi ha: dura el mateix, si no s'aguanta més (`alsoHold`).
-    private func twin(of tone: Tone) -> Tone? {
-        tone.also.map { Tone(midi: $0, beats: tone.beats, hold: tone.alsoHold ?? tone.hold, flat: tone.flat) }
+    /// Les notes que comencen alhora (l'altra mà o la resta d'un acord), com a notes soltes.
+    private func others(of tone: Tone) -> [Tone] {
+        tone.others.map { Tone(midi: $0.midi, beats: tone.beats, hold: $0.written == tone.beats ? nil : $0.written, flat: tone.flat) }
+    }
+
+    /// Cap on va el pal d'una nota: el d'un acord, tot igual, segons la nota més allunyada de la ratlla del mig.
+    private func stemDown(_ tone: Tone, in staff: Staff, with all: [Tone]) -> Bool {
+        let steps = all.filter { self.staff(for: $0).bass == staff.bass }.map { step(of: $0.midi, flat: $0.flat, bass: staff.bass) }
+        guard steps.count > 1, let low = steps.min(), let high = steps.max() else { return step(of: tone.midi, flat: tone.flat, bass: staff.bass) >= 4 }
+        return high - 4 >= 4 - low
     }
 
     /// Amb compassos o amb punts de cop, cada nota ocupa el que dura; si no, totes igual.
@@ -154,9 +161,9 @@ struct StaffView: View {
 
     /// Quines notes porten un signe al davant: ♯ o ♭ la primera vegada que una nota s'altera dins d'un compàs, i ♮
     /// quan torna a ser blanca dins del mateix compàs. Una alteració dura fins a la ratlla de compàs; sense compassos,
-    /// cada nota alterada porta el seu signe. La clau és la posició de la nota i el pentagrama; `twin` marca la de l'altra mà.
-    private func accidentals(in system: System) -> [Int: (main: String?, twin: String?)] {
-        var result: [Int: (main: String?, twin: String?)] = [:]
+    /// cada nota alterada porta el seu signe. La clau és la posició de la nota i el pentagrama; A dins, la tecla de cada nota que porta signe.
+    private func accidentals(in system: System) -> [Int: [Int: String]] {
+        var result: [Int: [Int: String]] = [:]
         var state: [String: Int] = [:]
         var bar = -1
         func sign(for tone: Tone) -> String? {
@@ -171,7 +178,7 @@ struct StaffView: View {
         for note in system.notes where !note.tone.rest {
             let thisBar = Int(((note.start + 0.001) / meter).rounded(.down))
             if thisBar != bar { state = [:]; bar = thisBar }
-            result[note.index] = (sign(for: note.tone), twin(of: note.tone).flatMap(sign(for:)))
+            for tone in [note.tone] + others(of: note.tone) { if let sign = sign(for: tone) { result[note.index, default: [:]][tone.midi] = sign } }
         }
         return result
     }
@@ -239,7 +246,7 @@ struct StaffView: View {
         // Una nota amb ♯, ♭ o ♮ necessita lloc per al signe, abans del cap.
         let signs = accidentals(in: system)
         let signPad: CGFloat = 1.3 * s
-        let signed = Set(signs.filter { $0.value.main != nil || $0.value.twin != nil }.keys)
+        let signed = Set(signs.keys)
         let signedCount = system.notes.filter { signed.contains($0.index) }.count
         var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad, room * 0.3) / CGFloat(total)
         /// On comença el cop `beat` dins del rengle. Si hi cau una ratlla de compàs, ja és després del seu marge.
@@ -288,16 +295,17 @@ struct StaffView: View {
                     let halo = CGRect(x: x - 1.5 * s, y: center - 1.5 * s, width: 3 * s, height: 3 * s)
                     context.fill(Path(ellipseIn: halo), with: .color(Theme.brass.opacity(0.22)))
                 }
-                drawNote(note.tone, in: &context, x: x, color: tint, staff: home, sign: signs[note.index]?.main)
-                // La nota de l'altra mà, que comença alhora: al mateix lloc, al seu pentagrama.
-                if let twin = twin(of: note.tone) {
+                let together = [note.tone] + others(of: note.tone)
+                drawNote(note.tone, in: &context, x: x, color: tint, staff: home, down: stemDown(note.tone, in: home, with: together), sign: signs[note.index]?[note.tone.midi])
+                // Les altres notes que comencen alhora: al mateix lloc, cada una al seu pentagrama.
+                for twin in together.dropFirst() {
                     let other = staff(for: twin)
                     if note.index == current {
                         let center = y(ofStep: step(of: twin.midi, flat: twin.flat, bass: other.bass), in: other)
                         let halo = CGRect(x: x - 1.5 * s, y: center - 1.5 * s, width: 3 * s, height: 3 * s)
                         context.fill(Path(ellipseIn: halo), with: .color(Theme.brass.opacity(0.22)))
                     }
-                    drawNote(twin, in: &context, x: x, color: tint, staff: other, sign: signs[note.index]?.twin)
+                    drawNote(twin, in: &context, x: x, color: tint, staff: other, down: stemDown(twin, in: other, with: together), sign: signs[note.index]?[twin.midi])
                 }
                 // Mentre la nota de sota sona sola, l'altra mà calla: el seu pentagrama porta un silenci.
                 if score.grand, note.tone.hold != nil, let other = staves.first(where: { $0.bass != home.bass }) {
@@ -321,7 +329,7 @@ struct StaffView: View {
             while bar < system.total - 0.001 {
                 let inBar = system.notes.filter { $0.start >= bar - 0.001 && $0.start < bar + meter - 0.001 && !$0.tone.rest }
                 for staff in staves where !inBar.contains(where: { note in
-                    self.staff(for: note.tone).bass == staff.bass || twin(of: note.tone).map { self.staff(for: $0).bass == staff.bass } ?? false
+                    self.staff(for: note.tone).bass == staff.bass || others(of: note.tone).contains { self.staff(for: $0).bass == staff.bass }
                 }) {
                     drawRest(4, in: &context, x: (xAt(bar) + xAt(min(bar + meter, total)) - barPad) / 2, color: Theme.ink, staff: staff)
                 }
@@ -414,7 +422,7 @@ struct StaffView: View {
         context.draw(text, at: CGPoint(x: x, y: centerLine + rise - baseline), anchor: .topLeading)
     }
 
-    private func drawNote(_ tone: Tone, in context: inout GraphicsContext, x: CGFloat, color: Color, staff: Staff, sign: String? = nil) {
+    private func drawNote(_ tone: Tone, in context: inout GraphicsContext, x: CGFloat, color: Color, staff: Staff, down: Bool, sign: String? = nil) {
         let position = step(of: tone.midi, flat: tone.flat, bass: staff.bass)
         let centerY = y(ofStep: position, in: staff)
         let rx = 0.64 * s, ry = 0.44 * s
@@ -449,7 +457,6 @@ struct StaffView: View {
 
         if tone.written < 4 {
             // De la ratlla del mig cap amunt, el pal va avall i a l'esquerra, com s'escriu.
-            let down = position >= 4
             let direction: CGFloat = down ? 1 : -1
             let stemX = down ? x - rx * 0.93 : x + rx * 0.93
             let tip = centerY + direction * 3.2 * s

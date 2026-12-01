@@ -115,6 +115,16 @@
 - A les L41 i L42 ja no es diu «el mi blanc»: es confon amb la blanca, la figura de dos cops. «Blanca» només es diu de la tecla o de la figura.
 - En Sergi ha provat l'app a l'iPhone (2026-12-01) i ha dit «va bé».
 
+## L48–L50, etapa 8 començada: els acords (2026-12-01)
+- `Tone.chord`: les altres notes d'un acord. Són de la mà de `also` si n'hi ha, i si no, de la primera. `Tone.others` dona totes les notes que comencen amb la primera (`also` i `chord`), amb el que dura cada una: és el que fan servir el jutge, el runner, el pentagrama i les proves. `soundingAlso`, `rhythmTargetAlso`, `alsoTarget` ara són llistes.
+- Jutge: cada nota de l'acord es jutja per separat, però en un ritme amb acords es perdona un error cada vuit acords (no cada vuit notes).
+- Pentagrama: les notes d'un acord van sobre el mateix punt i amb els pals cap al mateix costat. No hi ha dibuix per a notes veïnes (segones) dins d'un acord: se superposarien.
+- Amb micròfon, els acords plens van al mode d'escoltar-se (`selfChecked`).
+- L48 «L'acord de do» (trencat i ple, cada mà), L49 «Els acords de fa i de sol» (esquerra: do-mi-sol, do-fa-la, si-re-sol), L50 «L'acord menor» (do-mi♭-sol, dreta). Falten acompanyar una melodia i la peça. Ja no queda cap etapa a `upcoming`; la secció «Més endavant» s'amaga.
+- Alumne simulat (principiant / ritme propi): L48 81–97 % / 33–78 %; L49 80–99 % / 16–76 %; L50 84–98 % / 35–77 %. No mesura que costi trobar l'acord.
+- L41: els textos ja no diuen que el becaire torna la nota «blanca» (en Sergi: semblava que convertia una negra en una blanca).
+- No s'ha vist a l'iPhone, ni tocat amb tres dits, ni amb un piano.
+
 ## Auditoria de ChatGPT (2026-11-25)
 - 17 punts sobre el commit 44eb4ba (abans de la L35). Gairebé tots són certs; en Sergi ha dit de començar pels arreglos petits.
 - **Fets:**

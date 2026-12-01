@@ -20,7 +20,7 @@ final class LessonRunner: ObservableObject {
     /// Posició, dins l'exemple, de la nota que sona: per seguir-la a la partitura.
     @Published private(set) var soundingIndex: Int?
     /// La nota de l'altra mà, quan en sonen dues alhora.
-    @Published private(set) var soundingAlso: Int?
+    @Published private(set) var soundingAlso: [Int] = []
     @Published private(set) var isPlaying = false
     @Published private(set) var hasListened = false
 
@@ -43,7 +43,7 @@ final class LessonRunner: ObservableObject {
     /// Quants cops del ritme o de l'exemple que sona han passat (0 al primer). Serveix per ensenyar per on va el pols.
     @Published private(set) var rhythmBeat: Double?
     /// La tecla de l'altra mà, quan toca tocar-ne dues alhora.
-    @Published private(set) var rhythmTargetAlso: Int?
+    @Published private(set) var rhythmTargetAlso: [Int] = []
     /// Posició de la nota que toca ara en un ritme.
     @Published private(set) var rhythmIndex: Int?
 
@@ -60,13 +60,13 @@ final class LessonRunner: ObservableObject {
     /// només sent una nota i pot sentir la de sota. Marca el pols, l'alumne toca, s'escolta i diu ell si ha sortit bé.
     var selfChecked: Bool {
         guard usesMicrophone, case .rhythm(_, let tones, _, _, _) = step else { return false }
-        return tones.contains { $0.also != nil || $0.written > $0.beats + 0.001 }
+        return tones.contains { !$0.others.isEmpty || $0.written > $0.beats + 0.001 }
     }
 
     /// Al pas de tocar a temps, dues notes comencen alhora (i no només s'aguanta la de sota).
     var startsTogether: Bool {
         guard case .rhythm(_, let tones, _, _, _) = step else { return false }
-        return tones.contains { $0.also != nil }
+        return tones.contains { !$0.others.isEmpty }
     }
 
     /// A quina velocitat van el pols i els exemples. Es recorda d'una lliçó a l'altra.
@@ -182,7 +182,7 @@ final class LessonRunner: ObservableObject {
         audio?.stopPlaying()
         audio?.setListening(false)
         sounding = nil
-        soundingAlso = nil
+        soundingAlso = []
         soundingIndex = nil
         rhythmBeat = nil
         isPlaying = false
@@ -207,7 +207,7 @@ final class LessonRunner: ObservableObject {
         count = nil
         judge = nil
         rhythmTarget = nil
-        rhythmTargetAlso = nil
+        rhythmTargetAlso = []
         rhythmIndex = nil
         rhythmBeat = nil
         awaitingVerdict = false
@@ -306,18 +306,20 @@ final class LessonRunner: ObservableObject {
                 if let piece = event.piece { self.rhythmBeat = piece }
                 if let tone = event.tone {
                     self.sounding = tone.rest ? nil : tone.midi
-                    self.soundingAlso = tone.rest ? nil : tone.also
+                    self.soundingAlso = tone.rest ? [] : tone.others.map(\.midi)
                     self.soundingIndex = event.index
                     if !tone.rest {
-                        self.audio?.play(midi: tone.midi, seconds: tone.written * beat * 0.92)
-                        if let also = tone.also { self.audio?.play(midi: also, seconds: tone.alsoWritten * beat * 0.92) }
+                        // Un acord són moltes notes: cada una una mica més fluixa, perquè juntes no saturin.
+                        let gain: Float = tone.chord.isEmpty ? 0.32 : 0.2
+                        self.audio?.play(midi: tone.midi, seconds: tone.written * beat * 0.92, gain: gain)
+                        for other in tone.others { self.audio?.play(midi: other.midi, seconds: other.written * beat * 0.92, gain: gain) }
                     }
                 }
             }
             await LessonRunner.sleep(until: end)
             guard !Task.isCancelled, let self else { return }
             self.sounding = nil
-            self.soundingAlso = nil
+            self.soundingAlso = []
             self.soundingIndex = nil
             self.count = nil
             self.rhythmBeat = nil
@@ -345,7 +347,7 @@ final class LessonRunner: ObservableObject {
         let own = selfChecked
         // La pantalla i el cable saben quina tecla és: quan hi ha notes de la mà esquerra, l'octava també compta.
         // Pel micròfon, no: de vegades salta d'octava, i n'hi ha prou amb el nom.
-        let leftHand = tones.contains { !$0.rest && ($0.midi < 60 || ($0.also ?? 60) < 60) }
+        let leftHand = tones.contains { !$0.rest && ($0.midi < 60 || $0.others.contains { $0.midi < 60 }) }
         // També quan s'arriba al do agut: si no, el do del mig hi passaria.
         let high = tones.contains { !$0.rest && $0.midi >= 72 }
         var judge = RhythmJudge(tones: tones, beat: beat, slack: microphone ? 0.06 : 0, exact: !microphone && (leftHand || high))
@@ -354,7 +356,7 @@ final class LessonRunner: ObservableObject {
         marks = own ? Array(repeating: .pending, count: tones.count) : judge.toneMarks
         awaitingVerdict = false
         rhythmTarget = nil
-        rhythmTargetAlso = nil
+        rhythmTargetAlso = []
         say("", .neutral)
         rhythmBeat = nil
         rhythmPhase = .countIn
@@ -484,12 +486,12 @@ final class LessonRunner: ObservableObject {
     private func showRhythmTarget() {
         guard case .rhythm(_, let tones, _, _, _) = step, let index = judge?.nextToneIndex else {
             rhythmTarget = nil
-            rhythmTargetAlso = nil
+            rhythmTargetAlso = []
             rhythmIndex = nil
             return
         }
         rhythmTarget = tones[index].midi
-        rhythmTargetAlso = tones[index].also
+        rhythmTargetAlso = tones[index].others.map(\.midi)
         rhythmIndex = index
     }
 
@@ -499,7 +501,7 @@ final class LessonRunner: ObservableObject {
         self.judge = judge
         marks = judge.toneMarks
         rhythmTarget = nil
-        rhythmTargetAlso = nil
+        rhythmTargetAlso = []
         rhythmIndex = nil
         rhythmBeat = nil
         rhythmPhase = .idle

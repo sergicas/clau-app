@@ -319,10 +319,10 @@ struct LessonView: View {
     }
 
     /// La tecla de l'altra mà, quan cal tocar-ne dues alhora.
-    private var stepTargetAlso: Int? {
-        if let score = stepScore, !score.names { return nil }
+    private var stepTargetAlso: [Int] {
+        if let score = stepScore, !score.names { return [] }
         if case .rhythm = runner.step { return runner.rhythmTargetAlso }
-        return nil
+        return []
     }
 
     @ViewBuilder
@@ -735,7 +735,7 @@ struct LessonView: View {
             }
             switch runner.rhythmPhase {
             case .idle:
-                return together ? "Amb dues notes alhora el micròfon no et pot corregir. Toca amb el pols, escolta't i digues-me tu com ha anat."
+                return together ? "Amb més d'una nota alhora el micròfon no et pot corregir. Toca amb el pols, escolta't i digues-me tu com ha anat."
                     : "Mentre la nota de sota encara sona, el micròfon no et pot corregir. Toca amb el pols, escolta't i digues-me tu com ha anat."
             case .countIn: return runner.meter == 3 ? "Encara no. Escolta els tres cops." : "Encara no. Escolta els quatre cops."
             case .playing: return "Toca i escolta't."

@@ -110,7 +110,7 @@ func perform(_ tones: [Tone], beat: Double, offset: Double = 0, skip: Set<Int> =
     for (index, tone) in tones.enumerated() {
         if !tone.rest, !skip.contains(index) {
             presses.append((time + offset, wrongAt.contains(index) ? tone.midi + 2 : tone.midi))
-            if let also = tone.also { presses.append((time + offset, also)) }
+            for other in tone.others { presses.append((time + offset, other.midi)) }
         }
         time += tone.beats * beat
     }
@@ -388,6 +388,30 @@ tallat.close(upTo: .infinity)
 verify("Sol llarg escurçat amb les dues mans: diu la nota 5", tallat.verdict.contains("La nota 5 dura 4 cops"))
 print(tallat.verdict)
 
+print("Acords")
+let acord = [Tone(midi: 60, beats: 2, chord: [64, 67]), Tone(midi: 60, beats: 2, chord: [65, 69])]
+verify("Dos acords de tres notes: passen", perform(acord, beat: 0.9).passed && perform(acord, beat: 0.9, exact: true).passed)
+var arpegiat = RhythmJudge(tones: acord, beat: 0.9)
+for (midi, time) in [(60, 0.0), (64, 0.06), (67, 0.12), (69, 1.8), (60, 1.84), (65, 1.9)] { arpegiat.heard(midi: midi, at: time) }
+arpegiat.close(upTo: .infinity)
+verify("Les tres notes no cauen exactament alhora, en qualsevol ordre: passa", arpegiat.passed)
+var coix = RhythmJudge(tones: acord, beat: 0.9)
+for (midi, time) in [(60, 0.0), (67, 0.0), (60, 1.8), (65, 1.8), (69, 1.8)] { coix.heard(midi: midi, at: time) }
+coix.close(upTo: .infinity)
+verify("Un acord sense la nota del mig: no passa, i la marca és dolenta", !coix.passed && coix.toneMarks[0] != .hit && coix.toneMarks[1] == .hit)
+var altre = RhythmJudge(tones: acord, beat: 0.9)
+for (midi, time) in [(60, 0.0), (64, 0.0), (67, 0.0), (60, 1.8), (64, 1.8), (67, 1.8)] { altre.heard(midi: midi, at: time) }
+altre.close(upTo: .infinity)
+verify("L'acord de do on anava el de fa: no passa", !altre.passed)
+let dosMenors = [Tone(midi: 60, chord: [64, 67]), Tone(midi: 60, chord: [64, 67]), Tone(midi: 60, chord: [63, 67], flat: true), Tone(midi: 60, chord: [63, 67], flat: true)]
+    + Array(repeating: Tone(midi: 60, chord: [64, 67]), count: 4)
+var totMajor = RhythmJudge(tones: dosMenors, beat: 0.9)
+for index in 0..<8 { for midi in [60, 64, 67] { totMajor.heard(midi: midi, at: Double(index) * 0.9) } }
+totMajor.close(upTo: .infinity)
+verify("Dos acords menors tocats com a majors, de vuit: no passa", !totMajor.passed && perform(dosMenors, beat: 0.9).passed)
+let ambMelodia = [Tone(midi: 67, also: 48, alsoHold: 4, chord: [52, 55]), Tone(midi: 65), Tone(midi: 64), Tone(midi: 62)]
+verify("Melodia amb acord a l'esquerra: passa", perform(ambMelodia, beat: 0.9, exact: true).passed && ambMelodia[0].others.allSatisfy { $0.written == 4 })
+
 print("Curs")
 for lesson in Course.allLessons {
     for step in lesson.steps {
@@ -403,10 +427,10 @@ for lesson in Course.allLessons {
             print("  MAL  lliçó \(lesson.number): un ritme tocat perfecte no passa")
         }
         // Les notes que es jutgen: les dues mans compten per separat.
-        let allowed = (tones.filter { !$0.rest }.count + tones.filter { $0.also != nil }.count) / 8
+        let allowed = tones.filter { !$0.rest }.reduce(0) { $0 + 1 + (tones.contains { !$0.chord.isEmpty } ? 0 : $1.others.count) } / 8
         // Se'n salta una de sola; si totes van a dues mans, la primera (que són dues notes).
-        let single = tones.firstIndex { !$0.rest && $0.also == nil }
-        if allowed >= (single == nil ? 2 : 1), !perform(tones, beat: 60 / bpm, skip: [single ?? 0]).passed {
+        let single = tones.firstIndex { !$0.rest && $0.others.isEmpty }
+        if allowed >= (single == nil ? 1 + (tones.first?.others.count ?? 0) : 1), !perform(tones, beat: 60 / bpm, skip: [single ?? 0]).passed {
             failures += 1
             print("  MAL  lliçó \(lesson.number): un ritme llarg no perdona una nota")
         }
