@@ -108,6 +108,7 @@ struct LessonView: View {
                         .frame(maxWidth: compact ? 900 : 640)
                         .frame(maxWidth: .infinity)
                 }
+                .moreBelow(scoreRow == nil)
                 .onChange(of: scoreRow) { _, row in follow(row, proxy) }
             }
             footer
@@ -158,6 +159,7 @@ struct LessonView: View {
                             .id("dalt")
                     }
                     .scrollIndicatorsFlash(trigger: runner.stepIndex)
+                    .moreBelow(scoreRow == nil)
                     .onChange(of: runner.stepIndex) { proxy.scrollTo("dalt", anchor: .top) }
                     .onChange(of: scoreRow) { _, row in follow(row, proxy) }
                 }
@@ -193,6 +195,7 @@ struct LessonView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollIndicatorsFlash(trigger: runner.stepIndex)
+                .moreBelow(scoreRow == nil)
                 .onChange(of: runner.stepIndex) { proxy.scrollTo("dalt", anchor: .top) }
                 .onChange(of: scoreRow) { _, row in follow(row, proxy) }
                 .onChange(of: runner.rhythmPhase) { _, phase in
@@ -230,7 +233,7 @@ struct LessonView: View {
     /// Nil si no sona res o si la partitura només té un rengle (apaïsat, també s'hi va: el text la deixa mig tapada).
     private var scoreRow: Int? {
         guard let score = stepScore else { return nil }
-        let view = StaffView(score: score)
+        let view = StaffView(score: score, wide: compact)
         guard view.rowCount > 1 || (compact && onScreen) else { return nil }
         let count = max(score.tones.count, 1)
         switch runner.step {
@@ -258,7 +261,8 @@ struct LessonView: View {
 
     private func follow(_ row: Int?, _ proxy: ScrollViewProxy) {
         guard let row else { return }
-        withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(StaffView.rowID(row), anchor: row == 0 ? .top : .bottom) }
+        // El rengle a baix de tot: al primer, així el text del pas continua a la vista.
+        withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(StaffView.rowID(row), anchor: .bottom) }
     }
 
     private func showScore(_ proxy: ScrollViewProxy) {
@@ -389,7 +393,7 @@ struct LessonView: View {
         case .rhythm, .listen: beat = runner.rhythmBeat
         default: break
         }
-        return StaffView(score: score, current: current, done: done, marks: marks, beat: beat, spacing: score.grand ? (compact ? 6.5 : 9) : (compact ? 9 : 13))
+        return StaffView(score: score, current: current, done: done, marks: marks, beat: beat, spacing: score.grand ? (compact ? 6.5 : 9) : (compact ? 9 : 13), wide: compact)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
@@ -895,4 +899,44 @@ struct LessonView: View {
         .frame(maxWidth: compact ? 900 : 640)
         .frame(maxWidth: .infinity)
     }
+}
+
+/// Quan el que hi ha dins d'un `ScrollView` no hi cap, una ombra i una fletxa a baix diuen que n'hi ha més:
+/// si no, un rengle tallat sembla un error de dibuix. Mentre la pantalla segueix la partitura, no surt.
+private struct MoreBelow: ViewModifier {
+    let active: Bool
+    @State private var more = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    let end = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
+                    return end - geometry.contentOffset.y > 12
+                } action: { _, now in
+                    withAnimation(.easeOut(duration: 0.2)) { more = now }
+                }
+                .overlay(alignment: .bottom) {
+                    if more && active {
+                        ZStack(alignment: .bottom) {
+                            LinearGradient(colors: [Theme.paper.opacity(0), Theme.paper], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 34)
+                            Image(systemName: "chevron.compact.down")
+                                .font(.title2.weight(.semibold))
+                                .foregroundStyle(Theme.soft)
+                                .padding(.bottom, 2)
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+private extension View {
+    func moreBelow(_ active: Bool) -> some View { modifier(MoreBelow(active: active)) }
 }

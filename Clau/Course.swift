@@ -1909,7 +1909,8 @@ enum Course {
 
     /// Les dues mans: l'esquerra amb els acords i la dreta amb els cinc dits de sempre.
     private static func bothKeys(_ left: [Int], _ right: [Int], _ score: Score? = nil) -> Keyboard {
-        var keyboard = Keyboard(low: 47, high: B, marked: left + right,
+        // Fins al sol: més amunt no hi va cap nota, i així les tecles són més amples.
+        var keyboard = Keyboard(low: 47, high: G, marked: left + right,
                                 fingers: leftChordFingers.merging([51: 3, C: 1, D: 2, Eb: 3, E: 3, F: 4, G: 5]) { $1 }
                                     .filter { (left + right).contains($0.key) })
         keyboard.score = score
@@ -2011,7 +2012,7 @@ enum Course {
         summary: "La peça de l'etapa: una melodia amb acords",
         minutes: 15,
         steps: [
-            .look(text: "L'última peça té tres parts de quatre compassos. La primera és clara, amb acords majors; a la segona arriben els núvols, amb l'acord de do menor; a la tercera, torna la claror.",
+            .look(text: "L'última peça té tres parts de quatre compassos. La primera és clara, amb acords majors; a la segona arriben els núvols, amb l'acord de do menor; a la tercera, torna la claror. Si toques a la pantalla del telèfon, posa'l de costat.",
                   picture: .symbol("cloud.sun.fill")),
             bothListen("Escolta-la sencera.", nuvolsTot),
             handRhythm("La part clara, amb la dreta: els cinc dits de sempre.", solDreta),

@@ -13,10 +13,12 @@ struct StaffView: View {
     var beat: Double?
     /// Distància entre dues ratlles.
     var spacing: CGFloat = 9.5
+    /// Telèfon apaïsat: el rengle és més ample, i els rengles curts de `score.rowBeats` hi queden massa buits.
+    var wide = false
 
     /// Cops (o notes, si no hi ha compassos) que caben en un rengle. Amb dues mans, més, perquè cada rengle ocupa el doble d'alçada.
     private var capacity: Double {
-        if let beats = score.rowBeats { return Double(beats) }
+        if let beats = score.rowBeats, !wide { return Double(beats) }
         let single: Double = score.meter == 3 ? 6 : 8
         // Amb dues mans, un tros curt (que cap en un rengle d'una mà) no s'estreny en un racó: fa servir el rengle d'una mà.
         // Un sol compàs ocupa tot l'ample: si no, hi queda mig pentagrama buit darrere la ratlla final.

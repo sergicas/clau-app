@@ -49,7 +49,7 @@ echo "  $(ls "$OUT"/llico-*.png 2>/dev/null | wc -l | tr -d ' ') imatges" | tee 
 
 pas "So: si satura en algun pas (proves/so.sh)"
 ./proves/so.sh > /dev/null 2>&1; cp build/so/so.txt "$OUT/so.txt"
-sed -n '/^Cap pas\|^Avisos/,$p' "$OUT/so.txt" | head -12 | tee -a "$RESUM"
+sed -nE '/^(Cap pas|Avisos)/,$p' "$OUT/so.txt" | head -12 | tee -a "$RESUM"
 
 pas "Ritmes tocats de debò a l'app del Mac (últims 7 dies)"
 /usr/bin/log show --last 7d --predicate 'subsystem == "cat.sergicastillo.clau" AND category == "ritme"' 2>/dev/null \
