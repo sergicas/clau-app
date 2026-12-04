@@ -125,6 +125,12 @@
 - L41: els textos ja no diuen que el becaire torna la nota «blanca» (en Sergi: semblava que convertia una negra en una blanca).
 - No s'ha vist a l'iPhone, ni tocat amb tres dits, ni amb un piano.
 
+## Agent provador-iphone (2026-12-04)
+- `.claude/agents/provador-iphone.md` (també a `~/.claude/agents/`): fa al telèfon la volta que faria en Sergi. Només quan ell ha dit que es pot fer servir el telèfon.
+- `proves/iphone.sh 51,52 [dret|costat] [toca]`: passa `Recorregut/testLlicons` (lliçons senceres pas a pas, captura de cada pas i del mig dels exemples; comprovacions de marcs: tecles < 30 punts, botons que tapen partitura o teclat, coses fora de pantalla, no poder passar de pas), treu les captures, en fa fulls de contactes a `build/iphone/`, esborra el runner i torna a instal·lar la Release.
+- **Encara no s'ha passat mai al telèfon**: les proves d'interfície no es poden fer al Mac («Designed for iPad»). La primera volta pot demanar retocs a `testLlicons`.
+- `proves/so.sh [lliçó]`: renderitza el so de cada pas amb `PianoTone` i diu si satura (també a `revisa.sh`). Primera troballa: quan l'alumne toca un acord a la pantalla (4 veus a 0,32) el pic arriba a 1,5–1,8 i es talla a 23 passos de L49–L52. L'exemple de l'app (0,2 per nota d'acord) no satura. Sense arreglar.
+
 ## L51–L52, etapa 8 tancada: acompanyar i la peça (2026-12-01)
 - L51 «Acompanyar una melodia» (melodia original, un acord per compàs a l'esquerra: do, fa, sol, do) i L52 «Núvols i claror» (peça original de dotze compassos: claror en do major, núvols amb do menor, claror). Amb això el curs previst és complet: 52 lliçons, 8 etapes.
 - Jutge: (1) si la primera tecla d'un grup de notes alhora és equivocada, l'error passa a una germana pendent quan arriba la bona (abans una sola tecla feia fallar tot l'acord); (2) amb acords, aixecar-ne un massa aviat és un sol error. Cinc proves noves a `proves/main.swift`; les xifres de l'alumne a L1–L50 no canvien.

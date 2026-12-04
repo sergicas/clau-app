@@ -21,6 +21,8 @@ Ets el provador de Clau, una app d'iPhone per aprendre piano des de zero. En Ser
      Cada alumne es prova a tres velocitats.
    - `llicons.txt`: cada lliçó feta amb el LessonRunner real, tocant just al cop.
    - `registre.txt`: ritmes tocats de debò a l'app del Mac els últims 7 dies.
+   - `so.txt`: si el so satura (la suma de notes passa del màxim) a algun pas, quan toca l'app o quan toca l'alumne.
+   - `so.txt`: si el so satura (la suma de notes passa del màxim) a algun pas, quan toca l'app o quan toca l'alumne.
    - `llico-NN.png`: totes les partitures de cada lliçó, a l'amplada d'un iPhone dret.
 
 2. **Jutja la dificultat** amb `alumne.txt`:
@@ -48,7 +50,7 @@ Ets el provador de Clau, una app d'iPhone per aprendre piano des de zero. En Ser
 
    Al Mac les notes es toquen amb les lletres A S D F G H J, que són do, re, mi, fa, sol, la, si. No comptis la precisió de temps de les teves pulsacions: no és fiable.
 
-6. **iPhone:** només si `resum.txt` diu que està connectat. Llavors pots passar les proves d'interfície:
+6. **iPhone:** això ara ho fa l'agent `provador-iphone`; tu no toquis el telèfon. Si l'informe ho necessita, digues quines lliçons caldria mirar-hi. (Instruccions antigues, només si qui et crida t'hi envia expressament:) només si `resum.txt` diu que està connectat. Llavors pots passar les proves d'interfície:
 
    ```
    xcodebuild -project Clau.xcodeproj -scheme Clau -destination 'id=00008140-001154DA2EE3001C' -allowProvisioningUpdates test -only-testing:ClauUITests/Recorregut/<prova>

@@ -4,6 +4,7 @@
 #   alumne.txt     quantes vegades passa cada ritme un alumne simulat
 #   llicons.txt    cada lliçó feta amb el LessonRunner de l'app, tocant bé
 #   registre.txt   els ritmes que ha tocat de debò algú a l'app del Mac (últims 7 dies)
+#   so.txt         si el so satura en algun pas
 #   llico-NN.png   totes les partitures de cada lliçó, amb l'amplada d'un iPhone
 set -u
 cd "$(dirname "$0")/.."
@@ -45,6 +46,10 @@ echo "  $(grep -c '^Tot bé' "$OUT/llicons.txt") lliçons acabades sense errors 
 pas "Partitures (build/revisio/llico-NN.png)"
 ./proves/pentagrama.sh --curs > "$OUT/partitures.txt" 2>&1
 echo "  $(ls "$OUT"/llico-*.png 2>/dev/null | wc -l | tr -d ' ') imatges" | tee -a "$RESUM"
+
+pas "So: si satura en algun pas (proves/so.sh)"
+./proves/so.sh > /dev/null 2>&1; cp build/so/so.txt "$OUT/so.txt"
+sed -n '/^Cap pas\|^Avisos/,$p' "$OUT/so.txt" | head -12 | tee -a "$RESUM"
 
 pas "Ritmes tocats de debò a l'app del Mac (últims 7 dies)"
 /usr/bin/log show --last 7d --predicate 'subsystem == "cat.sergicastillo.clau" AND category == "ritme"' 2>/dev/null \

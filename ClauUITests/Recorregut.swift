@@ -293,6 +293,112 @@ final class Recorregut: XCTestCase {
         XCTFail("No trobo com passar de pas")
     }
 
+    /// Recorre lliçons senceres, pas a pas, dret i de costat: una captura de cada pas i, sense que ningú ho miri,
+    /// les comprovacions que es poden fer amb els marcs de la pantalla. Per a l'agent provador-iphone.
+    /// Quines lliçons: TEST_RUNNER_CLAU_LLICONS="48,52" a xcodebuild (per defecte, les dues últimes).
+    /// TEST_RUNNER_CLAU_ORIENTACIONS="dret" o "costat" per fer-ne només una; TEST_RUNNER_CLAU_INSTRUMENT="real" per al micròfon.
+    func testLlicons() {
+        let env = ProcessInfo.processInfo.environment
+        let total = 52
+        let lessons = (env["CLAU_LLICONS"] ?? "").split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        let chosen = lessons.isEmpty ? [total - 1, total] : lessons
+        let orientations: [(String, UIDeviceOrientation)] = [("dret", .portrait), ("costat", .landscapeLeft)]
+            .filter { option in env["CLAU_ORIENTACIONS"].map { $0.contains(option.0) } ?? true }
+        var report: [String] = []
+        func note(_ text: String) { report.append(text); print("INFORME \(text)") }
+
+        for (name, orientation) in orientations {
+            XCUIDevice.shared.orientation = .portrait
+            launch(instrument: env["CLAU_INSTRUMENT"] ?? "screen")
+            for lesson in chosen {
+                XCUIDevice.shared.orientation = .portrait
+                open(lesson: lesson)
+                XCUIDevice.shared.orientation = orientation
+                sleep(2)
+                var step = 1
+                while step <= 60 {
+                    let tag = String(format: "l%02d-pas%02d-%@", lesson, step, name)
+                    if app.staticTexts["Lliçó acabada."].exists || app.buttons["Torna al curs"].exists {
+                        capture(String(format: "l%02d-final-%@", lesson, name))
+                        break
+                    }
+                    // Un pas d'escoltar sona sol: es mira a mig exemple, quan la partitura ha de seguir la nota que sona.
+                    let sounding = app.buttons["Sonant…"].exists
+                    capture(tag)
+                    check(tag, note)
+                    if sounding {
+                        sleep(6)
+                        capture(tag + "-sonant")
+                        check(tag + "-sonant", note)
+                    }
+                    if app.buttons["Comença"].exists, env["CLAU_TOCA"] == "1" {
+                        tap("Comença")
+                        sleep(7)
+                        capture(tag + "-comptant")
+                        check(tag + "-comptant", note)
+                    }
+                    let before = app.staticTexts.allElementsBoundByIndex.map(\.label).joined()
+                    if !advanceIfPossible() { note("\(tag): no trobo com passar de pas"); break }
+                    usleep(700_000)
+                    if app.staticTexts.allElementsBoundByIndex.map(\.label).joined() == before { usleep(1_500_000) }
+                    step += 1
+                }
+                XCUIDevice.shared.orientation = .portrait
+                sleep(1)
+                if app.buttons["Torna al curs"].exists { tap("Torna al curs") } else if app.buttons["Tanca la lliçó"].exists { tap("Tanca la lliçó") }
+            }
+        }
+        XCUIDevice.shared.orientation = .portrait
+        if report.isEmpty { note("cap problema als marcs de la pantalla") }
+        let attachment = XCTAttachment(string: report.joined(separator: "\n"))
+        attachment.name = "informe"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// El que es pot comprovar sense ulls: res fora de la pantalla, cap botó damunt de la partitura ni del teclat,
+    /// tecles prou amples per a un dit, i els botons principals tocables.
+    private func check(_ tag: String, _ note: (String) -> Void) {
+        let screen = app.windows.firstMatch.frame
+        let keys = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tecla-'")).allElementsBoundByIndex.map(\.frame)
+        if let tallest = keys.map(\.height).max() {
+            let white = keys.filter { $0.height > tallest * 0.9 }
+            if let narrow = white.map(\.width).min(), narrow < 30 { note("\(tag): tecla blanca de \(Int(narrow)) punts d'ample (menys de 30, massa estreta per a un dit)") }
+            if keys.contains(where: { $0.minX < screen.minX - 1 || $0.maxX > screen.maxX + 1 }) { note("\(tag): hi ha tecles fora de la pantalla") }
+        }
+        let buttons = ["Continua", "Ara jo", "Comença", "Torna-hi", "Salta aquest pas", "Continua sense comprovar", "Sonant…",
+                       "Torna-ho a escoltar", "Escolta l'exemple"].map { app.buttons[$0].firstMatch }.filter(\.exists)
+        let staff = app.otherElements["pentagrama"].firstMatch
+        for button in buttons {
+            let frame = button.frame
+            if frame.maxY > screen.maxY + 1 || frame.minX < screen.minX - 1 || frame.maxX > screen.maxX + 1 { note("\(tag): el botó «\(button.label)» surt de la pantalla") }
+            if staff.exists, !staff.frame.isEmpty {
+                let overlap = frame.intersection(staff.frame)
+                if !overlap.isNull, overlap.height > 4, overlap.width > 4, button.isHittable { note("\(tag): el botó «\(button.label)» tapa la partitura") }
+            }
+            if keys.contains(where: { let o = frame.intersection($0); return !o.isNull && o.height > 4 && o.width > 4 }) { note("\(tag): el botó «\(button.label)» tapa el teclat") }
+        }
+        if !buttons.contains(where: \.isHittable), !keys.isEmpty || buttons.isEmpty { note("\(tag): cap botó per continuar a l'abast del dit") }
+        for text in app.staticTexts.allElementsBoundByIndex where text.frame.width > 0 {
+            if text.frame.maxX > screen.maxX + 1 || text.frame.minX < screen.minX - 1 { note("\(tag): un text surt per un costat: «\(text.label.prefix(40))»"); break }
+        }
+    }
+
+    /// Com `advance`, però sense fallar la prova: diu si ha pogut passar de pas.
+    private func advanceIfPossible() -> Bool {
+        for label in ["Continua", "Ara jo", "Salta aquest pas", "Continua sense comprovar"] {
+            let button = app.buttons[label].firstMatch
+            if button.exists, button.isHittable { button.tap(); return true }
+        }
+        // De costat, el botó pot quedar a sota: es baixa una mica i es torna a provar.
+        app.swipeUp(velocity: .slow)
+        for label in ["Continua", "Ara jo", "Salta aquest pas", "Continua sense comprovar"] {
+            let button = app.buttons[label].firstMatch
+            if button.exists, button.isHittable { button.tap(); return true }
+        }
+        return false
+    }
+
     /// Etapes 6 i 7: captures de les peces, dret i de costat, i les tecles del pas de les dues mans.
     func testEtapesSisISet() {
         for (name, orientation) in [("dret", UIDeviceOrientation.portrait), ("costat", .landscapeLeft)] {
