@@ -1775,7 +1775,7 @@ enum Course {
     private static let rightC = [C, E, G], rightCm = [C, Eb, G]
     /// Els acords de l'esquerra, sense moure gaire la mà: el sol i el fa no comencen per la seva nota.
     private static let leftC = [lC, lE, lG], leftF = [lC, lF, lA], leftG = [47, lD, lG]
-    private static let leftChordFingers = [47: 5, lC: 5, lD: 3, lE: 3, lF: 2, lG: 1, lA: 1]
+    private static let leftChordFingers = [47: 5, lC: 5, lD: 3, 51: 3, lE: 3, lF: 2, lG: 1, lA: 1]
 
     private static func chordKeys(_ keys: [Int], right: Bool, _ score: Score? = nil) -> Keyboard {
         let fingers = right ? [C: 1, Eb: 3, E: 3, G: 5] : leftChordFingers

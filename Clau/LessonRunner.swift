@@ -231,10 +231,16 @@ final class LessonRunner: ObservableObject {
     /// `time` és l'instant en què el dit ha tocat la pantalla.
     func keyPressed(_ midi: Int, at time: TimeInterval? = nil) {
         if let previous = heldVoices.removeValue(forKey: midi) { audio?.noteOff(previous) }
-        if let audio { heldVoices[midi] = audio.noteOn(midi: midi) }
+        if let audio { heldVoices[midi] = audio.noteOn(midi: midi, gain: keyGain) }
         pressCount += 1
         guard instrument == .screen, !isPlaying else { return }
         heard(midi, at: time)
+    }
+
+    /// Als passos amb acords, cada tecla sona més fluixa, com als exemples: quatre dits alhora a 0,32 saturen i se sent brut.
+    private var keyGain: Float {
+        if case .rhythm(_, let tones, _, _, _) = step, tones.contains(where: { !$0.chord.isEmpty }) { return 0.2 }
+        return 0.32
     }
 
     func keyReleased(_ midi: Int) {
@@ -296,6 +302,8 @@ final class LessonRunner: ObservableObject {
         let end = at
 
         playback = Task { [weak self] in
+            // Les notes de l'altra mà o d'un acord que s'aguanten: les seves tecles continuen enceses fins que s'acaben.
+            var held: [(midi: Int, until: Double)] = []
             for event in events {
                 await LessonRunner.sleep(until: event.time)
                 guard !Task.isCancelled, let self else { return }
@@ -306,7 +314,9 @@ final class LessonRunner: ObservableObject {
                 if let piece = event.piece { self.rhythmBeat = piece }
                 if let tone = event.tone {
                     self.sounding = tone.rest ? nil : tone.midi
-                    self.soundingAlso = tone.rest ? [] : tone.others.map(\.midi)
+                    held = held.filter { $0.until > event.time + 0.001 }
+                        + (tone.rest ? [] : tone.others.map { ($0.midi, event.time + $0.written * beat) })
+                    self.soundingAlso = held.map(\.midi).filter { $0 != tone.midi || tone.rest }
                     self.soundingIndex = event.index
                     if !tone.rest {
                         // Un acord són moltes notes: cada una una mica més fluixa, perquè juntes no saturin.

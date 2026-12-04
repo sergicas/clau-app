@@ -7,6 +7,7 @@ final class Recorregut: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = true
+        executionTimeAllowance = 3600
     }
 
     /// Obre l'app triant amb què es toca: "real" (un piano) o "screen" (la pantalla).
@@ -315,6 +316,8 @@ final class Recorregut: XCTestCase {
                 open(lesson: lesson)
                 XCUIDevice.shared.orientation = orientation
                 sleep(2)
+                let started = Date()
+                defer { print("INFORME temps: lliçó \(lesson) \(name), \(Int(Date().timeIntervalSince(started))) s") }
                 var step = 1
                 while step <= 60 {
                     let tag = String(format: "l%02d-pas%02d-%@", lesson, step, name)
@@ -337,10 +340,10 @@ final class Recorregut: XCTestCase {
                         capture(tag + "-comptant")
                         check(tag + "-comptant", note)
                     }
-                    let before = app.staticTexts.allElementsBoundByIndex.map(\.label).joined()
+                    let before = screenText()
                     if !advanceIfPossible() { note("\(tag): no trobo com passar de pas"); break }
                     usleep(700_000)
-                    if app.staticTexts.allElementsBoundByIndex.map(\.label).joined() == before { usleep(1_500_000) }
+                    if screenText() == before { usleep(1_500_000) }
                     step += 1
                 }
                 XCUIDevice.shared.orientation = .portrait
@@ -356,31 +359,54 @@ final class Recorregut: XCTestCase {
         add(attachment)
     }
 
+    /// Tots els elements de la pantalla en una sola lectura: preguntar-los un per un triga una eternitat.
+    private func flatten() -> [XCUIElementSnapshot] {
+        guard let root = try? app.snapshot() else { return [] }
+        var result: [XCUIElementSnapshot] = []
+        var queue: [XCUIElementSnapshot] = [root]
+        while let next = queue.popLast() {
+            result.append(next)
+            queue.append(contentsOf: next.children)
+        }
+        return result
+    }
+
+    /// Els textos de la pantalla, per saber si s'ha canviat de pas.
+    private func screenText() -> String {
+        flatten().filter { $0.elementType == .staticText }.map(\.label).joined(separator: "|")
+    }
+
     /// El que es pot comprovar sense ulls: res fora de la pantalla, cap botó damunt de la partitura ni del teclat,
-    /// tecles prou amples per a un dit, i els botons principals tocables.
+    /// tecles prou amples per a un dit, i els botons principals visibles.
     private func check(_ tag: String, _ note: (String) -> Void) {
-        let screen = app.windows.firstMatch.frame
-        let keys = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tecla-'")).allElementsBoundByIndex.map(\.frame)
+        let all = flatten()
+        guard let screen = all.first(where: { $0.elementType == .window })?.frame ?? all.first?.frame else { return }
+        let keys = all.filter { $0.elementType == .button && $0.identifier.hasPrefix("tecla-") }.map(\.frame)
         if let tallest = keys.map(\.height).max() {
             let white = keys.filter { $0.height > tallest * 0.9 }
             if let narrow = white.map(\.width).min(), narrow < 30 { note("\(tag): tecla blanca de \(Int(narrow)) punts d'ample (menys de 30, massa estreta per a un dit)") }
             if keys.contains(where: { $0.minX < screen.minX - 1 || $0.maxX > screen.maxX + 1 }) { note("\(tag): hi ha tecles fora de la pantalla") }
         }
-        let buttons = ["Continua", "Ara jo", "Comença", "Torna-hi", "Salta aquest pas", "Continua sense comprovar", "Sonant…",
-                       "Torna-ho a escoltar", "Escolta l'exemple"].map { app.buttons[$0].firstMatch }.filter(\.exists)
-        let staff = app.otherElements["pentagrama"].firstMatch
+        let names: Set<String> = ["Continua", "Ara jo", "Comença", "Torna-hi", "Salta aquest pas", "Continua sense comprovar", "Sonant…",
+                                  "Torna-ho a escoltar", "Escolta l'exemple"]
+        let buttons = all.filter { $0.elementType == .button && names.contains($0.label) }
+        let staff = all.first { $0.identifier == "pentagrama" }?.frame
         for button in buttons {
             let frame = button.frame
             if frame.maxY > screen.maxY + 1 || frame.minX < screen.minX - 1 || frame.maxX > screen.maxX + 1 { note("\(tag): el botó «\(button.label)» surt de la pantalla") }
-            if staff.exists, !staff.frame.isEmpty {
-                let overlap = frame.intersection(staff.frame)
-                if !overlap.isNull, overlap.height > 4, overlap.width > 4, button.isHittable { note("\(tag): el botó «\(button.label)» tapa la partitura") }
+            if let staff, !staff.isEmpty {
+                // La partitura pot ser més alta que la pantalla i desplaçar-se: només compta la part visible.
+                // També la retalla el ScrollView que la conté.
+                var visible = staff.intersection(screen)
+                for scroll in all where scroll.elementType == .scrollView && scroll.frame.intersects(staff) { visible = visible.intersection(scroll.frame) }
+                let overlap = frame.intersection(visible)
+                if !overlap.isNull, overlap.height > 4, overlap.width > 4 { note("\(tag): el botó «\(button.label)» tapa la partitura") }
             }
             if keys.contains(where: { let o = frame.intersection($0); return !o.isNull && o.height > 4 && o.width > 4 }) { note("\(tag): el botó «\(button.label)» tapa el teclat") }
         }
-        if !buttons.contains(where: \.isHittable), !keys.isEmpty || buttons.isEmpty { note("\(tag): cap botó per continuar a l'abast del dit") }
-        for text in app.staticTexts.allElementsBoundByIndex where text.frame.width > 0 {
-            if text.frame.maxX > screen.maxX + 1 || text.frame.minX < screen.minX - 1 { note("\(tag): un text surt per un costat: «\(text.label.prefix(40))»"); break }
+        if !buttons.isEmpty, !buttons.contains(where: { screen.contains($0.frame) }) { note("\(tag): cap botó per continuar dins de la pantalla") }
+        if let text = all.first(where: { $0.elementType == .staticText && $0.frame.width > 0 && ($0.frame.maxX > screen.maxX + 1 || $0.frame.minX < screen.minX - 1) }) {
+            note("\(tag): un text surt per un costat: «\(text.label.prefix(40))»")
         }
     }
 

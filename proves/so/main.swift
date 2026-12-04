@@ -20,8 +20,8 @@ func voices(_ tones: [Tone], beat: Double, meter: Int, student: Bool) -> [Voice]
     }
     for tone in tones {
         if !tone.rest {
-            // L'app: 0,32 per nota i 0,2 a cada nota d'un acord. L'alumne: cada tecla de la pantalla, 0,32, i s'aixeca just abans del final.
-            let gain: Float = student ? 0.32 : (tone.chord.isEmpty ? 0.32 : 0.2)
+            // L'app: 0,32 per nota i 0,2 a cada nota d'un acord. L'alumne: cada tecla de la pantalla, 0,32 (0,2 als passos amb acords), i s'aixeca just abans del final.
+            let gain: Float = student ? (tones.contains { !$0.chord.isEmpty } ? 0.2 : 0.32) : (tone.chord.isEmpty ? 0.32 : 0.2)
             for (midi, written) in [(tone.midi, tone.written)] + tone.others.map({ ($0.midi, $0.written) }) {
                 let length = student ? (written - 0.15) * beat : written * beat * 0.92
                 result.append(Voice(tone: PianoTone(frequency: Music.frequency(midi), duration: length, gain: gain), start: at))

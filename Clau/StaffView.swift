@@ -17,7 +17,12 @@ struct StaffView: View {
     /// Cops (o notes, si no hi ha compassos) que caben en un rengle. Amb dues mans, més, perquè cada rengle ocupa el doble d'alçada.
     private var capacity: Double {
         if let beats = score.rowBeats { return Double(beats) }
-        return score.meter == 3 ? (score.grand ? 12 : 6) : (score.grand ? 16 : 8)
+        let single: Double = score.meter == 3 ? 6 : 8
+        // Amb dues mans, un tros curt (que cap en un rengle d'una mà) no s'estreny en un racó: fa servir el rengle d'una mà.
+        // Un sol compàs ocupa tot l'ample: si no, hi queda mig pentagrama buit darrere la ratlla final.
+        let whole = score.tones.reduce(0, { $0 + $1.beats })
+        if score.grand, score.bars, whole <= single + 0.001 { return max(meter, (whole / meter).rounded(.up) * meter) }
+        return score.grand ? 2 * single : single
     }
     /// Cops a cada compàs.
     private var meter: Double { Double(score.meter) }
