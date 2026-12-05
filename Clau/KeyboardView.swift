@@ -12,6 +12,9 @@ struct KeyboardView: View {
     /// La tecla de l'altra mà, quan cal tocar-ne (o en sonen) dues alhora.
     var alsoTarget: [Int] = []
     var alsoSounding: [Int] = []
+    /// Les tecles de l'acord que ve (o que sona). Si una mà porta el mateix dit a dues tecles,
+    /// el número només surt en aquestes: si no, l'alumne veuria «5 5 3 3 1 1» i no sabria quin va primer.
+    var fingerKeys: Set<Int>?
     /// Si hi és, cada tecla respon al dit. Rep la tecla i el moment exacte en què el dit l'ha tocada.
     var onPress: ((Int, TimeInterval) -> Void)?
     /// El dit ha deixat anar la tecla.
@@ -109,7 +112,7 @@ struct KeyboardView: View {
 
     private func blackKey(_ midi: Int, letter: String?) -> some View {
         ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 4).fill(fill(midi) ?? Theme.ink)
+            RoundedRectangle(cornerRadius: 4).fill(fill(midi, black: true) ?? Theme.ink)
             VStack(spacing: 3) {
                 if let letter {
                     Text(letter)
@@ -117,7 +120,7 @@ struct KeyboardView: View {
                         .foregroundStyle(Theme.card.opacity(0.8))
                 }
                 // Quan un dit va a una tecla negra (el fa♯ amb el dit 4), el número també s'hi posa.
-                if let finger = keyboard.fingers[midi] {
+                if let finger = shownFingers[midi] {
                     Text("\(finger)")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.ink)
@@ -142,7 +145,7 @@ struct KeyboardView: View {
                         .font(.system(size: small ? 10 : 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.soft)
                 }
-                if let finger = keyboard.fingers[midi] {
+                if let finger = shownFingers[midi] {
                     Text("\(finger)")
                         .font(.system(size: small ? 11 : 15, weight: .bold, design: .rounded))
                         .foregroundStyle(colour == nil ? Theme.card : Theme.ink)
@@ -161,11 +164,24 @@ struct KeyboardView: View {
         }
     }
 
-    private func fill(_ midi: Int) -> Color? {
+    private func fill(_ midi: Int, black: Bool = false) -> Color? {
         if pressed.contains(midi) || midi == sounding || alsoSounding.contains(midi) { return Theme.sage }
         if midi == target || alsoTarget.contains(midi) { return Theme.brass }
-        if keyboard.marked.contains(midi) { return Theme.brass.opacity(0.45) }
+        // Una negra translúcida deixa veure les blanques del darrere i sembla més clara que les altres: opaca i fosca.
+        if keyboard.marked.contains(midi) { return black ? Theme.brassDark : Theme.brass.opacity(0.45) }
         return nil
+    }
+
+    /// Els números de dit que es veuen. En una mà que porta el mateix dit a dues tecles veïnes (els acords: el 5 al si i al do),
+    /// només els de `fingerKeys`. A les escales (1 2 3 1 2 3 4 5) el dit repetit queda lluny i es veuen tots.
+    private var shownFingers: [Int: Int] {
+        guard let fingerKeys else { return keyboard.fingers }
+        // L'esquerra va per sota del do del mig.
+        let repeats = [true, false].filter { left in
+            let hand = keyboard.fingers.filter { ($0.key < 60) == left }
+            return hand.contains { a in hand.contains { b in a.key < b.key && b.key - a.key <= 2 && a.value == b.value } }
+        }
+        return keyboard.fingers.filter { !repeats.contains($0.key < 60) || fingerKeys.contains($0.key) }
     }
 
     // MARK: Passar d'octava

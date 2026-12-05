@@ -8,6 +8,8 @@ enum Theme {
     static let soft = Color(red: 0.169, green: 0.149, blue: 0.133).opacity(0.62)
     static let line = Color(red: 0.169, green: 0.149, blue: 0.133).opacity(0.14)
     static let brass = Color(red: 0.737, green: 0.506, blue: 0.157)
+    /// El daurat barrejat amb la tinta: una tecla negra marcada.
+    static let brassDark = Color(red: 0.510, green: 0.364, blue: 0.147)
     static let sage = Color(red: 0.420, green: 0.540, blue: 0.380)
     static let terra = Color(red: 0.710, green: 0.333, blue: 0.227)
 

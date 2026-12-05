@@ -175,6 +175,11 @@ struct LessonView: View {
             if showsKeyboard {
                 touchKeyboard
                     .frame(height: 178)
+            } else if case .look(_, .symbol(let name)) = runner.step {
+                // Al lloc del teclat buit, el dibuix del pas, que de costat no surt enlloc més.
+                symbolPicture(name)
+                    .padding(.horizontal, 22)
+                    .padding(.bottom, 12)
             }
         } else {
             // Si el text és llarg, la partitura queda mig amagada a sota: quan comença a sonar, s'hi va sola.
@@ -224,8 +229,10 @@ struct LessonView: View {
     }
 
     /// Quan només es mira una partitura, el teclat no hi diu res i li pren el lloc: no surt.
+    /// Quan es mira un dibuix (un símbol), un teclat buit sota no diu res: tampoc surt.
     private var showsKeyboard: Bool {
         if case .look(_, .staff) = runner.step { return false }
+        if case .look(_, .symbol) = runner.step { return false }
         return true
     }
 
@@ -278,6 +285,7 @@ struct LessonView: View {
             sounding: runner.sounding,
             alsoTarget: stepTargetAlso,
             alsoSounding: runner.soundingAlso,
+            fingerKeys: stepFingerKeys,
             onPress: { runner.keyPressed($0, at: $1) },
             onRelease: { runner.keyReleased($0) },
             fills: true,
@@ -327,6 +335,17 @@ struct LessonView: View {
         if let score = stepScore, !score.names { return [] }
         if case .rhythm = runner.step { return runner.rhythmTargetAlso }
         return []
+    }
+
+    /// Les tecles on cal veure el dit: les que sonen, les que s'han de tocar ara o, abans de començar, les de la primera nota.
+    /// Encara que el pas es llegeixi sense noms: el número diu el dit, no quina tecla toca.
+    private var stepFingerKeys: Set<Int>? {
+        guard let score = stepScore else { return nil }
+        var keys = [runner.sounding, runner.rhythmTarget, stepTarget].compactMap { $0 } + runner.soundingAlso + runner.rhythmTargetAlso
+        if keys.isEmpty, let first = score.tones.first(where: { !$0.rest }) {
+            keys = [first.midi] + first.others.map(\.midi)
+        }
+        return Set(keys)
     }
 
     @ViewBuilder
@@ -608,7 +627,7 @@ struct LessonView: View {
             // La partitura ja surt amb el text. Apaïsat, al costat hi va el teclat.
             if compact { KeyboardView(keyboard: .oneOctave) }
         default:
-            KeyboardView(keyboard: stepKeyboard, target: stepTarget, sounding: runner.sounding, alsoTarget: stepTargetAlso, alsoSounding: runner.soundingAlso)
+            KeyboardView(keyboard: stepKeyboard, target: stepTarget, sounding: runner.sounding, alsoTarget: stepTargetAlso, alsoSounding: runner.soundingAlso, fingerKeys: stepFingerKeys)
         }
     }
 
