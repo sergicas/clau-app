@@ -187,7 +187,7 @@ final class AudioEngine: ObservableObject {
             for voice in voices {
                 value += voice.tone.sample(at: Double(base + Int64(frame) - voice.startSample) / outputRate)
             }
-            out[frame] = max(-1, min(1, value))
+            out[frame] = SoftLimit.apply(value)
         }
         renderSample = base + Int64(frameCount)
         let now = renderSample

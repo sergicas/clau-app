@@ -194,7 +194,13 @@
    - L'auditoria demanada a ChatGPT el 2026-11-25: falta llegir-ne el resultat.
    - ~~Els punts de pols de les notes llargues queden amuntegats.~~ 2026-11-24: es reparteixen des del cap de la nota fins al de la següent (`StaffView.drawPips`).
 
+## So sense espetecs (2026-12-06)
+- Una nota de `PianoTone` arriba gairebé al doble del seu guany en l'atac. Quan coincideixen l'acord, la melodia i el clic del pols, la suma passava d'1 (pic 1,27 a L51–L52) i l'app la tallava en sec. Baixar els volums no n'hi havia prou (tot a 0,16 encara feia 1,12).
+- Ara `AudioEngine.render` passa per `SoftLimit` (Clau/Pitch.swift): fins a 0,8 no canvia res, i per sobre arrodoneix cap a 1 sense arribar-hi. `proves/so.sh` continua donant el pic de la suma, abans del limitador; els .wav ja surten com sonen a l'app (L52 pas 2: 0,996, cap mostra tallada).
+- No s'ha escoltat al telèfon.
+
 ## Eines útils
+- Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.
 - Proves del motor: `proves/prova.sh`
 - Alumne simulat: `proves/alumne.sh`
 - Partitures dibuixades: `proves/pentagrama.sh --curs` → `build/revisio/llico-NN.png`

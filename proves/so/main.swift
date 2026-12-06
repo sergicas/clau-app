@@ -1,7 +1,8 @@
 import Foundation
 
 // Fa sonar «en sec» (sense altaveu) el que sona a cada pas del curs, amb el mateix sintetitzador de l'app (PianoTone),
-// i diu si satura: l'app talla el so a ±1, i quan la suma de notes hi arriba, se sent brut.
+// i diu si satura. L'app no talla en sec: per sobre de 0,8 arrodoneix (SoftLimit) i mai no passa d'1. Però si la suma
+// de notes passa d'1 sovint, el limitador treballa massa i se sent apagat: el pic és el de la suma, abans del limitador.
 // Dues maneres per pas: «escolta» (l'app toca l'exemple, amb el pols) i «toca» (l'alumne toca bé a la pantalla, amb el pols).
 // proves/so.sh [lliçó]   → build/so/so.txt, i un .wav de cada pas de la lliçó demanada.
 
@@ -78,7 +79,7 @@ for lesson in Course.allLessons {
             if wanted == nil || wanted == lesson.number { print(line) }
             if peak > 1, clipped > 0.001 { warnings.append(line) }
             if wanted == lesson.number {
-                writeWav(samples, to: String(format: "build/so/l%02d-pas%02d-%@.wav", lesson.number, index + 1, way))
+                writeWav(samples.map(SoftLimit.apply), to: String(format: "build/so/l%02d-pas%02d-%@.wav", lesson.number, index + 1, way))
             }
         }
     }

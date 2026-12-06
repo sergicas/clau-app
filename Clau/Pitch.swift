@@ -115,6 +115,20 @@ struct NoteTracker {
 }
 
 /// So de piano senzill, fet amb harmònics que s'apaguen. Serveix per als exemples.
+/// Quan moltes notes coincideixen (un acord, la melodia i el clic del pols), la suma pot passar d'1.
+/// Tallar-la en sec fa un espetec; així s'arrodoneix: fins a 0,8 no canvia res, i per sobre s'acosta a 1 sense arribar-hi.
+enum SoftLimit {
+    static let knee: Float = 0.8
+
+    static func apply(_ value: Float) -> Float {
+        let size = abs(value)
+        guard size > knee else { return value }
+        let room = 1 - knee
+        let limited = knee + room * Float(tanh(Double((size - knee) / room)))
+        return value < 0 ? -limited : limited
+    }
+}
+
 struct PianoTone {
     let frequency: Double
     /// Durada de la nota abans de deixar-la anar, en segons.
