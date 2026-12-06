@@ -215,6 +215,18 @@
 - Ara, si es toca amb les dues mans i les tecles queden per sota de 30 punts, a sobre del teclat surt «De costat, les tecles són més grans» (`KeyboardView.turnHint`, identificador `posa-de-costat`). De costat no surt.
 - Sense compilar ni veure. Al Mac, comprovar que el símbol `rectangle.landscape.rotate` es veu.
 
+## Etapa 10: cançons d'un pas més (2026-12-06)
+- En Sergi va demanar cançons més avançades i «modernes, tipus Let It Be». Les cançons modernes tenen drets: no s'hi posen. En lloc seu, melodies pròpies amb els acords del pop i clàssics sense drets. Després va demanar partitures de 30 o 40 compassos.
+- `Course.stage10` «Cançons d'un pas més»:
+  - L57 «L'acord de la menor» (`leftAm` = do, mi, la: del do, només es mou el polze) i els quatre acords del pop (do, sol, la menor, fa). No és peça.
+  - L58 «Oh, Susanna» (Foster, 1848), 33 compassos: comença a mig compàs (`leftFirst`: l'esquerra sola al primer cop), la dreta fins al la (dits `susannaFingers`: 1 2 3 al do-re-mi, 4 al sol, 5 al la). Quatre estrofes; la 2a i la 4a amb l'esquerra a «um-pa» (`oomPah`: baix als cops 1 i 3, la resta de l'acord als 2 i 4).
+  - L59 «Quan els sants» (When the Saints), 32 compassos: la cançó dues vegades; cada frase comença amb l'acord sol i la dreta al segon cop.
+  - L60 «Quatre acords» (pròpia), 36 compassos: estrofa, tornada, estrofa, tornada i final, amb notes amb punt (1,5 + 0,5).
+  - L61 «Pluja d'estiu» (pròpia, balada), 32 compassos: estrofa (la menor, fa, do, sol) i tornada (fa, do, sol, la menor), dues vegades.
+- `bothKeys`, `bothListen`, `bothRhythm` i `handRhythm` accepten `fingers` (dits de la dreta). `bothKeys` arriba fins a la nota més aguda si passa del sol. `handKeys` ja no compta els silencis. `Tone.rightPart`: la dreta sola, amb silenci on l'esquerra toca sola.
+- Alumne simulat (normal / principiant, molt lent): senceres L58 100 % / 84 %, L60 85 % / 8 %, L61 85 % / 6 %, L59 28 % / 0 %. L59 és plena de notes de quatre cops: els trossos van del 72 al 92 % per a l'alumne normal i del 24 al 68 % per al principiant.
+- `prova.sh`: «Tot bé» (61 lliçons). `so.sh`: pic de la suma 1,30, arrodonit pel limitador. `Recorregut.swift`: `total = 61`.
+
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.
 - Proves del motor: `proves/prova.sh`
