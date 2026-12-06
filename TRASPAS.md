@@ -227,6 +227,16 @@
 - Alumne simulat (normal / principiant, molt lent): senceres L58 100 % / 84 %, L60 85 % / 8 %, L61 85 % / 6 %, L59 28 % / 0 %. L59 és plena de notes de quatre cops: els trossos van del 72 al 92 % per a l'alumne normal i del 24 al 68 % per al principiant.
 - `prova.sh`: «Tot bé» (61 lliçons). `so.sh`: pic de la suma 1,30, arrodonit pel limitador. `Recorregut.swift`: `total = 61`.
 
+## Etapa 11: nivell 3 (2026-12-06)
+- En Sergi va demanar una tercera tanda, de nivell 3. `Course.stage11` «Nivell 3»; a les peces, el teclat no marca els dits (`noFingers`: `bothKeys` amb `fingers: [:]`).
+  - L62 «L'acord de re major» (`leftD` = re, fa♯, la; dits 5 3 1) i sol–do–re–sol. `chordKeys`/`chordNotes` accepten `flat: false` (el fa♯ es diu sostingut) i `fingers`.
+  - L63 «Minuet en sol» (Petzold, de l'àlbum d'Anna Magdalena Bach), 3/4, 32 compassos: la part A (16) amb acords aguantats (`bar3`) i un altre cop amb l'esquerra de vals (`waltz`: baix al 1r cop, resta de l'acord al 2n i al 3r). Dreta del fa♯4 al sol5.
+  - L64 «Per a Elisa» (Beethoven), el tema quatre vegades, 33 compassos en 3/4: les semicorxeres de l'original (3/8) s'escriuen com a corxeres. L'esquerra va del la2 al si3 (mi-sol♯-si en lloc de mi2-mi3-sol♯3, per no allargar el teclat). Teclat del la2 al mi5.
+  - L65 «Ciutat de nit» (pròpia), 32 compassos: síncopes (1, ½, 1, ½, 1) i, a la tornada, l'acord sol mig cop abans que la dreta (`leftAhead`, amb `hold: 4`).
+- `bothKeys` comença més avall si l'esquerra hi baixa, i només posa `flats` sense partitura (amb partitura, el teclat ho treu de la partitura: el re♯ i el fa♯ es diuen sostinguts). `withChord(..., beats:)` per als compassos de tres. `measures` talla trossos per compassos.
+- Alumne simulat (normal / principiant, molt lent): senceres L63 100 % / 67 %, L64 100 % / 100 %, L65 99 % / 71 %; trossos 87–100 % / 50–98 %. No mesura moure la mà ni trobar les notes sense números.
+- `prova.sh`: «Tot bé» (65 lliçons). `so.sh`: cap pas no satura. `Recorregut.swift`: `total = 65`. Les partitures no s'han mirat dibuixades.
+
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.
 - Proves del motor: `proves/prova.sh`

@@ -300,7 +300,7 @@ final class Recorregut: XCTestCase {
     /// TEST_RUNNER_CLAU_ORIENTACIONS="dret" o "costat" per fer-ne només una; TEST_RUNNER_CLAU_INSTRUMENT="real" per al micròfon.
     func testLlicons() {
         let env = ProcessInfo.processInfo.environment
-        let total = 61
+        let total = 65
         let lessons = (env["CLAU_LLICONS"] ?? "").split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
         let chosen = lessons.isEmpty ? [total - 1, total] : lessons
         let orientations: [(String, UIDeviceOrientation)] = [("dret", .portrait), ("costat", .landscapeLeft)]
