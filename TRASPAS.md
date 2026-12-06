@@ -77,7 +77,7 @@
 - Jutge: anomena les notes amb bemoll si el ritme les escriu així, i els missatges del compte d'entrada diuen «tres cops» en 3/4 (`RhythmJudge.countIn`, que el runner posa del compàs).
 - `proves/llico.sh 39`, `40` i `41`: tot bé. Alumne simulat (principiant / ritme propi): L39 82–98 % / 22–78 %; L40 44–63 % / 14–39 %; L41 40–62 % / 10–33 %. No mesura que costi més trobar una tecla negra.
 - Vist al Mac: el teclat de la L39 (dit 4 al fa♯) i el pas de tocar el mi♭ de la L40 (el mi blanc diu «No és aquesta», el mi♭ «Bé»). No s'ha vist a l'iPhone.
-- Pendent petit: la veu de VoiceOver diu el nom de les tecles negres sempre amb sostingut (`KeyboardView`, «re♯» per al mi♭).
+- ~~Pendent petit: la veu de VoiceOver diu el nom de les tecles negres sempre amb sostingut.~~ Fet el 2026-12-06: `Keyboard.flats` (L40–L42 i els acords amb mi♭) i els bemolls de la partitura del pas; `KeyboardView.spokenName`. Sense compilar.
 
 ## L42, la peça de l'etapa 6 (2026-11-29)
 - «Vals de les tecles negres» (id "6-vals", `valsNegre`): vals nou, de vuit compassos, amb les dues mans. La dreta porta mi♭, fa♯ i becaire; l'esquerra, do o sol de tres cops (`withBass(..., 3)`). 20 passos: l'esquerra sola, la dreta sola, cada dos compassos, cada tros i tot sencer. Etapa 6 tancada.

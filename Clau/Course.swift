@@ -114,6 +114,9 @@ struct Keyboard: Equatable {
     var names: [Int: String] = [:]
     /// Número de dit a sobre de la tecla.
     var fingers: [Int: Int] = [:]
+    /// Les tecles negres que es diuen pel bemoll (mi♭ i no re♯), com a classe de nota (3 per al mi♭).
+    /// Les de la partitura ja ho diuen elles: això és per als passos sense partitura.
+    var flats: Set<Int> = []
     /// Partitura que s'ensenya amb el pas, si es llegeix.
     var score: Score?
 
@@ -1298,10 +1301,10 @@ enum Course {
 
     /// La mà de sempre, amb un dit que va a una tecla negra.
     /// `neighbour`: la blanca del costat de la negra (el fa del fa♯), amb el nom escrit encara que no es toqui.
-    private static func blackKeys(_ score: Score?, marked: [Int], fingers: [Int: Int], neighbour: Int? = nil) -> Keyboard {
+    private static func blackKeys(_ score: Score?, marked: [Int], fingers: [Int: Int], neighbour: Int? = nil, flats: Set<Int> = []) -> Keyboard {
         var names: [Int: String] = [:]
         for key in marked + (neighbour.map { [$0] } ?? []) where !Music.isBlack(key) { names[key] = Music.name(key) }
-        var keyboard = Keyboard(marked: marked, names: score == nil || score?.names == true ? names : [:], fingers: fingers)
+        var keyboard = Keyboard(marked: marked, names: score == nil || score?.names == true ? names : [:], fingers: fingers, flats: flats)
         keyboard.score = score
         return keyboard
     }
@@ -1312,11 +1315,11 @@ enum Course {
 
     private static let flatMarked = [C, D, Eb, F, G]
     private static let flatFingers = [C: 1, D: 2, Eb: 3, F: 4, G: 5]
-    private static func flatKeys(_ score: Score? = nil) -> Keyboard { blackKeys(score, marked: flatMarked, fingers: flatFingers, neighbour: E) }
+    private static func flatKeys(_ score: Score? = nil) -> Keyboard { blackKeys(score, marked: flatMarked, fingers: flatFingers, neighbour: E, flats: [3]) }
 
     private static let bothMarked = [C, D, Eb, E, F, Fs, G]
     private static let bothFingers = [C: 1, D: 2, Eb: 3, E: 3, F: 4, Fs: 4, G: 5]
-    private static func bothKeys(_ score: Score? = nil) -> Keyboard { blackKeys(score, marked: bothMarked, fingers: bothFingers) }
+    private static func bothKeys(_ score: Score? = nil) -> Keyboard { blackKeys(score, marked: bothMarked, fingers: bothFingers, flats: [3]) }
 
     private static func bars(_ tones: [Tone], counts: Bool = true, names: Bool = false) -> Score {
         Score(tones: tones, names: names, counts: counts, bars: true)
@@ -1779,7 +1782,8 @@ enum Course {
 
     private static func chordKeys(_ keys: [Int], right: Bool, _ score: Score? = nil) -> Keyboard {
         let fingers = right ? [C: 1, Eb: 3, E: 3, G: 5] : leftChordFingers
-        var keyboard = Keyboard(low: right ? C : 47, high: right ? B : lB, marked: keys, fingers: fingers.filter { keys.contains($0.key) })
+        var keyboard = Keyboard(low: right ? C : 47, high: right ? B : lB, marked: keys, fingers: fingers.filter { keys.contains($0.key) },
+                                flats: Set(keys.filter(Music.isBlack).map(Music.pitchClass)))
         if score == nil {
             for key in keys { keyboard.names[key] = Music.name(key, flat: true) }
         }
@@ -1912,7 +1916,8 @@ enum Course {
         // Fins al sol: més amunt no hi va cap nota, i així les tecles són més amples.
         var keyboard = Keyboard(low: 47, high: G, marked: left + right,
                                 fingers: leftChordFingers.merging([51: 3, C: 1, D: 2, Eb: 3, E: 3, F: 4, G: 5]) { $1 }
-                                    .filter { (left + right).contains($0.key) })
+                                    .filter { (left + right).contains($0.key) },
+                                flats: Set((left + right).filter(Music.isBlack).map(Music.pitchClass)))
         keyboard.score = score
         return keyboard
     }

@@ -103,7 +103,7 @@ struct KeyboardView: View {
         } else {
             key
                 .accessibilityElement()
-                .accessibilityLabel(Music.name(midi))
+                .accessibilityLabel(spokenName(midi))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("tecla-\(midi)")
                 .accessibilityAction { onPress?(midi, ProcessInfo.processInfo.systemUptime) }
@@ -208,11 +208,22 @@ struct KeyboardView: View {
         .padding(.horizontal, 6)
     }
 
+    /// Les notes escrites amb bemoll, com a classe de nota: les que diu el teclat i les de la partitura.
+    private var flats: Set<Int> {
+        let tones = (keyboard.score?.tones ?? []).filter { $0.flat && !$0.rest }
+        return keyboard.flats.union(tones.flatMap { [$0.midi] + $0.others.map(\.midi) }.map(Music.pitchClass))
+    }
+
+    /// El nom que diu la veu: el mi♭ és «mi♭» i no «re♯», si s'escriu així.
+    private func spokenName(_ midi: Int) -> String {
+        Music.name(midi, flat: flats.contains(Music.pitchClass(midi)))
+    }
+
     private var accessibilityText: String {
-        if let target, !alsoTarget.isEmpty { return "Teclat. Tecles marcades: " + (alsoTarget + [target]).sorted().map(Music.name).joined(separator: ", ") + "." }
-        if let target { return "Teclat. Tecla marcada: \(Music.name(target))." }
+        if let target, !alsoTarget.isEmpty { return "Teclat. Tecles marcades: " + (alsoTarget + [target]).sorted().map(spokenName).joined(separator: ", ") + "." }
+        if let target { return "Teclat. Tecla marcada: \(spokenName(target))." }
         if !keyboard.marked.isEmpty {
-            return "Teclat. Tecles marcades: " + keyboard.marked.map(Music.name).joined(separator: ", ") + "."
+            return "Teclat. Tecles marcades: " + keyboard.marked.map(spokenName).joined(separator: ", ") + "."
         }
         return "Teclat."
     }
