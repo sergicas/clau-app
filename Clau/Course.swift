@@ -175,7 +175,7 @@ struct Stage: Identifiable, Equatable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
     static let upcoming: [(title: String, summary: String)] = [
@@ -1945,9 +1945,9 @@ enum Course {
                        keyboard: bothKeys(keys.left, keys.right, bothScore(tones, counts: counts)))
     }
 
-    private static func handRhythm(_ text: String, _ tones: [Tone]) -> Step {
+    private static func handRhythm(_ text: String, _ tones: [Tone], rounds: Int = 2) -> Step {
         let keys = handKeys(tones).right
-        return .rhythm(text: text, tones: tones, bpm: 60, rounds: 2,
+        return .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds,
                        keyboard: bothKeys([], keys, Score(tones: tones, counts: true, bars: true)).rightHandOnly)
     }
 
@@ -2045,6 +2045,157 @@ enum Course {
         ],
         isPiece: true
     )
+
+    // MARK: Etapa 9 · Cançons per practicar
+
+    static let stage9 = Stage(
+        id: 9,
+        title: "Cançons per practicar",
+        summary: "Cançons conegudes amb les dues mans",
+        lessons: [xai, clarDeLluna, joanet, campanetes]
+    )
+
+    /// Una cançó amb una nota de sota a cada compàs: do o sol, com a l'Oda de la L37.
+    private static func bassSong(_ bars: [(bass: Int, bar: [Tone])]) -> [Tone] { bars.flatMap { withBass($0.bass, $0.bar) } }
+    /// Una cançó amb un acord a cada compàs, com a la L51.
+    private static func chordSong(_ bars: [(chord: [Int], bar: [Tone])]) -> [Tone] { bars.flatMap { withChord($0.chord, $0.bar) } }
+    /// Només l'esquerra: la nota de cada compàs, aguantada quatre cops; o l'acord, quatre vegades
+    /// (sols, els acords es toquen en negres: en rodones costen massa, vegeu la L51).
+    private static func leftOnly(_ tones: [Tone]) -> [Tone] {
+        tones.compactMap { tone in tone.also.map { (bass: $0, chord: tone.chord, beats: tone.alsoWritten) } }.flatMap { bar in
+            bar.chord.isEmpty ? [long(bar.bass, bar.beats)] : four([bar.bass] + bar.chord)
+        }
+    }
+
+    // 53 · El xai de la Maria (popular)
+    private static let xaiA = bassSong([(lC, tones([E, D, C, D])), (lC, tones([E, E]) + [long(E, 2)]),
+                                        (lG, tones([D, D]) + [long(D, 2)]), (lC, tones([E, G]) + [long(G, 2)])])
+    private static let xaiB = bassSong([(lC, tones([E, D, C, D])), (lC, tones([E, E, E, E])),
+                                        (lG, tones([D, D, E, D])), (lC, [long(C, 4)])])
+    private static let xaiTot = xaiA + xaiB
+
+    static let xai = Lesson(
+        id: "9-xai", number: 53,
+        title: "El xai de la Maria",
+        summary: "Una cançó popular, amb do i sol a sota",
+        minutes: 8,
+        steps: [
+            .look(text: "Ara toca gaudir: cançons conegudes, amb les dues mans. La primera és molt antiga i se n'han cantat moltes lletres. La dreta fa la melodia amb els cinc dits de sempre i l'esquerra posa una nota llarga a cada compàs: do o sol. Si toques a la pantalla del telèfon, posa'l de costat.",
+                  picture: .symbol("music.note")),
+            bothListen("Escolta-la sencera.", xaiTot),
+            handRhythm("La melodia sola, amb la dreta.", xaiA.map(\.withoutBass) + xaiB.map(\.withoutBass), rounds: 1),
+            bothRhythm("Només l'esquerra: do amb el dit 5 i sol amb el polze. Aguanta cada nota els quatre cops.", odaBaixos),
+            bothListen("La primera meitat, amb les dues mans.", xaiA),
+            bothRhythm("Toca-la. Les mans comencen juntes a cada compàs.", xaiA),
+            bothListen("La segona meitat. Acaba amb un do llarg.", xaiB),
+            bothRhythm("Toca-la.", xaiB),
+            bothRhythm("Tota sencera.", xaiTot, rounds: 1),
+            bothRhythm("Ara sense els punts: només amb el que veus escrit.", xaiTot, rounds: 1, counts: false),
+        ],
+        isPiece: true
+    )
+
+    // 54 · Al clar de la lluna (popular francesa)
+    private static let llunaFrase = bassSong([(lC, tones([C, C, C, D])), (lG, [long(E, 2), long(D, 2)]),
+                                              (lG, tones([C, E, D, D])), (lC, [long(C, 4)])])
+    private static let llunaTot = llunaFrase + llunaFrase
+
+    static let clarDeLluna = Lesson(
+        id: "9-lluna", number: 54,
+        title: "Al clar de la lluna",
+        summary: "Una cançó popular francesa",
+        minutes: 7,
+        steps: [
+            .look(text: "Una cançó popular francesa: «Au clair de la lune». Aquí en toques la frase del començament, que es canta dues vegades. Té notes de dos cops i de quatre: compta-les bé.",
+                  picture: .symbol("moon.stars.fill")),
+            bothListen("Escolta-la: la mateixa frase, dues vegades.", llunaTot),
+            handRhythm("La melodia sola, amb la dreta.", llunaFrase.map(\.withoutBass)),
+            bothRhythm("Només l'esquerra: do i sol, de quatre cops cada un. A la cançó, el sol s'hi està dos compassos.", odaBaixos),
+            bothListen("Amb les dues mans. Al segon compàs, el mi i el re duren dos cops cada un.", llunaFrase),
+            bothRhythm("Toca la frase, dues vegades bé: com a la cançó.", llunaFrase),
+            bothRhythm("Ara sense els punts: només amb el que veus escrit.", llunaFrase, counts: false),
+        ],
+        isPiece: true
+    )
+
+    // 55 · En Joanet (popular alemanya, «Hänschen klein»)
+    private static let joanetA = chordSong([(leftC, tones([G, E]) + [long(E, 2)]), (leftG, tones([F, D]) + [long(D, 2)]),
+                                            (leftC, tones([C, D, E, F])), (leftC, tones([G, G]) + [long(G, 2)])])
+    private static let joanetB = chordSong([(leftC, tones([G, E]) + [long(E, 2)]), (leftG, tones([F, D]) + [long(D, 2)]),
+                                            (leftC, tones([C, E, G, G])), (leftC, [long(C, 4)])])
+    private static let joanetC = chordSong([(leftG, tones([D, D, D, D])), (leftG, tones([D, E]) + [long(F, 2)]),
+                                            (leftC, tones([E, E, E, E])), (leftC, tones([E, F]) + [long(G, 2)])])
+    private static let joanetTot = joanetA + joanetB + joanetC + joanetB
+
+    static let joanet = Lesson(
+        id: "9-joanet", number: 55,
+        title: "En Joanet",
+        summary: "Una cançó alemanya, amb els acords de do i de sol",
+        minutes: 12,
+        steps: [
+            .look(text: "Una cançó infantil alemanya: un nen que se'n va pel món i torna a casa. Ara l'esquerra ja no fa una nota sola: fa els acords de do i de sol, un a cada compàs. Té tres parts: la primera, una de nova i la segona un altre cop.",
+                  picture: .symbol("figure.walk")),
+            bothListen("Escolta-la sencera.", joanetTot),
+            handRhythm("La melodia de la primera part i de la segona, amb la dreta.", (joanetA + joanetB).map(\.withoutBass), rounds: 1),
+            handRhythm("La part del mig, amb la dreta. Comença amb quatre res.", joanetC.map(\.withoutBass), rounds: 1),
+            bothRhythm("Els acords sols, amb l'esquerra: do, sol, do i do, quatre de cada. Al canvi, el polze es queda al sol.", leftOnly(joanetA)),
+            bothListen("La primera part, amb les dues mans.", joanetA),
+            bothRhythm("Toca-la.", joanetA),
+            bothListen("La segona part: comença igual i acaba al do.", joanetB),
+            bothRhythm("Toca-la.", joanetB),
+            bothListen("La part del mig: dos compassos de sol i dos de do.", joanetC),
+            bothRhythm("Toca-la.", joanetC),
+            bothRhythm("La primera meitat seguida: la primera part i la segona.", joanetA + joanetB, rounds: 1),
+            bothRhythm("La segona meitat seguida: la part del mig i la segona un altre cop.", joanetC + joanetB, rounds: 1),
+            bothRhythm("Tota sencera, d'una tirada. Si s'encalla, no passa res: ja la saps a trossos.", joanetTot, rounds: 1),
+        ],
+        isPiece: true
+    )
+
+    // 56 · Les campanetes («Jingle Bells», la tornada)
+    private static let campanesA = chordSong([(leftC, tones([E, E]) + [long(E, 2)]), (leftC, tones([E, E]) + [long(E, 2)]),
+                                              (leftC, tones([E, G, C, D])), (leftC, [long(E, 4)])])
+    private static let campanesB = chordSong([(leftF, tones([F, F, F, F])), (leftC, tones([F, E, E, E])),
+                                              (leftG, tones([E, D, D, E])), (leftG, [long(D, 2), long(G, 2)])])
+    private static let campanesC = chordSong([(leftF, tones([F, F, F, F])), (leftC, tones([F, E, E, E])),
+                                              (leftG, tones([G, G, F, D])), (leftC, [long(C, 4)])])
+    private static let campanesTot = campanesA + campanesB + campanesA + campanesC
+
+    static let campanetes = Lesson(
+        id: "9-campanetes", number: 56,
+        title: "Les campanetes",
+        summary: "La tornada de «Jingle Bells», amb do, fa i sol",
+        minutes: 14,
+        steps: [
+            .look(text: "La tornada de «Jingle Bells», la cançó de les campanetes. L'esquerra fa els tres acords que coneixes: do, fa i sol. La dreta toca molts mis seguits: no corris.",
+                  picture: .symbol("bell.fill")),
+            bothListen("Escolta-la sencera.", campanesTot),
+            handRhythm("La melodia de la primera part, amb la dreta: la que es repeteix.", campanesA.map(\.withoutBass)),
+            handRhythm("La de la segona i l'última part, amb la dreta.", (campanesB + campanesC).map(\.withoutBass), rounds: 1),
+            bothRhythm("Els acords sols, amb l'esquerra: fa, do, sol i sol, quatre de cada. De fa a do, el dit 5 es queda al do.", leftOnly(campanesB)),
+            bothListen("La primera part, amb les dues mans: tot amb l'acord de do.", campanesA),
+            bothRhythm("Toca-la.", campanesA),
+            bothListen("La segona part: fa, do, sol i sol.", campanesB),
+            bothRhythm("Toca-la.", campanesB),
+            bothListen("L'última part: comença com la segona i acaba al do.", campanesC),
+            bothRhythm("Toca-la.", campanesC),
+            bothRhythm("La primera meitat seguida: la primera part i la segona.", campanesA + campanesB, rounds: 1),
+            bothRhythm("La segona meitat seguida: la primera part un altre cop i l'última.", campanesA + campanesC, rounds: 1),
+            bothRhythm("Tota sencera, d'una tirada. Si s'encalla, no passa res: ja la saps a trossos.", campanesTot, rounds: 1),
+        ],
+        isPiece: true
+    )
+}
+
+private extension Tone {
+    /// La mateixa nota sense l'altra mà: per tocar la melodia sola.
+    var withoutBass: Tone {
+        var tone = self
+        tone.also = nil
+        tone.alsoHold = nil
+        tone.chord = []
+        return tone
+    }
 }
 
 private extension Keyboard {

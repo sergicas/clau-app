@@ -199,6 +199,17 @@
 - Ara `AudioEngine.render` passa per `SoftLimit` (Clau/Pitch.swift): fins a 0,8 no canvia res, i per sobre arrodoneix cap a 1 sense arribar-hi. `proves/so.sh` continua donant el pic de la suma, abans del limitador; els .wav ja surten com sonen a l'app (L52 pas 2: 0,996, cap mostra tallada).
 - No s'ha escoltat al telèfon.
 
+## Etapa 9: cançons per practicar (2026-12-06)
+- En Sergi va demanar cançons senzilles a dues mans. Nova etapa 9 «Cançons per practicar» (`Course.stage9`), quatre cançons populars sense drets, la dreta sempre de do a sol:
+  - L53 «El xai de la Maria» (Mary Had a Little Lamb), amb do o sol a sota (`bassSong`, com la L37).
+  - L54 «Al clar de la lluna» (Au clair de la lune): només la frase del començament, que es canta dues vegades (la del mig surt dels cinc dits).
+  - L55 «En Joanet» (Hänschen klein), amb els acords de do i sol (`chordSong`, com la L51).
+  - L56 «Les campanetes» (la tornada de Jingle Bells), amb do, fa i sol. Ritme simplificat: sense corxeres ni punts.
+- Totes són peces (`isPiece`): escoltar-la, la dreta sola, l'esquerra sola, trossos de quatre compassos i, a les llargues, meitats i sencera. L'esquerra sola amb acords va en negres (`leftOnly`); amb notes soles, do i sol de quatre cops (`odaBaixos`).
+- Alumne simulat (principiant, molt lent): trossos 41–97 %; meitats 18–38 %; senceres L53 60 %, L54 (la frase) 44 %, L55 7 %, L56 14 %. Tenen moltes notes llargues, i el principiant n'escurça un 30 %. Com la L15, les senceres llargues queden baixes.
+- `prova.sh`: «Tot bé» (56 lliçons). `so.sh`: com la L52 (pic de la suma 1,27, ara arrodonit pel limitador). `ClauUITests/Recorregut.swift`: `total = 56`.
+- No s'ha vist ni compilat l'app (només el motor, a Linux). Cal mirar-ho al Mac i al telèfon.
+
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.
 - Proves del motor: `proves/prova.sh`
