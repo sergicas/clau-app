@@ -162,7 +162,7 @@
   - 2: amb la pantalla o el cable, quan el pas té notes de la mà esquerra el jutge demana la tecla exacta (`RhythmJudge.exact`). Si el nom és bo i l'octava no, diu «Aquí anava un do més avall». Amb micròfon n'hi ha prou amb el nom.
   - 4: amb la pantalla o el cable, una nota de dos cops o més s'ha d'aguantar fins a mig cop abans del final (`RhythmJudge.released`). Si no, la marca surt malament i diu «Mantén la tecla apretada». El cable també passa quan s'aixeca la tecla (`MIDIInput.onRelease`).
   - `proves/llico.sh <lliçó> [desplaçament] [bé|solta|octava]`: fa córrer el LessonRunner de debò i ara també aixeca els dits. L'alumne simulat no aixeca els dits ni s'equivoca d'octava: les seves xifres no canvien.
-- **Pendents, per ordre:** micròfon: errors, permisos, fils i filtre d'octaves (5, 6, 8), millor amb un piano de debò; L24 per graons (12, ho ha de decidir en Sergi); teclat en pantalles petites (13); compàs 3/4, alteracions i acords abans de les etapes 6–7 (14); publicar: política de privacitat dins l'app, Mac, fitxa (7, 15, 16).
+- **Pendents, per ordre:** micròfon: errors, permisos, fils i filtre d'octaves (5, 6, 8), millor amb un piano de debò; L24 per graons (12, ho ha de decidir en Sergi); ~~teclat en pantalles petites (13)~~ (avís de posar-lo de costat, 2026-12-06); compàs 3/4, alteracions i acords abans de les etapes 6–7 (14); publicar: política de privacitat dins l'app, Mac, fitxa (7, 15, 16).
 
 ## Decisions d'en Sergi
 - En els ritmes curts no es perdona una blanca escurçada. Per això el principiant simulat es queda a uns 30 % als passos difícils, i en Sergi ho vol així.
@@ -209,6 +209,11 @@
 - Alumne simulat (principiant, molt lent): trossos 41–97 %; meitats 18–38 %; senceres L53 60 %, L54 (la frase) 44 %, L55 7 %, L56 14 %. Tenen moltes notes llargues, i el principiant n'escurça un 30 %. Com la L15, les senceres llargues queden baixes.
 - `prova.sh`: «Tot bé» (56 lliçons). `so.sh`: com la L52 (pic de la suma 1,27, ara arrodonit pel limitador). `ClauUITests/Recorregut.swift`: `total = 56`.
 - No s'ha vist ni compilat l'app (només el motor, a Linux). Cal mirar-ho al Mac i al telèfon.
+
+## Teclat en telèfons petits (punt 13 de l'auditoria, 2026-12-06)
+- Amb una mà, el teclat ja es partia en octaves si les tecles feien menys de 30 punts. Amb les dues mans no es pot partir. Hi caben la majoria (48–67, 12 blanques: uns 30 punts en un telèfon de 375); no hi caben L47 (15 blanques, uns 24) ni L51–L56 (13 blanques, uns 28).
+- Ara, si es toca amb les dues mans i les tecles queden per sota de 30 punts, a sobre del teclat surt «De costat, les tecles són més grans» (`KeyboardView.turnHint`, identificador `posa-de-costat`). De costat no surt.
+- Sense compilar ni veure. Al Mac, comprovar que el símbol `rectangle.landscape.rotate` es veu.
 
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.

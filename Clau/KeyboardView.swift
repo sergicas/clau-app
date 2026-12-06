@@ -32,19 +32,25 @@ struct KeyboardView: View {
     /// Si hi toquen les dues mans, calen totes les tecles alhora: val més estretes que partides en pàgines.
     private var bothHands: Bool { keyboard.score?.grand == true }
     private let pagerHeight: CGFloat = 44
+    private let hintHeight: CGFloat = 20
 
     private var allWhites: Int { (keyboard.low...keyboard.high).filter { !Music.isBlack($0) }.count }
 
     var body: some View {
         let content = GeometryReader { geometry in
-            let paged = pages && !bothHands && geometry.size.width / CGFloat(max(allWhites, 1)) < narrowest
+            let narrow = geometry.size.width / CGFloat(max(allWhites, 1)) < narrowest
+            let paged = pages && !bothHands && narrow
+            // Amb les dues mans no es pot partir: si es toca i les tecles queden estretes, es diu que de costat hi caben millor.
+            // Si ja és de costat (el teclat, molt més ample que alt), no cal dir-ho.
+            let turn = onPress != nil && bothHands && narrow && geometry.size.width < geometry.size.height * 3
             let low = paged ? (pageStart ?? keyboard.low) : keyboard.low
             let high = paged ? min(low + 11, keyboard.high) : keyboard.high
             VStack(spacing: 6) {
                 if paged { pager(low: low) }
+                if turn { turnHint }
                 keys(low: low, high: high,
                      size: CGSize(width: geometry.size.width,
-                                  height: geometry.size.height - (paged ? pagerHeight + 6 : 0)))
+                                  height: geometry.size.height - (paged ? pagerHeight + 6 : 0) - (turn ? hintHeight + 6 : 0)))
             }
         }
         if fills {
@@ -182,6 +188,16 @@ struct KeyboardView: View {
             return hand.contains { a in hand.contains { b in a.key < b.key && b.key - a.key <= 2 && a.value == b.value } }
         }
         return keyboard.fingers.filter { !repeats.contains($0.key < 60) || fingerKeys.contains($0.key) }
+    }
+
+    private var turnHint: some View {
+        Label("De costat, les tecles són més grans", systemImage: "rectangle.landscape.rotate")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.soft)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: hintHeight, maxHeight: hintHeight)
+            .accessibilityIdentifier("posa-de-costat")
     }
 
     // MARK: Passar d'octava
