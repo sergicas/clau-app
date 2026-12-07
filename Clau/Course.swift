@@ -1941,22 +1941,23 @@ enum Course {
         Score(tones: tones, counts: counts, bars: true, grand: true, meter: meter, rowBeats: tones.contains(where: \.flat) ? 8 : nil)
     }
 
-    private static func bothListen(_ text: String, _ tones: [Tone], fingers: [Int: Int]? = nil, meter: Int = 4) -> Step {
+    private static func bothListen(_ text: String, _ tones: [Tone], fingers: [Int: Int]? = nil, meter: Int = 4, bpm: Double = 60) -> Step {
         let keys = handKeys(tones)
-        return .listen(text: text, tones: tones, bpm: 60,
+        return .listen(text: text, tones: tones, bpm: bpm,
                        keyboard: bothKeys(keys.left, keys.right, bothScore(tones, meter: meter), fingers: fingers), pulse: true)
     }
 
     private static func bothRhythm(_ text: String, _ tones: [Tone], rounds: Int = 2, counts: Bool = true, fingers: [Int: Int]? = nil,
-                                   meter: Int = 4) -> Step {
+                                   meter: Int = 4, bpm: Double = 60) -> Step {
         let keys = handKeys(tones)
-        return .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds,
+        return .rhythm(text: text, tones: tones, bpm: bpm, rounds: rounds,
                        keyboard: bothKeys(keys.left, keys.right, bothScore(tones, counts: counts, meter: meter), fingers: fingers))
     }
 
-    private static func handRhythm(_ text: String, _ tones: [Tone], rounds: Int = 2, fingers: [Int: Int]? = nil, meter: Int = 4) -> Step {
+    private static func handRhythm(_ text: String, _ tones: [Tone], rounds: Int = 2, fingers: [Int: Int]? = nil, meter: Int = 4,
+                                   bpm: Double = 60) -> Step {
         let keys = handKeys(tones).right
-        return .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds,
+        return .rhythm(text: text, tones: tones, bpm: bpm, rounds: rounds,
                        keyboard: bothKeys([], keys, Score(tones: tones, counts: true, bars: true, meter: meter), fingers: fingers).rightHandOnly)
     }
 
@@ -2055,6 +2056,130 @@ enum Course {
         isPiece: true
     )
 
+    // MARK: Cançons: melodia i acompanyament
+
+    /// Una melodia escrita en text: "e4 d4 c4:2 r:0.5 f#4:1.5 eb4". La nota, l'alteració (# o b), l'octava (4 és la del
+    /// do del mig) i, després dels dos punts, els cops que dura (1 si no hi és). «r» és un silenci. «|» només ajuda a llegir.
+    private static func mel(_ text: String) -> [Tone] {
+        let steps: [Character: Int] = ["c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11]
+        return text.split(whereSeparator: { $0 == " " || $0 == "|" || $0 == "\n" }).map { word in
+            let parts = word.split(separator: ":", maxSplits: 1)
+            let beats = parts.count > 1 ? Double(String(parts[1])) ?? 1 : 1
+            let name = Array(parts[0])
+            if name[0] == "r" { return Tone.rest(beats) }
+            var pitch = steps[name[0]] ?? 0
+            var flat = false
+            var digits = 1
+            if name.count > 2, name[1] == "#" { pitch += 1; digits = 2 }
+            if name.count > 2, name[1] == "b" { pitch -= 1; flat = true; digits = 2 }
+            let octave = Int(String(name[digits...])) ?? 4
+            return Tone(midi: (octave + 1) * 12 + pitch, beats: beats, flat: flat)
+        }
+    }
+
+    /// Com toca l'esquerra l'acord d'un compàs. Les tecles van de greu a agut.
+    private enum Comp {
+        /// L'acord sencer, aguantat tot el compàs.
+        case held
+        /// Dues notes soles, mig compàs cada una: do i sol, com un rellotge.
+        case alternate
+        /// El baix sol a l'u i al tres; la resta de l'acord, al dos i al quatre.
+        case oomPah
+        /// Greu, mig, agut, mig: una nota a cada cop.
+        case arpeggio
+        /// El baix aguantat tot el compàs, i les altres dues notes, als cops 2, 3 i 4: per a les balades.
+        case rolling
+        /// L'acord a l'u, a l'«i» del dos i a l'«i» del tres, que s'aguanta: el ritme del pop.
+        case pop
+        /// L'acord a cada cop.
+        case beats
+        /// El baix a l'u i, al dos, la resta de l'acord, aguantats fins al final del compàs.
+        case bassFirst
+        /// Tres per quatre: el baix a l'u, la resta de l'acord al dos i al tres.
+        case waltz
+
+        /// Les notes de l'esquerra d'un compàs: on comencen, quines tecles i quant duren.
+        func hits(_ keys: [Int], meter: Double) -> [(at: Double, keys: [Int], length: Double)] {
+            let low = [keys[0]], upper = Array(keys.dropFirst())
+            if upper.isEmpty, self != .alternate { return [(0, keys, meter)] }
+            switch self {
+            case .held: return [(0, keys, meter)]
+            case .alternate:
+                guard keys.count == 2 else { return [(0, keys, meter)] }
+                return [(0, [keys[0]], meter / 2), (meter / 2, [keys[1]], meter / 2)]
+            case .oomPah: return [(0, low, 1), (1, upper, 1), (2, low, 1), (3, upper, 1)]
+            case .arpeggio: return [(0, low, 1), (1, [keys[1]], 1), (2, [keys.last!], 1), (3, [keys[1]], 1)]
+            case .rolling: return [(0, low, meter), (1, [keys[1]], 1), (2, [keys.last!], 1), (3, [keys[1]], 1)]
+            case .pop: return [(0, keys, 1.5), (1.5, keys, 1), (2.5, keys, 1.5)]
+            case .beats: return (0..<Int(meter)).map { (Double($0), keys, 1) }
+            case .bassFirst: return [(0, low, meter), (1, upper, meter - 1)]
+            case .waltz: return [(0, low, 1), (1, upper, 1), (2, upper, 1)]
+            }
+        }
+    }
+
+    /// L'acord de cada compàs, i com el toca l'esquerra.
+    private typealias Harmony = (keys: [Int], comp: Comp)
+
+    private static func play(_ chords: [[Int]], _ comp: Comp) -> [Harmony] { chords.map { ($0, comp) } }
+
+    /// Ajunta la melodia de la dreta amb l'esquerra, compàs per compàs. Quan una mà aguanta una nota mentre l'altra
+    /// toca, la nota aguantada porta `hold`: sona i s'escriu llarga, però la següent comença abans.
+    private static func song(_ melody: [Tone], _ harmony: [Harmony], meter: Double = 4) -> [Tone] {
+        var right: [Double: Tone] = [:], rests: Set<Double> = []
+        var end = 0.0
+        for tone in melody {
+            if tone.rest { rests.insert(end) } else { right[end] = tone }
+            end += tone.beats
+        }
+        var left: [Double: (keys: [Int], length: Double)] = [:]
+        for (bar, chord) in harmony.enumerated() {
+            for hit in chord.comp.hits(chord.keys, meter: meter) {
+                let at = Double(bar) * meter + hit.at
+                left[at] = (hit.keys, hit.length)
+                end = max(end, at + hit.length)
+            }
+        }
+        let starts = Set(right.keys).union(left.keys).union(rests).union([0]).sorted()
+        var tones: [Tone] = []
+        for (index, start) in starts.enumerated() {
+            let beats = (index + 1 < starts.count ? starts[index + 1] : end) - start
+            func longer(_ length: Double) -> Double? { abs(length - beats) > 0.001 ? length : nil }
+            if let note = right[start] {
+                var tone = Tone(midi: note.midi, beats: beats, hold: longer(note.beats), flat: note.flat)
+                if let hit = left[start] {
+                    tone.also = hit.keys[0]
+                    tone.alsoHold = hit.length
+                    tone.chord = Array(hit.keys.dropFirst())
+                }
+                tones.append(tone)
+            } else if let hit = left[start] {
+                tones.append(Tone(midi: hit.keys[0], beats: beats, hold: longer(hit.length), chord: Array(hit.keys.dropFirst())))
+            } else {
+                tones.append(.rest(beats))
+            }
+        }
+        return tones
+    }
+
+    /// Els compassos `range` d'un tros (comptats des de 0), de `meter` cops cada un.
+    private static func measures(_ tones: [Tone], _ range: Range<Int>, meter: Double = 4) -> [Tone] {
+        var at = 0.0
+        var result: [Tone] = []
+        for tone in tones {
+            if at >= Double(range.lowerBound) * meter - 0.001, at < Double(range.upperBound) * meter - 0.001 { result.append(tone) }
+            at += tone.beats
+        }
+        return result
+    }
+
+    /// Cap número de dit: l'alumne els tria.
+    private static let noFingers: [Int: Int] = [:]
+    /// Els cinc dits de cada mà, l'esquerra des del do greu: per a les cançons amb una nota sola a sota.
+    private static let fiveBoth = [lC: 5, lD: 4, lE: 3, lF: 2, lG: 1, C: 1, D: 2, E: 3, F: 4, G: 5]
+    /// Do i sol, o sol i re, a l'esquerra: mig compàs cada una.
+    private static let baixDo = [lC, lG], baixSol = [lG, lD]
+
     // MARK: Etapa 9 · Cançons per practicar
 
     static let stage9 = Stage(
@@ -2064,24 +2189,11 @@ enum Course {
         lessons: [xai, clarDeLluna, joanet, campanetes]
     )
 
-    /// Una cançó amb una nota de sota a cada compàs: do o sol, com a l'Oda de la L37.
-    private static func bassSong(_ bars: [(bass: Int, bar: [Tone])]) -> [Tone] { bars.flatMap { withBass($0.bass, $0.bar) } }
-    /// Una cançó amb un acord a cada compàs, com a la L51.
-    private static func chordSong(_ bars: [(chord: [Int], bar: [Tone])]) -> [Tone] { bars.flatMap { withChord($0.chord, $0.bar) } }
-    /// Només l'esquerra: la nota de cada compàs, aguantada quatre cops; o l'acord, quatre vegades
-    /// (sols, els acords es toquen en negres: en rodones costen massa, vegeu la L51).
-    private static func leftOnly(_ tones: [Tone]) -> [Tone] {
-        tones.compactMap { tone in tone.also.map { (bass: $0, chord: tone.chord, beats: tone.alsoWritten) } }.flatMap { bar in
-            bar.chord.isEmpty ? [long(bar.bass, bar.beats)] : four([bar.bass] + bar.chord)
-        }
-    }
-
     // 53 · El xai de la Maria (popular)
-    private static let xaiA = bassSong([(lC, tones([E, D, C, D])), (lC, tones([E, E]) + [long(E, 2)]),
-                                        (lG, tones([D, D]) + [long(D, 2)]), (lC, tones([E, G]) + [long(G, 2)])])
-    private static let xaiB = bassSong([(lC, tones([E, D, C, D])), (lC, tones([E, E, E, E])),
-                                        (lG, tones([D, D, E, D])), (lC, [long(C, 4)])])
-    private static let xaiTot = xaiA + xaiB
+    private static let xaiMel = mel("e4 d4 c4 d4 | e4 e4 e4:2 | d4 d4 d4:2 | e4 g4 g4:2 | e4 d4 c4 d4 | e4 e4 e4 e4 | d4 d4 e4 d4 | c4:4")
+    private static let xaiBaixos = play([baixDo, baixDo, baixSol, baixDo, baixDo, baixDo, baixSol, baixDo], .alternate)
+    private static let xaiTot = song(xaiMel, xaiBaixos)
+    private static let xaiA = measures(xaiTot, 0..<4), xaiB = measures(xaiTot, 4..<8)
 
     static let xai = Lesson(
         id: "9-xai", number: 53,
@@ -2089,85 +2201,90 @@ enum Course {
         summary: "Una cançó popular, amb do i sol a sota",
         minutes: 8,
         steps: [
-            .look(text: "Ara toca gaudir: cançons conegudes, amb les dues mans. La primera és molt antiga i se n'han cantat moltes lletres. La dreta fa la melodia amb els cinc dits de sempre i l'esquerra posa una nota llarga a cada compàs: do o sol. Si toques a la pantalla del telèfon, posa'l de costat.",
+            .look(text: "Ara toca gaudir: cançons conegudes, amb les dues mans. La primera és molt antiga. La dreta fa la melodia amb els cinc dits de sempre i l'esquerra no s'està quieta: do i sol, dos cops cada una, com el tic-tac d'un rellotge. Si toques a la pantalla del telèfon, posa'l de costat.",
                   picture: .symbol("music.note")),
-            bothListen("Escolta-la sencera.", xaiTot),
-            handRhythm("La melodia sola, amb la dreta.", xaiA.map(\.withoutBass) + xaiB.map(\.withoutBass), rounds: 1),
-            bothRhythm("Només l'esquerra: do amb el dit 5 i sol amb el polze. Aguanta cada nota els quatre cops.", odaBaixos),
-            bothListen("La primera meitat, amb les dues mans.", xaiA),
-            bothRhythm("Toca-la. Les mans comencen juntes a cada compàs.", xaiA),
-            bothListen("La segona meitat. Acaba amb un do llarg.", xaiB),
-            bothRhythm("Toca-la.", xaiB),
-            bothRhythm("Tota sencera.", xaiTot, rounds: 1),
-            bothRhythm("Ara sense els punts: només amb el que veus escrit.", xaiTot, rounds: 1, counts: false),
+            bothListen("Escolta-la a la seva velocitat.", xaiTot, fingers: fiveBoth, bpm: 100),
+            handRhythm("La melodia sola, amb la dreta.", xaiMel, rounds: 1, fingers: fiveBoth, bpm: 76),
+            bothRhythm("Només l'esquerra: do i sol, de dos cops cada una. I al compàs del costat, sol i re.", song([], play([baixDo, baixSol], .alternate)), fingers: fiveBoth, bpm: 76),
+            bothListen("La primera meitat, amb les dues mans.", xaiA, fingers: fiveBoth, bpm: 76),
+            bothRhythm("Toca-la. Quan la dreta aguanta una nota llarga, l'esquerra continua.", xaiA, fingers: fiveBoth, bpm: 76),
+            bothListen("La segona meitat. Acaba amb un do llarg.", xaiB, fingers: fiveBoth, bpm: 76),
+            bothRhythm("Toca-la.", xaiB, fingers: fiveBoth, bpm: 76),
+            bothRhythm("Tota sencera.", xaiTot, rounds: 1, fingers: fiveBoth, bpm: 76),
+            bothRhythm("I ara a la seva velocitat. Si va massa de pressa, tria «Lent».", xaiTot, rounds: 1, fingers: fiveBoth, bpm: 100),
         ],
         isPiece: true
     )
 
     // 54 · Al clar de la lluna (popular francesa)
-    private static let llunaFrase = bassSong([(lC, tones([C, C, C, D])), (lG, [long(E, 2), long(D, 2)]),
-                                              (lG, tones([C, E, D, D])), (lC, [long(C, 4)])])
-    private static let llunaTot = llunaFrase + llunaFrase
+    private static let llunaFraseMel = mel("c4 c4 c4 d4 | e4:2 d4:2 | c4 e4 d4 d4 | c4:4")
+    private static let llunaFrase = song(llunaFraseMel, play([baixDo, baixDo, baixDo, [lC]], .alternate))
+    /// La segona vegada, l'esquerra fa l'acord de do trencat: do, mi, sol, mi.
+    private static let llunaFrase2 = song(llunaFraseMel, play([leftC, leftC, leftC], .arpeggio) + [(leftC, .held)])
+    private static let llunaTot = llunaFrase + llunaFrase2
 
     static let clarDeLluna = Lesson(
         id: "9-lluna", number: 54,
         title: "Al clar de la lluna",
         summary: "Una cançó popular francesa",
-        minutes: 7,
+        minutes: 8,
         steps: [
-            .look(text: "Una cançó popular francesa: «Au clair de la lune». Aquí en toques la frase del començament, que es canta dues vegades. Té notes de dos cops i de quatre: compta-les bé.",
+            .look(text: "Una cançó popular francesa: «Au clair de la lune». Aquí en toques la frase del començament, que es canta dues vegades. La primera, l'esquerra fa do i sol; la segona, l'acord de do trencat: do, mi, sol, mi, una nota a cada cop.",
                   picture: .symbol("moon.stars.fill")),
-            bothListen("Escolta-la: la mateixa frase, dues vegades.", llunaTot),
-            handRhythm("La melodia sola, amb la dreta.", llunaFrase.map(\.withoutBass)),
-            bothRhythm("Només l'esquerra: do i sol, de quatre cops cada un. A la cançó, el sol s'hi està dos compassos.", odaBaixos),
-            bothListen("Amb les dues mans. Al segon compàs, el mi i el re duren dos cops cada un.", llunaFrase),
-            bothRhythm("Toca la frase, dues vegades bé: com a la cançó.", llunaFrase),
-            bothRhythm("Ara sense els punts: només amb el que veus escrit.", llunaFrase, counts: false),
+            bothListen("Escolta-la: la mateixa frase, dues vegades, amb un acompanyament diferent.", llunaTot, fingers: fiveBoth, bpm: 88),
+            handRhythm("La melodia sola, amb la dreta.", llunaFraseMel, fingers: fiveBoth, bpm: 72),
+            bothRhythm("Només l'esquerra: do i sol, de dos cops cada una.", song([], play([baixDo, baixDo], .alternate)), fingers: fiveBoth, bpm: 72),
+            bothRhythm("Toca la primera vegada.", llunaFrase, fingers: fiveBoth, bpm: 72),
+            bothRhythm("L'acord trencat sol, amb l'esquerra: do, mi, sol, mi.", song([], play([leftC, leftC], .arpeggio)), fingers: fiveBoth, bpm: 72),
+            bothListen("La segona vegada: l'esquerra no para mai.", llunaFrase2, fingers: fiveBoth, bpm: 72),
+            bothRhythm("Toca-la. Al segon compàs, mentre la dreta aguanta el mi i el re, l'esquerra continua.", llunaFrase2, fingers: fiveBoth, bpm: 72),
+            bothRhythm("Totes dues seguides.", llunaTot, rounds: 1, fingers: fiveBoth, bpm: 72),
+            bothRhythm("I ara a la seva velocitat.", llunaTot, rounds: 1, fingers: fiveBoth, bpm: 88),
         ],
         isPiece: true
     )
 
     // 55 · En Joanet (popular alemanya, «Hänschen klein»)
-    private static let joanetA = chordSong([(leftC, tones([G, E]) + [long(E, 2)]), (leftG, tones([F, D]) + [long(D, 2)]),
-                                            (leftC, tones([C, D, E, F])), (leftC, tones([G, G]) + [long(G, 2)])])
-    private static let joanetB = chordSong([(leftC, tones([G, E]) + [long(E, 2)]), (leftG, tones([F, D]) + [long(D, 2)]),
-                                            (leftC, tones([C, E, G, G])), (leftC, [long(C, 4)])])
-    private static let joanetC = chordSong([(leftG, tones([D, D, D, D])), (leftG, tones([D, E]) + [long(F, 2)]),
-                                            (leftC, tones([E, E, E, E])), (leftC, tones([E, F]) + [long(G, 2)])])
-    private static let joanetTot = joanetA + joanetB + joanetC + joanetB
+    private static let joanetAMel = mel("g4 e4 e4:2 | f4 d4 d4:2 | c4 d4 e4 f4 | g4 g4 g4:2")
+    private static let joanetBMel = mel("g4 e4 e4:2 | f4 d4 d4:2 | c4 e4 g4 g4 | c4:4")
+    private static let joanetCMel = mel("d4 d4 d4 d4 | d4 e4 f4:2 | e4 e4 e4 e4 | e4 f4 g4:2")
+    private static let joanetA = song(joanetAMel, play([leftC, leftG, leftC, leftC], .oomPah))
+    private static let joanetB = song(joanetBMel, play([leftC, leftG, leftC, leftC], .oomPah))
+    private static let joanetC = song(joanetCMel, play([leftG, leftG, leftC, leftC], .oomPah))
+    private static let joanetFi = song(joanetBMel, play([leftC, leftG, leftC], .oomPah) + [(leftC, .held)])
+    private static let joanetTot = joanetA + joanetB + joanetC + joanetFi
 
     static let joanet = Lesson(
         id: "9-joanet", number: 55,
         title: "En Joanet",
-        summary: "Una cançó alemanya, amb els acords de do i de sol",
+        summary: "Una cançó alemanya, amb l'esquerra a «um-pa»",
         minutes: 12,
         steps: [
-            .look(text: "Una cançó infantil alemanya: un nen que se'n va pel món i torna a casa. Ara l'esquerra ja no fa una nota sola: fa els acords de do i de sol, un a cada compàs. Té tres parts: la primera, una de nova i la segona un altre cop.",
+            .look(text: "Una cançó infantil alemanya: un nen que se'n va pel món i torna a casa. L'esquerra fa «um-pa»: la nota de baix sola al primer cop i al tercer, i les altres dues notes de l'acord al segon i al quart. Com una banda que marxa. Té tres parts: la primera, una de nova i la segona un altre cop.",
                   picture: .symbol("figure.walk")),
-            bothListen("Escolta-la sencera.", joanetTot),
-            handRhythm("La melodia de la primera part i de la segona, amb la dreta.", (joanetA + joanetB).map(\.withoutBass), rounds: 1),
-            handRhythm("La part del mig, amb la dreta. Comença amb quatre res.", joanetC.map(\.withoutBass), rounds: 1),
-            bothRhythm("Els acords sols, amb l'esquerra: do, sol, do i do, quatre de cada. Al canvi, el polze es queda al sol.", leftOnly(joanetA)),
-            bothListen("La primera part, amb les dues mans.", joanetA),
-            bothRhythm("Toca-la.", joanetA),
-            bothListen("La segona part: comença igual i acaba al do.", joanetB),
-            bothRhythm("Toca-la.", joanetB),
-            bothListen("La part del mig: dos compassos de sol i dos de do.", joanetC),
-            bothRhythm("Toca-la.", joanetC),
-            bothRhythm("La primera meitat seguida: la primera part i la segona.", joanetA + joanetB, rounds: 1),
-            bothRhythm("La segona meitat seguida: la part del mig i la segona un altre cop.", joanetC + joanetB, rounds: 1),
-            bothRhythm("Tota sencera, d'una tirada. Si s'encalla, no passa res: ja la saps a trossos.", joanetTot, rounds: 1),
+            bothListen("Escolta-la a la seva velocitat.", joanetTot, bpm: 104),
+            handRhythm("La melodia de la primera part i de la segona, amb la dreta.", joanetAMel + joanetBMel, rounds: 1, bpm: 80),
+            handRhythm("La part del mig, amb la dreta. Comença amb quatre res.", joanetCMel, rounds: 1, bpm: 80),
+            bothRhythm("L'«um-pa» sol, amb l'esquerra: dos compassos de do i dos de sol.", song([], play([leftC, leftC, leftG, leftG], .oomPah)), bpm: 80),
+            bothListen("La primera part, amb les dues mans.", joanetA, bpm: 80),
+            bothRhythm("Toca-la. A cada cop toca una mà o totes dues.", joanetA, bpm: 80),
+            bothListen("La segona part: comença igual i acaba al do.", joanetB, bpm: 80),
+            bothRhythm("Toca-la.", joanetB, bpm: 80),
+            bothListen("La part del mig: dos compassos de sol i dos de do.", joanetC, bpm: 80),
+            bothRhythm("Toca-la.", joanetC, bpm: 80),
+            bothRhythm("Tota sencera.", joanetTot, rounds: 1, bpm: 80),
+            bothRhythm("I ara a la seva velocitat. Si va massa de pressa, tria «Lent».", joanetTot, rounds: 1, bpm: 104),
         ],
         isPiece: true
     )
 
     // 56 · Les campanetes («Jingle Bells», la tornada)
-    private static let campanesA = chordSong([(leftC, tones([E, E]) + [long(E, 2)]), (leftC, tones([E, E]) + [long(E, 2)]),
-                                              (leftC, tones([E, G, C, D])), (leftC, [long(E, 4)])])
-    private static let campanesB = chordSong([(leftF, tones([F, F, F, F])), (leftC, tones([F, E, E, E])),
-                                              (leftG, tones([E, D, D, E])), (leftG, [long(D, 2), long(G, 2)])])
-    private static let campanesC = chordSong([(leftF, tones([F, F, F, F])), (leftC, tones([F, E, E, E])),
-                                              (leftG, tones([G, G, F, D])), (leftC, [long(C, 4)])])
+    private static let campanesAMel = mel("e4 e4 e4:2 | e4 e4 e4:2 | e4 g4 c4:1.5 d4:0.5 | e4:4")
+    private static let campanesA = song(campanesAMel, play([leftC, leftC, leftC, leftC], .oomPah))
+    private static let campanesBMel = mel("f4 f4 f4:1.5 f4:0.5 | f4 e4 e4 e4:0.5 e4:0.5 | e4 d4 d4 e4 | d4:2 g4:2")
+    private static let campanesCMel = mel("f4 f4 f4:1.5 f4:0.5 | f4 e4 e4 e4:0.5 e4:0.5 | g4 g4 f4 d4 | c4:4")
+    private static let campanesB = song(campanesBMel, play([leftF, leftC, leftG, leftG], .oomPah))
+    private static let campanesC = song(campanesCMel, play([leftF, leftC, leftG], .oomPah) + [(leftC, .held)])
     private static let campanesTot = campanesA + campanesB + campanesA + campanesC
 
     static let campanetes = Lesson(
@@ -2176,24 +2293,24 @@ enum Course {
         summary: "La tornada de «Jingle Bells», amb do, fa i sol",
         minutes: 14,
         steps: [
-            .look(text: "La tornada de «Jingle Bells», la cançó de les campanetes. L'esquerra fa els tres acords que coneixes: do, fa i sol. La dreta toca molts mis seguits: no corris.",
+            .look(text: "La tornada de «Jingle Bells», la cançó de les campanetes, amb el seu ritme de debò: «jin-gle bells», i el trot del cavall a l'esquerra, a «um-pa». L'esquerra fa els tres acords que coneixes: do, fa i sol.",
                   picture: .symbol("bell.fill")),
-            bothListen("Escolta-la sencera.", campanesTot),
-            handRhythm("La melodia de la primera part, amb la dreta: la que es repeteix.", campanesA.map(\.withoutBass)),
-            handRhythm("La de la segona i l'última part, amb la dreta.", (campanesB + campanesC).map(\.withoutBass), rounds: 1),
-            bothRhythm("Els acords sols, amb l'esquerra: fa, do, sol i sol, quatre de cada. De fa a do, el dit 5 es queda al do.", leftOnly(campanesB)),
-            bothListen("La primera part, amb les dues mans: tot amb l'acord de do.", campanesA),
-            bothRhythm("Toca-la.", campanesA),
-            bothListen("La segona part: fa, do, sol i sol.", campanesB),
-            bothRhythm("Toca-la.", campanesB),
-            bothListen("L'última part: comença com la segona i acaba al do.", campanesC),
-            bothRhythm("Toca-la.", campanesC),
-            bothRhythm("La primera meitat seguida: la primera part i la segona.", campanesA + campanesB, rounds: 1),
-            bothRhythm("La segona meitat seguida: la primera part un altre cop i l'última.", campanesA + campanesC, rounds: 1),
-            bothRhythm("Tota sencera, d'una tirada. Si s'encalla, no passa res: ja la saps a trossos.", campanesTot, rounds: 1),
+            bothListen("Escolta-la a la seva velocitat.", campanesTot, bpm: 116),
+            handRhythm("La melodia de la primera part, amb la dreta. El do dura un cop i mig i el re, mig.", campanesAMel, bpm: 88),
+            handRhythm("La de la segona i l'última part, amb la dreta.", campanesBMel + campanesCMel, rounds: 1, bpm: 88),
+            bothRhythm("L'«um-pa» sol, amb l'esquerra: fa, do, sol i sol.", song([], play([leftF, leftC, leftG, leftG], .oomPah)), bpm: 88),
+            bothListen("La primera part, amb les dues mans: tot amb l'acord de do.", campanesA, bpm: 88),
+            bothRhythm("Toca-la.", campanesA, bpm: 88),
+            bothListen("La segona part: fa, do, sol i sol.", campanesB, bpm: 88),
+            bothRhythm("Toca-la.", campanesB, bpm: 88),
+            bothListen("L'última part: comença com la segona i acaba al do.", campanesC, bpm: 88),
+            bothRhythm("Toca-la.", campanesC, bpm: 88),
+            bothRhythm("Tota sencera.", campanesTot, rounds: 1, bpm: 88),
+            bothRhythm("I ara la primera meitat més de pressa, com quan corre el trineu. Si va massa de pressa, tria «Lent».", campanesA + campanesB, rounds: 1, bpm: 104),
         ],
         isPiece: true
     )
+
     // MARK: Etapa 10 · Cançons d'un pas més
 
     static let stage10 = Stage(
@@ -2205,12 +2322,6 @@ enum Course {
 
     /// El la menor amb l'esquerra, sense moure gaire la mà: do, mi i la. Del do al la menor, només el polze es mou (del sol al la).
     private static let leftAm = [lC, lE, lA]
-
-    /// Una nota escrita que dura `beats`.
-    private static func note(_ midi: Int, _ beats: Double = 1) -> Tone { Tone(midi: midi, beats: beats) }
-
-    /// L'esquerra toca sola l'acord (la dreta calla) i la dreta entra després: el compàs comença amb l'acord.
-    private static func leftFirst(_ keys: [Int], _ beats: Double, _ right: [Tone]) -> [Tone] { [chord(keys, beats)] + right }
 
     // 57
     private static let doLaMenor = four(leftC) + four(leftAm)
@@ -2237,129 +2348,94 @@ enum Course {
     // 58 · Oh, Susanna (Stephen Foster, 1848)
     /// La dreta, del do al la: el fa no hi surt, i el dit 4 va al sol i el 5 al la.
     private static let susannaFingers = [C: 1, D: 2, E: 3, G: 4, A: 5]
-
-    /// L'esquerra a «um-pa»: la nota de baix sola al primer cop i al tercer, i la resta de l'acord al segon i al quart.
-    /// Només en un compàs de quatre negres; si no, l'acord sencer al primer cop.
-    private static func oomPah(_ keys: [Int], _ bar: [Tone]) -> [Tone] {
-        guard bar.count == 4, bar.allSatisfy({ $0.beats == 1 }) else { return withChord(keys, bar) }
-        var tones = bar
-        for index in [0, 2] { tones[index].also = keys[0] }
-        for index in [1, 3] {
-            tones[index].also = keys[1]
-            tones[index].chord = Array(keys.dropFirst(2))
-        }
-        return tones
+    private static let susannaChords = [leftC, leftC, leftC, leftG, leftC, leftC, leftG, leftC]
+    private static let susannaMel = mel("e4 g4 g4:1.5 a4:0.5 | g4 e4 c4:1.5 d4:0.5 | e4 e4 d4 c4 | d4:2 c4 d4 | e4 g4 g4:1.5 a4:0.5 | g4 e4 c4:1.5 d4:0.5 | e4 e4 d4 d4")
+    private static let susannaInici = song(mel("r:2 c4 d4"), [(leftC, .held)])
+    /// Una estrofa: la primera frase acaba al re i la segona, al do. Si no és l'última, l'últim compàs ja torna a començar.
+    private static func susannaEstrofa(_ comp: Comp, last: Bool) -> [Tone] {
+        song(susannaMel + mel(last ? "c4:4" : "c4:2 c4 d4"), play(Array(susannaChords.prefix(7)), comp) + [(leftC, last ? .held : comp)])
     }
-
-    /// «Um-pa» amb l'esquerra sola: baix, acord, baix, acord.
-    private static func oomPahLeft(_ keys: [Int]) -> [Tone] {
-        let upper = Array(keys.dropFirst())
-        return [note(keys[0]), chord(upper), note(keys[0]), chord(upper)]
-    }
-
-    private static let susannaInici = leftFirst(leftC, 2, tones([C, D]))
-    /// Una estrofa: la primera frase acaba al re i la segona, al do. `last`: és l'última i no torna a començar.
-    private static func susannaEstrofa(pah: Bool, last: Bool) -> [Tone] {
-        let bar: ([Int], [Tone]) -> [Tone] = pah ? oomPah : { withChord($0, $1) }
-        return bar(leftC, tones([E, G, G, A])) + bar(leftC, tones([G, E, C, D]))
-            + bar(leftC, tones([E, E, D, C])) + bar(leftG, [note(D, 2)] + tones([C, D]))
-            + bar(leftC, tones([E, G, G, A])) + bar(leftC, tones([G, E, C, D]))
-            + bar(leftG, tones([E, E, D, D])) + bar(leftC, last ? [note(C, 4)] : [note(C, 2)] + tones([C, D]))
-    }
-    private static let susanna1 = susannaInici + susannaEstrofa(pah: false, last: false)
-    private static let susanna2 = susannaEstrofa(pah: true, last: false)
+    private static let susanna1 = susannaInici + susannaEstrofa(.oomPah, last: false)
+    private static let susanna2 = susannaEstrofa(.arpeggio, last: false)
     private static let susannaPrimera = susanna1 + susanna2
-    private static let susannaTota = susannaPrimera + susannaEstrofa(pah: false, last: false) + susannaEstrofa(pah: true, last: true)
+    private static let susannaTota = susannaPrimera + susannaEstrofa(.oomPah, last: false) + susannaEstrofa(.arpeggio, last: true)
 
     static let susanna = Lesson(
         id: "10-susanna", number: 58,
         title: "Oh, Susanna",
-        summary: "Una cançó americana, amb l'esquerra a «um-pa»",
+        summary: "Una cançó americana, alegre i amb banjo",
         minutes: 15,
         steps: [
-            .look(text: "Una cançó americana de fa més de cent cinquanta anys, amb quatre estrofes. Comença a mig compàs: al primer cop l'esquerra toca sola l'acord, i la dreta entra al tercer. La dreta arriba fins al la: el fa no hi surt, així que el dit 4 va al sol i el 5 s'estira fins al la. Si toques a la pantalla del telèfon, posa'l de costat.",
+            .look(text: "Una cançó americana de fa més de cent cinquanta anys, de les que es cantaven amb banjo. Té quatre estrofes. Comença a mig compàs: l'esquerra toca l'acord sola i la dreta entra al tercer cop. La dreta arriba fins al la: el dit 4 va al sol i el 5 s'estira fins al la. L'esquerra fa «um-pa» i, a la segona estrofa, l'acord trencat. Si toques a la pantalla del telèfon, posa'l de costat.",
                   picture: .keyboard(bothKeys([], [C, D, E, G, A], fingers: susannaFingers).rightHandOnly)),
-            bothListen("Escolta-la sencera: quatre estrofes.", susannaTota, fingers: susannaFingers),
-            handRhythm("La melodia d'una estrofa, amb la dreta. Els dos primers cops són silenci: comences al tercer.", susanna1.map(\.rightPart), rounds: 1, fingers: susannaFingers),
-            bothRhythm("Els acords de l'estrofa, amb l'esquerra: do, do, do, sol, do, do, sol i do, quatre de cada.", [leftC, leftC, leftC, leftG, leftC, leftC, leftG, leftC].flatMap(four), rounds: 1),
-            bothListen("La primera estrofa, amb les dues mans. L'esquerra toca l'acord i l'aguanta.", susanna1, fingers: susannaFingers),
-            bothRhythm("Toca-la.", susanna1, rounds: 1, fingers: susannaFingers),
-            .look(text: "A la segona estrofa l'esquerra canvia: fa «um-pa». Al primer cop i al tercer, només la nota de baix, amb el dit 5; al segon i al quart, les altres dues notes de l'acord. Així l'acompanyament camina.",
-                  picture: .staff(Score(tones: oomPahLeft(leftC) + oomPahLeft(leftG), bars: true, bass: true))),
-            bothRhythm("L'«um-pa» sol, amb l'esquerra: dos compassos de do i dos de sol.", oomPahLeft(leftC) + oomPahLeft(leftC) + oomPahLeft(leftG) + oomPahLeft(leftG)),
-            bothListen("La segona estrofa, amb l'«um-pa».", susanna2, fingers: susannaFingers),
-            bothRhythm("Toca-la. Les dues mans toquen a cada cop.", susanna2, rounds: 1, fingers: susannaFingers),
-            bothRhythm("Les dues primeres estrofes seguides.", susannaPrimera, rounds: 1, fingers: susannaFingers),
-            bothRhythm("Tota sencera: quatre estrofes, una amb acords llargs i una amb «um-pa». Si s'encalla, no passa res: ja la saps a trossos.", susannaTota, rounds: 1, fingers: susannaFingers),
+            bothListen("Escolta-la a la seva velocitat: quatre estrofes.", susannaTota, fingers: susannaFingers, bpm: 120),
+            handRhythm("La melodia d'una estrofa, amb la dreta. «A-la-ba-ma»: el segon sol dura un cop i mig i el la, mig.", mel("r:2 c4 d4") + susannaMel + mel("c4:4"), rounds: 1, fingers: susannaFingers, bpm: 88),
+            bothRhythm("L'«um-pa» sol, amb l'esquerra: tres compassos de do i un de sol.", song([], play([leftC, leftC, leftC, leftG], .oomPah)), fingers: susannaFingers, bpm: 88),
+            bothListen("La primera estrofa, amb les dues mans.", susanna1, fingers: susannaFingers, bpm: 88),
+            bothRhythm("Toca-la.", susanna1, rounds: 1, fingers: susannaFingers, bpm: 88),
+            bothRhythm("L'acord trencat sol, amb l'esquerra: greu, mig, agut, mig. Dos de do i dos de sol.", song([], play([leftC, leftC, leftG, leftG], .arpeggio)), fingers: susannaFingers, bpm: 88),
+            bothListen("La segona estrofa, amb l'acord trencat.", susanna2, fingers: susannaFingers, bpm: 88),
+            bothRhythm("Toca-la. Les dues mans toquen a cada cop.", susanna2, rounds: 1, fingers: susannaFingers, bpm: 88),
+            bothRhythm("Les dues primeres estrofes seguides.", susannaPrimera, rounds: 1, fingers: susannaFingers, bpm: 88),
+            bothRhythm("Tota sencera, quatre estrofes. Si s'encalla, no passa res: ja la saps a trossos.", susannaTota, rounds: 1, fingers: susannaFingers, bpm: 88),
+            bothRhythm("I ara la primera estrofa més de pressa, alegre. Si va massa de pressa, tria «Lent».", susanna1, rounds: 1, fingers: susannaFingers, bpm: 104),
         ],
         isPiece: true
     )
 
     // 59 · Quan els sants («When the Saints Go Marching In», popular)
-    /// Els tres cops de la dreta després de l'acord sol de l'esquerra: «oh, when the».
-    private static func santsEntrada(_ keys: [Int], _ right: [Int]) -> [Tone] { leftFirst(keys, 1, tones(right)) }
-    private static let sants1 = santsEntrada(leftC, [C, E, F]) + withChord(leftC, [note(G, 4)])
-        + santsEntrada(leftC, [C, E, F]) + withChord(leftC, [note(G, 4)])
-    private static let sants2 = santsEntrada(leftC, [C, E, F]) + withChord(leftC, [note(G, 2), note(E, 2)])
-        + withChord(leftC, [note(C, 2), note(E, 2)]) + withChord(leftG, [note(D, 4)])
-    private static let sants3 = santsEntrada(leftC, [E, E, D]) + withChord(leftC, [note(C, 3), note(C)])
-        + withChord(leftF, [note(E, 2), note(G, 2)]) + withChord(leftF, [note(G), note(F, 3)])
-    private static let sants4 = santsEntrada(leftC, [E, F, G]) + withChord(leftC, [note(E, 2), note(C, 2)])
-        + withChord(leftG, [note(D, 4)]) + withChord(leftC, [note(C, 4)])
-    private static let santsUna = sants1 + sants2 + sants3 + sants4
-    private static let santsTot = santsUna + santsUna
+    private static let sants1Mel = mel("r c4 e4 f4 | g4:4 | r c4 e4 f4 | g4:4")
+    private static let sants2Mel = mel("r c4 e4 f4 | g4:2 e4:2 | c4:2 e4:2 | d4:4")
+    private static let sants3Mel = mel("r e4 e4 d4 | c4:3 c4 | e4:2 g4:2 | g4 f4:3")
+    private static let sants4Mel = mel("r e4 f4 g4 | e4:2 c4:2 | d4:4 | c4:4")
+    private static let santsChords = [leftC, leftC, leftC, leftC, leftC, leftC, leftC, leftG, leftC, leftC, leftF, leftF, leftC, leftC, leftG, leftC]
+    private static let santsMel = sants1Mel + sants2Mel + sants3Mel + sants4Mel
+    /// La primera vegada, «um-pa»; la segona, l'acord trencat, i l'últim do aguantat.
+    private static let santsUna = song(santsMel, play(santsChords, .oomPah))
+    private static let santsDues = song(santsMel, play(Array(santsChords.prefix(15)), .arpeggio) + [(leftC, .held)])
+    private static let santsTot = santsUna + santsDues
 
     static let sants = Lesson(
         id: "10-sants", number: 59,
         title: "Quan els sants",
-        summary: "«When the Saints»: la dreta entra després d'un silenci",
+        summary: "«When the Saints»: la cançó de les bandes de New Orleans",
         minutes: 15,
         steps: [
-            .look(text: "Una cançó de New Orleans, de les que toquen les bandes pel carrer. Gairebé cada frase comença igual: al primer cop l'esquerra toca l'acord sola, i la dreta entra al segon amb tres notes que porten cap a una de llarga. Té quatre frases, i les bandes la toquen dues vegades seguides: trenta-dos compassos.",
+            .look(text: "Una cançó de New Orleans, de les que toquen les bandes pel carrer. Gairebé cada frase comença igual: al primer cop l'esquerra toca sola, i la dreta entra al segon amb tres notes que porten cap a una de llarga. Mentre la dreta aguanta, l'esquerra no para: la primera vegada, «um-pa»; la segona, l'acord trencat. Trenta-dos compassos.",
                   picture: .symbol("music.quarternote.3")),
-            bothListen("Escolta-la sencera, dues vegades.", santsTot),
-            handRhythm("La melodia de les dues primeres frases, amb la dreta. Cada frase comença amb un silenci.", (sants1 + sants2).map(\.rightPart), rounds: 1),
-            handRhythm("La de les dues últimes.", (sants3 + sants4).map(\.rightPart), rounds: 1),
-            bothRhythm("Els acords de la tercera frase, amb l'esquerra: do, do, fa i fa, quatre de cada.", four(leftC) + four(leftC) + four(leftF) + four(leftF), rounds: 1),
-            bothListen("La primera frase, amb les dues mans: dues vegades «oh, when the saints».", sants1),
-            bothRhythm("Toca-la. Aguanta el sol llarg els quatre cops.", sants1),
-            bothListen("La segona: acaba al re, amb l'acord de sol.", sants2),
-            bothRhythm("Toca-la.", sants2),
-            bothListen("La tercera: l'acord de fa arriba a mitja frase.", sants3),
-            bothRhythm("Toca-la.", sants3),
-            bothListen("L'última: torna a començar com la primera i acaba al do.", sants4),
-            bothRhythm("Toca-la.", sants4),
-            bothRhythm("La primera meitat seguida.", sants1 + sants2, rounds: 1),
-            bothRhythm("La segona meitat seguida.", sants3 + sants4, rounds: 1),
-            bothRhythm("Una vegada sencera: setze compassos.", santsUna, rounds: 1),
-            bothRhythm("Com les bandes: dues vegades seguides, sense aturar-te entre l'una i l'altra.", santsTot, rounds: 1),
+            bothListen("Escolta-la a la seva velocitat, dues vegades.", santsTot, bpm: 112),
+            handRhythm("La melodia de les dues primeres frases, amb la dreta. Cada frase comença amb un silenci.", sants1Mel + sants2Mel, rounds: 1, bpm: 84),
+            handRhythm("La de les dues últimes.", sants3Mel + sants4Mel, rounds: 1, bpm: 84),
+            bothRhythm("L'«um-pa» sol, amb l'esquerra: dos compassos de do i dos de fa.", song([], play([leftC, leftC, leftF, leftF], .oomPah)), bpm: 84),
+            bothListen("La primera frase, amb les dues mans. Mentre el sol llarg sona, l'esquerra continua.", measures(santsUna, 0..<4), bpm: 84),
+            bothRhythm("Toca-la. Aguanta el sol els quatre cops.", measures(santsUna, 0..<4), bpm: 84),
+            bothListen("La segona: acaba al re, amb l'acord de sol.", measures(santsUna, 4..<8), bpm: 84),
+            bothRhythm("Toca-la.", measures(santsUna, 4..<8), bpm: 84),
+            bothListen("La tercera: l'acord de fa arriba a mitja frase.", measures(santsUna, 8..<12), bpm: 84),
+            bothRhythm("Toca-la.", measures(santsUna, 8..<12), bpm: 84),
+            bothListen("L'última: acaba al do.", measures(santsUna, 12..<16), bpm: 84),
+            bothRhythm("Toca-la.", measures(santsUna, 12..<16), bpm: 84),
+            bothRhythm("Una vegada sencera, amb «um-pa».", santsUna, rounds: 1, bpm: 84),
+            bothRhythm("L'acord trencat sol, amb l'esquerra: do, mi, sol, mi.", song([], play([leftC, leftC, leftG, leftC], .arpeggio)), bpm: 84),
+            bothRhythm("La segona vegada, amb l'acord trencat.", santsDues, rounds: 1, bpm: 84),
+            bothRhythm("Com les bandes: les dues vegades seguides, a la seva velocitat. Si va massa de pressa, tria «Lent».", santsTot, rounds: 1, bpm: 112),
         ],
         isPiece: true
     )
 
     // 60 · Quatre acords (peça pròpia)
-    private static let quatreA = withChord(leftC, [note(G, 1.5), note(E, 0.5), note(E), note(D)])
-        + withChord(leftG, [note(D, 1.5), note(D, 0.5), note(E), note(D)])
-        + withChord(leftAm, [note(C, 1.5), note(E, 0.5), note(E), note(C)])
-        + withChord(leftF, [note(F), note(E), note(C, 2)])
-    private static let quatreA2 = withChord(leftC, [note(E, 1.5), note(G, 0.5), note(G), note(E)])
-        + withChord(leftG, [note(D, 1.5), note(E, 0.5), note(D, 2)])
-        + withChord(leftAm, tones([C, E, E, D]))
-        + withChord(leftF, [note(C, 1.5), note(D, 0.5), note(C, 2)])
-    private static let quatreB = withChord(leftAm, tones([C, C, E, E]))
-        + withChord(leftF, [note(F, 2), note(E), note(D)])
-        + withChord(leftC, [note(E), note(E), note(D, 0.5), note(C, 0.5), note(D)])
-        + withChord(leftG, [note(D, 4)])
-    private static let quatreB2 = withChord(leftAm, tones([E, E, E, D]))
-        + withChord(leftF, [note(C), note(D), note(F, 2)])
-        + withChord(leftC, tones([E, E, G, E]))
-        + withChord(leftG, [note(D, 2), note(E), note(F)])
-    private static let quatreFinal = withChord(leftC, [note(G, 1.5), note(E, 0.5), note(E), note(D)])
-        + withChord(leftG, [note(D, 1.5), note(D, 0.5), note(G), note(F)])
-        + withChord(leftF, [note(F, 1.5), note(E, 0.5), note(D, 2)])
-        + withChord(leftC, [note(C, 4)])
-    private static let quatreEstrofa = quatreA + quatreA2
-    private static let quatreTornada = quatreB + quatreB2
+    private static let quatreFingers = [C: 1, D: 2, E: 3, F: 4, G: 5]
+    private static let quatreEstrofaMel = mel("""
+        e4:0.5 e4:0.5 e4 g4:1.5 e4:0.5 | d4:0.5 d4:0.5 d4 g4:2 | c4:0.5 c4:0.5 c4 e4:1.5 c4:0.5 | a4:1.5 g4:0.5 f4 e4 |
+        e4:0.5 e4:0.5 e4 g4:1.5 e4:0.5 | d4:0.5 d4:0.5 d4 g4 a4 | a4:1.5 g4:0.5 e4 c4 | f4:2 e4 d4
+        """)
+    private static let quatreTornadaMel = mel("""
+        a4:2 a4 g4 | g4:1.5 e4:0.5 e4:2 | g4 f4 e4 d4 | e4:2 c4:2 |
+        a4:2 a4 g4 | g4:1.5 e4:0.5 e4 c4 | d4:0.5 e4:0.5 f4 e4 d4 | c4:4
+        """)
+    private static let quatreEstrofa = song(quatreEstrofaMel, play([leftC, leftG, leftAm, leftF, leftC, leftG, leftAm, leftF], .arpeggio))
+    private static let quatreTornada = song(quatreTornadaMel, play([leftF, leftC, leftG, leftAm, leftF, leftC, leftG, leftC], .pop))
+    private static let quatreFinal = song(mel("a4:2 g4:2 | f4:2 d4:2 | e4:4 | c4:4"), play([leftF, leftG], .pop) + [(leftC, .arpeggio), (leftC, .held)])
     private static let quatreMeitat = quatreEstrofa + quatreTornada
     private static let quatreTot = quatreMeitat + quatreMeitat + quatreFinal
 
@@ -2367,77 +2443,67 @@ enum Course {
         id: "10-quatre", number: 60,
         title: "Quatre acords",
         summary: "Una cançó amb aire de pop: do, sol, la menor i fa",
-        minutes: 15,
+        minutes: 16,
         steps: [
-            .look(text: "Una cançó feta per a Clau, amb els quatre acords del pop. Com les cançons de la ràdio, té estrofa i tornada, les dues un altre cop, i un final: trenta-sis compassos. La dreta porta notes amb punt: la primera dura un cop i mig i la segona, mig cop.",
+            .look(text: "Una cançó feta per a Clau, amb els quatre acords del pop. Té estrofa i tornada, les dues un altre cop, i un final: trenta-sis compassos. A l'estrofa, la dreta repeteix notes ràpides («ta-ta-taa») i l'esquerra fa l'acord trencat. A la tornada, la melodia puja fins al la, i l'esquerra fa el ritme del pop: l'acord a l'u, a l'«i» del dos i a l'«i» del tres.",
                   picture: .symbol("music.mic")),
-            bothListen("Escolta-la sencera.", quatreTot),
-            handRhythm("La melodia de l'estrofa, amb la dreta. Nota llarga i curta: «taaa-ta».", quatreEstrofa.map(\.withoutBass), rounds: 1),
-            handRhythm("La de la tornada, que comença pel la menor.", quatreTornada.map(\.withoutBass), rounds: 1),
-            bothRhythm("Els acords de l'estrofa, amb l'esquerra: do, sol, la menor i fa, quatre de cada.", quatreDelPop),
-            bothListen("La primera meitat de l'estrofa, amb les dues mans.", quatreA),
-            bothRhythm("Toca-la.", quatreA),
-            bothListen("La segona meitat: els mateixos acords, la melodia canvia.", quatreA2),
-            bothRhythm("Toca-la.", quatreA2),
-            bothListen("La primera meitat de la tornada: la menor, fa, do i sol.", quatreB),
-            bothRhythm("Toca-la. Al tercer compàs, el re i el do duren mig cop cada un.", quatreB),
-            bothListen("La segona meitat de la tornada.", quatreB2),
-            bothRhythm("Toca-la.", quatreB2),
-            bothListen("El final: do, sol, fa i do.", quatreFinal),
-            bothRhythm("Toca'l.", quatreFinal),
-            bothRhythm("L'estrofa sencera.", quatreEstrofa, rounds: 1),
-            bothRhythm("La tornada sencera.", quatreTornada, rounds: 1),
-            bothRhythm("Tota sencera: estrofa, tornada, estrofa, tornada i final. Si s'encalla, no passa res: ja la saps a trossos.", quatreTot, rounds: 1),
+            bothListen("Escolta-la a la seva velocitat.", quatreTot, fingers: quatreFingers, bpm: 96),
+            handRhythm("La melodia de l'estrofa, amb la dreta. Dues de ràpides i una de llarga: «ta-ta-taa».", quatreEstrofaMel, rounds: 1, fingers: quatreFingers, bpm: 76),
+            handRhythm("La de la tornada. El la, amb el dit 5: la mà s'estira una tecla amunt.", quatreTornadaMel, rounds: 1, fingers: quatreFingers, bpm: 76),
+            bothRhythm("L'acord trencat sol, amb l'esquerra: do, sol, la menor i fa.", song([], play([leftC, leftG, leftAm, leftF], .arpeggio)), fingers: quatreFingers, bpm: 76),
+            bothListen("La primera meitat de l'estrofa, amb les dues mans.", measures(quatreEstrofa, 0..<4), fingers: quatreFingers, bpm: 76),
+            bothRhythm("Toca-la.", measures(quatreEstrofa, 0..<4), fingers: quatreFingers, bpm: 76),
+            bothListen("La segona meitat de l'estrofa.", measures(quatreEstrofa, 4..<8), fingers: quatreFingers, bpm: 76),
+            bothRhythm("Toca-la.", measures(quatreEstrofa, 4..<8), fingers: quatreFingers, bpm: 76),
+            bothRhythm("El ritme del pop sol, amb l'esquerra: fa, do, sol i la menor. «Taa, ta-taa».", song([], play([leftF, leftC, leftG, leftAm], .pop)), fingers: quatreFingers, bpm: 76),
+            bothListen("La primera meitat de la tornada.", measures(quatreTornada, 0..<4), fingers: quatreFingers, bpm: 76),
+            bothRhythm("Toca-la. L'esquerra toca entre cops mentre la dreta aguanta.", measures(quatreTornada, 0..<4), fingers: quatreFingers, bpm: 76),
+            bothListen("La segona meitat de la tornada.", measures(quatreTornada, 4..<8), fingers: quatreFingers, bpm: 76),
+            bothRhythm("Toca-la.", measures(quatreTornada, 4..<8), fingers: quatreFingers, bpm: 76),
+            bothRhythm("L'estrofa i la tornada seguides.", quatreMeitat, rounds: 1, fingers: quatreFingers, bpm: 76),
+            bothRhythm("Tota sencera, amb el final. Si s'encalla, no passa res: ja la saps a trossos.", quatreTot, rounds: 1, fingers: quatreFingers, bpm: 76),
+            bothRhythm("I ara a la seva velocitat. Si va massa de pressa, tria «Lent».", quatreTot, rounds: 1, fingers: quatreFingers, bpm: 96),
         ],
         isPiece: true
     )
 
     // 61 · Pluja d'estiu (peça pròpia)
-    private static let plujaObertura = withChord(leftAm, [note(E, 1.5), note(D, 0.5), note(C), note(E)])
-    private static let plujaA = plujaObertura
-        + withChord(leftF, [note(F, 1.5), note(E, 0.5), note(D), note(C)])
-        + withChord(leftC, [note(E), note(G, 1.5), note(E, 0.5), note(C)])
-        + withChord(leftG, [note(D, 2), note(E), note(D)])
-    private static let plujaB = plujaObertura
-        + withChord(leftF, tones([F, F, E, D]))
-        + withChord(leftG, tones([D, E, F, D]))
-        + withChord(leftC, [note(C, 4)])
-    private static let plujaC = withChord(leftF, tones([C, F, F, E]))
-        + withChord(leftC, [note(E), note(G, 2), note(E)])
-        + withChord(leftG, tones([D, E, F, G]))
-        + withChord(leftAm, [note(E, 2), note(C, 2)])
-    private static let plujaD = withChord(leftF, tones([C, F, F, E]))
-        + withChord(leftC, [note(E, 1.5), note(D, 0.5), note(C, 2)])
-        + withChord(leftG, tones([D, E, F, D]))
-        + withChord(leftC, [note(C, 4)])
-    private static let plujaEstrofa = plujaA + plujaB
-    private static let plujaTornada = plujaC + plujaD
+    private static let plujaEstrofaMel = mel("""
+        e4 a4:1.5 g4:0.5 e4 | f4:1.5 e4:0.5 d4 c4 | e4:0.5 d4:0.5 e4 g4:2 | d4:4 |
+        e4 a4:1.5 g4:0.5 e4 | f4:1.5 g4:0.5 a4 f4 | g4:1.5 f4:0.5 e4 d4 | c4:4
+        """)
+    private static let plujaTornadaMel = mel("""
+        c5:1.5 a4:0.5 a4:2 | g4:1.5 e4:0.5 e4:2 | d4 e4 f4 g4 | a4:3 e4 |
+        c5:1.5 a4:0.5 a4 f4 | g4:1.5 e4:0.5 e4 c4 | d4:0.5 e4:0.5 f4 g4 d4 | c4:4
+        """)
+    private static let plujaEstrofa = song(plujaEstrofaMel, play([leftAm, leftF, leftC, leftG, leftAm, leftF, leftG, leftC], .rolling))
+    private static let plujaTornada = song(plujaTornadaMel, play([leftF, leftC, leftG, leftAm, leftF, leftC, leftG, leftC], .rolling))
+    private static let plujaTornadaFi = song(plujaTornadaMel, play([leftF, leftC, leftG, leftAm, leftF, leftC, leftG], .rolling) + [(leftC, .held)])
     private static let plujaMeitat = plujaEstrofa + plujaTornada
-    private static let plujaTota = plujaMeitat + plujaMeitat
+    private static let plujaTota = plujaMeitat + plujaEstrofa + plujaTornadaFi
 
     static let plujaEstiu = Lesson(
         id: "10-pluja", number: 61,
         title: "Pluja d'estiu",
         summary: "Una balada que comença pel la menor",
-        minutes: 14,
+        minutes: 15,
         steps: [
-            .look(text: "L'última cançó, també feta per a Clau, és una balada: lenta i una mica trista al començament. L'estrofa comença pel la menor; la tornada, pel fa, i s'obre com quan surt el sol després de la pluja. Estrofa i tornada, dues vegades: trenta-dos compassos. Toca-la a poc a poc i deixa sonar els acords.",
+            .look(text: "Una balada feta per a Clau: lenta, i una mica trista al començament. L'estrofa comença pel la menor; la tornada s'enfila fins al do de dalt, com quan surt el sol després de la pluja. L'esquerra aguanta la nota de baix i les altres dues notes de l'acord van pujant i baixant, una a cada cop. Els dits de la dreta els tries tu.",
                   picture: .symbol("cloud.sun.rain.fill")),
-            bothListen("Escolta-la sencera.", plujaTota),
-            handRhythm("La melodia de l'estrofa, amb la dreta.", plujaEstrofa.map(\.withoutBass), rounds: 1),
-            handRhythm("La de la tornada.", plujaTornada.map(\.withoutBass), rounds: 1),
-            bothRhythm("Els acords de l'estrofa, amb l'esquerra: la menor, fa, do i sol, quatre de cada.", four(leftAm) + four(leftF) + four(leftC) + four(leftG)),
-            bothListen("La primera meitat de l'estrofa, amb les dues mans.", plujaA),
-            bothRhythm("Toca-la. Al tercer compàs, el sol dura un cop i mig.", plujaA),
-            bothListen("La segona meitat: comença igual i acaba al do.", plujaB),
-            bothRhythm("Toca-la.", plujaB),
-            bothListen("La primera meitat de la tornada: fa, do, sol i la menor.", plujaC),
-            bothRhythm("Toca-la.", plujaC),
-            bothListen("La segona meitat de la tornada: acaba al do.", plujaD),
-            bothRhythm("Toca-la.", plujaD),
-            bothRhythm("L'estrofa sencera.", plujaEstrofa, rounds: 1),
-            bothRhythm("La tornada sencera.", plujaTornada, rounds: 1),
-            bothRhythm("Tota sencera: estrofa i tornada, dues vegades. Si s'encalla, no passa res: ja la saps a trossos.", plujaTota, rounds: 1),
+            bothListen("Escolta-la a la seva velocitat.", plujaTota, fingers: noFingers, bpm: 72),
+            handRhythm("La melodia de l'estrofa, amb la dreta.", plujaEstrofaMel, rounds: 1, fingers: noFingers, bpm: 63),
+            handRhythm("La de la tornada. Comença al do de dalt: la mà s'obre.", plujaTornadaMel, rounds: 1, fingers: noFingers, bpm: 63),
+            bothRhythm("L'esquerra sola: aguanta la nota de baix, i les altres dues pugen i baixen. La menor, fa, do i sol.", song([], play([leftAm, leftF, leftC, leftG], .rolling)), fingers: noFingers, bpm: 63),
+            bothListen("La primera meitat de l'estrofa, amb les dues mans.", measures(plujaEstrofa, 0..<4), fingers: noFingers, bpm: 63),
+            bothRhythm("Toca-la. Al tercer compàs, el sol dura dos cops: l'esquerra continua.", measures(plujaEstrofa, 0..<4), fingers: noFingers, bpm: 63),
+            bothListen("La segona meitat: acaba al do.", measures(plujaEstrofa, 4..<8), fingers: noFingers, bpm: 63),
+            bothRhythm("Toca-la.", measures(plujaEstrofa, 4..<8), fingers: noFingers, bpm: 63),
+            bothListen("La primera meitat de la tornada: fa, do, sol i la menor.", measures(plujaTornada, 0..<4), fingers: noFingers, bpm: 63),
+            bothRhythm("Toca-la.", measures(plujaTornada, 0..<4), fingers: noFingers, bpm: 63),
+            bothListen("La segona meitat de la tornada.", measures(plujaTornada, 4..<8), fingers: noFingers, bpm: 63),
+            bothRhythm("Toca-la.", measures(plujaTornada, 4..<8), fingers: noFingers, bpm: 63),
+            bothRhythm("L'estrofa i la tornada seguides.", plujaMeitat, rounds: 1, fingers: noFingers, bpm: 63),
+            bothRhythm("Tota sencera: estrofa i tornada, dues vegades. Si s'encalla, no passa res: ja la saps a trossos.", plujaTota, rounds: 1, fingers: noFingers, bpm: 72),
         ],
         isPiece: true
     )
@@ -2450,9 +2516,6 @@ enum Course {
         summary: "Bach, Beethoven i síncopes: els dits els tries tu",
         lessons: [acordRe, minuet, elisa, ciutatDeNit]
     )
-
-    /// Cap número de dit: a les peces del nivell 3, l'alumne els tria.
-    private static let noFingers: [Int: Int] = [:]
 
     // 62
     /// El re major amb l'esquerra: re, fa♯ i la, amb els dits 5, 3 i 1.
@@ -2479,50 +2542,17 @@ enum Course {
     )
 
     // 63 · Minuet en sol (de l'àlbum d'Anna Magdalena Bach, de Christian Petzold)
-    private static let G4 = 67, A4 = 69, B4 = 71, C5 = 72, D5 = 74, E5 = 76, Fs5 = 78, G5 = 79, Fs4 = 66
-    /// Un compàs de tres per quatre amb l'acord a sota, aguantat els tres cops.
-    private static func bar3(_ keys: [Int], _ bar: [Tone]) -> [Tone] { withChord(keys, bar, beats: 3) }
-    /// Un compàs de vals: la nota de baix al primer cop i la resta de l'acord al segon i al tercer, si la dreta hi toca.
-    private static func waltz(_ keys: [Int], _ bar: [Tone]) -> [Tone] {
-        var starts: [Double] = []
-        var at = 0.0
-        for tone in bar { starts.append(at); at += tone.beats }
-        guard let second = starts.firstIndex(of: 1), let third = starts.firstIndex(of: 2) else { return bar3(keys, bar) }
-        var tones = bar
-        tones[0].also = keys[0]
-        for index in [second, third] {
-            tones[index].also = keys[1]
-            tones[index].chord = Array(keys.dropFirst(2))
-        }
-        return tones
-    }
-    private static func minuetPart(_ bar: ([Int], [Tone]) -> [Tone]) -> [Tone] {
-        let m1 = bar(leftG, [note(D5), note(G4, 0.5), note(A4, 0.5), note(B4, 0.5), note(C5, 0.5)])
-        let m2 = bar(leftG, [note(D5), note(G4), note(G4)])
-        let m3 = bar(leftC, [note(E5), note(C5, 0.5), note(D5, 0.5), note(E5, 0.5), note(Fs5, 0.5)])
-        let m4 = bar(leftG, [note(G5), note(G4), note(G4)])
-        let m5 = bar(leftAm, [note(C5), note(D5, 0.5), note(C5, 0.5), note(B4, 0.5), note(A4, 0.5)])
-        let m6 = bar(leftG, [note(B4), note(C5, 0.5), note(B4, 0.5), note(A4, 0.5), note(G4, 0.5)])
-        let m7 = bar(leftD, [note(Fs4), note(G4, 0.5), note(A4, 0.5), note(B4, 0.5), note(G4, 0.5)])
-        let m8 = bar(leftD, [note(A4, 3)])
-        let m15 = bar(leftD, [note(A4), note(B4, 0.5), note(A4, 0.5), note(G4, 0.5), note(Fs4, 0.5)])
-        let m16 = bar(leftG, [note(G4, 3)])
-        return m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m1 + m2 + m3 + m4 + m5 + m6 + m15 + m16
-    }
-    /// Els compassos `range` d'un tros (comptats des de 0), de `meter` cops cada un.
-    private static func measures(_ tones: [Tone], _ range: Range<Int>, meter: Double = 3) -> [Tone] {
-        var at = 0.0
-        var result: [Tone] = []
-        for tone in tones {
-            if at >= Double(range.lowerBound) * meter - 0.001, at < Double(range.upperBound) * meter - 0.001 { result.append(tone) }
-            at += tone.beats
-        }
-        return result
-    }
-    private static let minuetAcords = minuetPart(bar3)
-    private static let minuetVals = minuetPart(waltz)
-    private static let minuetDreta = minuetAcords.map(\.withoutBass)
-    private static let minuetTot = minuetAcords + minuetVals
+    private static let minuetMel = mel("""
+        d5 g4:0.5 a4:0.5 b4:0.5 c5:0.5 | d5 g4 g4 | e5 c5:0.5 d5:0.5 e5:0.5 f#5:0.5 | g5 g4 g4 |
+        c5 d5:0.5 c5:0.5 b4:0.5 a4:0.5 | b4 c5:0.5 b4:0.5 a4:0.5 g4:0.5 | f#4 g4:0.5 a4:0.5 b4:0.5 g4:0.5 | a4:3 |
+        d5 g4:0.5 a4:0.5 b4:0.5 c5:0.5 | d5 g4 g4 | e5 c5:0.5 d5:0.5 e5:0.5 f#5:0.5 | g5 g4 g4 |
+        c5 d5:0.5 c5:0.5 b4:0.5 a4:0.5 | b4 c5:0.5 b4:0.5 a4:0.5 g4:0.5 | a4 b4:0.5 a4:0.5 g4:0.5 f#4:0.5 | g4:3
+        """)
+    private static let minuetChords = [leftG, leftG, leftC, leftG, leftAm, leftG, leftD, leftD, leftG, leftG, leftC, leftG, leftAm, leftG, leftD, leftG]
+    /// La primera vegada, el baix a l'u i l'acord al dos; la segona, de vals: «um-pa-pa».
+    private static let minuetPrimera = song(minuetMel, play(minuetChords, .bassFirst), meter: 3)
+    private static let minuetVals = song(minuetMel, play(Array(minuetChords.prefix(15)), .waltz) + [(leftG, .held)], meter: 3)
+    private static let minuetTot = minuetPrimera + minuetVals
 
     static let minuet = Lesson(
         id: "11-minuet", number: 63,
@@ -2530,41 +2560,43 @@ enum Course {
         summary: "Bach: una dansa de tres per quatre",
         minutes: 18,
         steps: [
-            .look(text: "Un minuet és una dansa de tres cops. Aquest és dels més tocats del món: és a l'àlbum que Bach va fer per a la seva dona, Anna Magdalena. Està en sol: cada fa és fa sostingut. La dreta ja no es queda quieta: puja i baixa, i la mà s'ha de moure. Al teclat ja no hi ha números de dit. Toca-la de costat.",
+            .look(text: "Un minuet és una dansa de tres cops. Aquest és dels més tocats del món: és a l'àlbum que Bach va fer per a la seva dona, Anna Magdalena. Està en sol: cada fa és fa sostingut. La dreta puja i baixa i la mà s'ha de moure. L'esquerra, la primera vegada, fa el baix a l'u i l'acord al dos; la segona, de vals. Al teclat ja no hi ha números de dit. Toca'l de costat.",
                   picture: .symbol("music.note.list")),
-            bothListen("Escolta'l sencer: la primera vegada, l'esquerra aguanta els acords; la segona, fa de vals.", minuetTot, fingers: noFingers, meter: 3),
-            handRhythm("La primera frase de la dreta. Les corxeres, dues a cada cop.", measures(minuetDreta, 0..<4), rounds: 1, fingers: noFingers, meter: 3),
-            handRhythm("La segona frase. Al final, el fa sostingut i un la de tres cops.", measures(minuetDreta, 4..<8), rounds: 1, fingers: noFingers, meter: 3),
-            handRhythm("Tota la melodia, amb la dreta: setze compassos.", minuetDreta, rounds: 1, fingers: noFingers, meter: 3),
-            bothListen("Els quatre primers compassos, amb l'acord aguantat a l'esquerra.", measures(minuetAcords, 0..<4), fingers: noFingers, meter: 3),
-            bothRhythm("Toca'ls.", measures(minuetAcords, 0..<4), fingers: noFingers, meter: 3),
-            bothListen("Els quatre següents: la menor, sol i re.", measures(minuetAcords, 4..<8), fingers: noFingers, meter: 3),
-            bothRhythm("Toca'ls.", measures(minuetAcords, 4..<8), fingers: noFingers, meter: 3),
-            bothRhythm("La primera vegada sencera, amb els acords aguantats.", minuetAcords, rounds: 1, fingers: noFingers, meter: 3),
-            .look(text: "La segona vegada, l'esquerra fa de vals: la nota de baix al primer cop, i les altres dues notes de l'acord al segon i al tercer. «Um-pa-pa». Als compassos on la dreta fa una nota de tres cops, l'esquerra aguanta l'acord.",
-                  picture: .staff(Score(tones: [note(47), chord([lD, lG]), chord([lD, lG])], bars: true, bass: true, meter: 3))),
-            bothListen("Els quatre primers compassos, en vals.", measures(minuetVals, 0..<4), fingers: noFingers, meter: 3),
-            bothRhythm("Toca'ls. Les dues mans toquen a cada cop.", measures(minuetVals, 0..<4), fingers: noFingers, meter: 3),
-            bothRhythm("La segona vegada sencera, en vals.", minuetVals, rounds: 1, fingers: noFingers, meter: 3),
-            bothRhythm("Tot el minuet: trenta-dos compassos. Si s'encalla, no passa res: ja el saps a trossos.", minuetTot, rounds: 1, fingers: noFingers, meter: 3),
+            bothListen("Escolta'l a la seva velocitat.", minuetTot, fingers: noFingers, meter: 3, bpm: 116),
+            handRhythm("La primera frase de la dreta. Les corxeres, dues a cada cop.", measures(minuetMel, 0..<4, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            handRhythm("La segona frase. Al final, el fa sostingut i un la de tres cops.", measures(minuetMel, 4..<8, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            handRhythm("Tota la melodia, amb la dreta: setze compassos.", minuetMel, rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("L'esquerra sola: el baix a l'u i l'acord al dos. Sol, sol, do i sol.", song([], play([leftG, leftG, leftC, leftG], .bassFirst), meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothListen("Els quatre primers compassos, amb les dues mans.", measures(minuetPrimera, 0..<4, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("Toca'ls.", measures(minuetPrimera, 0..<4, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothListen("Els quatre següents: la menor, sol i re.", measures(minuetPrimera, 4..<8, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("Toca'ls. Mentre la dreta aguanta el la, l'esquerra toca l'acord.", measures(minuetPrimera, 4..<8, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("La primera vegada sencera.", minuetPrimera, rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("El vals sol, amb l'esquerra: «um-pa-pa». Sol, sol, do i sol.", song([], play([leftG, leftG, leftC, leftG], .waltz), meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothListen("Els quatre primers compassos, en vals.", measures(minuetVals, 0..<4, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("Toca'ls. Les dues mans toquen a cada cop.", measures(minuetVals, 0..<4, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("La segona vegada sencera, en vals.", minuetVals, rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("I ara la primera meitat del vals, més de pressa, com es balla. Si va massa de pressa, tria «Lent».", measures(minuetVals, 0..<8, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 100),
         ],
         isPiece: true
     )
 
     // 64 · Per a Elisa (Beethoven), el tema
-    private static let Ds5 = 75, Gs4 = 68, Gs3 = 56, A2 = 45, E3 = 52, A3 = 57, B3 = 59
-    /// Mig cop. A «Per a Elisa» tot va de mig en mig cop (l'original, en semicorxeres de tres per vuit).
-    private static func half(_ midi: Int) -> Tone { Tone(midi: midi, beats: 0.5) }
-    private static func withLow(_ bass: Int, _ midi: Int) -> Tone { Tone(midi: midi, beats: 0.5, also: bass) }
-    private static let elisaGir = [E5, Ds5, E5, B4, D5, C5].map(half)
-    private static let elisaLa = [withLow(A2, A4), half(E3), half(A3), half(C), half(E), half(A4)]
-    private static let elisaSi = [withLow(E3, B4), half(Gs3), half(B3), half(E), half(Gs4), half(B4)]
-    private static let elisaDo = [withLow(A2, C5), half(E3), half(A3), half(E), half(E5), half(Ds5)]
-    private static let elisaSi2 = [withLow(E3, B4), half(Gs3), half(B3), half(E), half(C5), half(B4)]
-    private static let elisaTorna = [withLow(A2, A4), half(E3), half(A3), .rest(0.5), half(E5), half(Ds5)]
-    private static let elisaFi = [withLow(A2, A4), half(E3), half(A3), .rest(1.5)]
-    private static let elisaInici: [Tone] = [.rest(2), half(E5), half(Ds5)]
-    private static let elisaFrase = elisaGir + elisaLa + elisaSi + elisaDo + elisaGir + elisaLa + elisaSi2
+    /// L'esquerra de «Per a Elisa»: tres notes cap amunt, de mig en mig cop. La del la (la, mi, la) i la del mi (mi, sol♯, si).
+    private static let elisaLa = [45, 52, 57], elisaMi = [52, 56, 59]
+    /// Un compàs del tema: la dreta comença amb l'esquerra i, quan l'esquerra ha pujat, en continua tres més.
+    private static func elisaBar(_ left: [Int], _ right: String) -> [Tone] {
+        let first = mel(right)
+        let upper = Array(first.dropFirst())
+        return [Tone(midi: first[0].midi, beats: 0.5, also: left[0])] + left.dropFirst().map { Tone(midi: $0, beats: 0.5) } + upper
+    }
+    private static let elisaGir = mel("e5:0.5 d#5:0.5 e5:0.5 b4:0.5 d5:0.5 c5:0.5")
+    private static let elisaFrase = elisaGir + elisaBar(elisaLa, "a4:0.5 c4:0.5 e4:0.5 a4:0.5") + elisaBar(elisaMi, "b4:0.5 e4:0.5 g#4:0.5 b4:0.5")
+        + elisaBar(elisaLa, "c5:0.5 e4:0.5 e5:0.5 d#5:0.5") + elisaGir + elisaBar(elisaLa, "a4:0.5 c4:0.5 e4:0.5 a4:0.5")
+        + elisaBar(elisaMi, "b4:0.5 e4:0.5 c5:0.5 b4:0.5")
+    private static let elisaTorna = elisaBar(elisaLa, "a4:0.5 r:0.5 e5:0.5 d#5:0.5")
+    private static let elisaFi = elisaBar(elisaLa, "a4:0.5 r:1.5")
+    private static let elisaInici = mel("r:2 e5:0.5 d#5:0.5")
     private static let elisaPrimera = elisaInici + elisaFrase + elisaTorna
     private static let elisaTema = elisaPrimera + elisaFrase + elisaTorna
     private static let elisaTot = elisaTema + elisaFrase + elisaTorna + elisaFrase + elisaFi
@@ -2575,44 +2607,36 @@ enum Course {
         summary: "Beethoven: les dues mans s'alternen",
         minutes: 18,
         steps: [
-            .look(text: "Potser la melodia de piano més coneguda del món, de Beethoven. Comença balancejant-se entre el mi i el re sostingut, la tecla negra just a sota. Després les dues mans s'alternen: l'esquerra fa tres notes cap amunt i la dreta en continua tres més. Aquí s'escriu més lenta que l'original, perquè cada nota duri mig cop. Toca-la de costat.",
+            .look(text: "Potser la melodia de piano més coneguda del món, de Beethoven. Comença balancejant-se entre el mi i el re sostingut, la tecla negra just a sota. Després les dues mans s'alternen: l'esquerra fa tres notes cap amunt i la dreta en continua tres més, com si fos una sola mà. Aquí s'escriu més lenta que l'original, perquè cada nota duri mig cop. Toca-la de costat.",
                   picture: .symbol("music.quarternote.3")),
-            bothListen("Escolta-la: el tema quatre vegades, com sona a la peça.", elisaTot, fingers: noFingers, meter: 3),
-            handRhythm("El balanceig, amb la dreta: mi, re sostingut, mi, re sostingut, mi, si, re i do.", elisaInici + elisaGir + [Tone(midi: A4, beats: 3)], fingers: noFingers, meter: 3),
-            bothRhythm("L'esquerra sola, cap amunt: la, mi, la. I després si, sol sostingut, si.", [half(A2), half(E3), half(A3), .rest(1.5), half(E3), half(Gs3), half(B3), .rest(1.5)], fingers: noFingers, meter: 3),
-            bothListen("Les dues mans s'alternen: l'esquerra puja tres notes i la dreta en fa tres més. Com si fos una sola mà.", elisaLa + elisaSi + elisaDo, fingers: noFingers, meter: 3),
-            bothRhythm("Toca-ho. Cada nota, mig cop: sense parar entre una mà i l'altra.", elisaLa + elisaSi + elisaDo, fingers: noFingers, meter: 3),
-            bothListen("La primera frase sencera, amb el balanceig al començament.", elisaPrimera, fingers: noFingers, meter: 3),
-            bothRhythm("Toca-la.", elisaPrimera, rounds: 1, fingers: noFingers, meter: 3),
-            bothRhythm("El tema dues vegades, com a la partitura de Beethoven.", elisaTema, rounds: 1, fingers: noFingers, meter: 3),
-            bothRhythm("Tot sencer: el tema quatre vegades, i acaba al la. Si s'encalla, no passa res: ja el saps a trossos.", elisaTot, rounds: 1, fingers: noFingers, meter: 3),
+            bothListen("Escolta-la a la seva velocitat: el tema quatre vegades, com sona a la peça.", elisaTot, fingers: noFingers, meter: 3, bpm: 104),
+            handRhythm("El balanceig, amb la dreta: mi, re sostingut, mi, re sostingut, mi, si, re i do.", elisaInici + elisaGir + mel("a4:3"), fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("L'esquerra sola, cap amunt: la, mi, la. I després mi, sol sostingut, si.", mel("a2:0.5 e3:0.5 a3:0.5 r:1.5 e3:0.5 g#3:0.5 b3:0.5 r:1.5"), fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("Les dues mans s'alternen: l'esquerra puja tres notes i la dreta en fa tres més.", Array(measures(elisaFrase, 1..<4, meter: 3)), fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-ho. Cada nota, mig cop: sense parar entre una mà i l'altra.", Array(measures(elisaFrase, 1..<4, meter: 3)), fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La primera frase sencera, amb el balanceig al començament.", elisaPrimera, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la.", elisaPrimera, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("El tema dues vegades, com a la partitura de Beethoven.", elisaTema, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Tot sencer: el tema quatre vegades, i acaba al la. Si s'encalla, no passa res: ja el saps a trossos.", elisaTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("I ara a la seva velocitat. Si va massa de pressa, tria «Lent».", elisaTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 104),
         ],
         isPiece: true
     )
 
     // 65 · Ciutat de nit (peça pròpia)
-    /// L'acord de l'esquerra comença sol, mig cop abans que la dreta, i sona tot el compàs.
-    private static func leftAhead(_ keys: [Int]) -> Tone { Tone(midi: keys[0], beats: 0.5, hold: 4, chord: Array(keys.dropFirst())) }
-    /// Síncopa: llarga, curta, llarga, curta, llarga (1, ½, 1, ½, 1). La tercera i la quarta cauen entre cops.
-    private static func sync(_ a: Int, _ b: Int, _ c: Int, _ d: Int, _ e: Int) -> [Tone] {
-        [note(a), note(b, 0.5), note(c), note(d, 0.5), note(e)]
-    }
-    private static let ciutatA = withChord(leftC, sync(E, E, D, C, D)) + withChord(leftG, sync(D, D, E, F, D))
-        + withChord(leftAm, sync(C, E, E, D, C)) + withChord(leftF, [note(F, 1.5), note(E, 0.5), note(C, 2)])
-    private static let ciutatA2 = withChord(leftC, sync(E, E, D, C, D)) + withChord(leftG, sync(D, D, E, F, D))
-        + withChord(leftAm, sync(C, E, E, D, C)) + withChord(leftF, sync(F, F, E, D, C))
-    private static let ciutatB = [leftAhead(leftAm)] + [note(E), note(E, 0.5), note(E), note(D)]
-        + [leftAhead(leftF)] + [note(F), note(F, 0.5), note(E), note(D)]
-        + withChord(leftC, [note(E), note(G, 1.5), note(E, 0.5), note(C)])
-        + withChord(leftG, [note(D, 2), note(E), note(D)])
-    private static let ciutatB2 = [leftAhead(leftAm)] + [note(E), note(E, 0.5), note(E), note(D)]
-        + [leftAhead(leftF)] + [note(F), note(F, 0.5), note(E), note(D)]
-        + withChord(leftG, sync(D, D, E, F, D))
-        + withChord(leftC, [note(C, 4)])
-    private static let ciutatEstrofa = ciutatA + ciutatA2
-    private static let ciutatTornada = ciutatB + ciutatB2
+    private static let ciutatEstrofaMel = mel("""
+        r:0.5 e4:0.5 e4:0.5 e4:0.5 d4 c4 | r:0.5 f4:0.5 f4:0.5 f4:0.5 e4 d4 | r:0.5 e4:0.5 g4 e4:0.5 d4:1.5 | d4:3 r |
+        r:0.5 e4:0.5 e4:0.5 e4:0.5 d4 c4 | r:0.5 f4:0.5 f4:0.5 f4:0.5 e4 d4 | r:0.5 d4:0.5 e4:0.5 f4:0.5 g4:1.5 f4:0.5 | e4:4
+        """)
+    private static let ciutatTornadaMel = mel("""
+        g4:1.5 g4:0.5 r:0.5 a4:0.5 g4 | g4:1.5 f4:0.5 r:0.5 e4:0.5 d4 | e4:1.5 e4:0.5 r:0.5 g4:0.5 e4 | f4:1.5 e4:0.5 c4:2 |
+        g4:1.5 g4:0.5 r:0.5 a4:0.5 g4 | g4:1.5 a4:0.5 r:0.5 g4:0.5 f4 | e4:0.5 f4:0.5 e4:0.5 d4:0.5 c4 d4 | c4:4
+        """)
+    private static let ciutatEstrofa = song(ciutatEstrofaMel, play([leftAm, leftF, leftC, leftG, leftAm, leftF, leftG, leftC], .pop))
+    private static let ciutatTornada = song(ciutatTornadaMel, play([leftC, leftG, leftAm, leftF, leftC, leftG, leftF, leftC], .beats))
+    private static let ciutatTornadaFi = song(ciutatTornadaMel, play([leftC, leftG, leftAm, leftF, leftC, leftG, leftF], .beats) + [(leftC, .held)])
     private static let ciutatMeitat = ciutatEstrofa + ciutatTornada
-    private static let ciutatTota = ciutatMeitat + ciutatMeitat
+    private static let ciutatTota = ciutatMeitat + ciutatEstrofa + ciutatTornadaFi
 
     static let ciutatDeNit = Lesson(
         id: "11-ciutat", number: 65,
@@ -2620,43 +2644,27 @@ enum Course {
         summary: "Pop amb síncopes: notes que cauen entre cops",
         minutes: 16,
         steps: [
-            .look(text: "L'última, feta per a Clau, sona com una cançó de ràdio de nit. Té síncopes: notes que no cauen sobre el cop, sinó entremig. Llarga, curta, llarga, curta, llarga: «taa-ta-taa-ta-taa». A la tornada, l'esquerra comença sola i la dreta entra mig cop després. Trenta-dos compassos.",
+            .look(text: "L'última, feta per a Clau, sona com una cançó de ràdio de nit. Té síncopes: notes que no cauen sobre el cop, sinó entremig. A l'estrofa, la dreta entra sempre mig cop tard, amb tres notes repetides, mentre l'esquerra fa el ritme del pop. A la tornada, l'esquerra marca els quatre cops i la dreta fa un silenci curt abans de cada salt. Trenta-dos compassos.",
                   picture: .symbol("moon.haze.fill")),
-            bothListen("Escolta-la sencera.", ciutatTota),
-            handRhythm("La síncopa sola, amb la dreta: un compàs de do i un de re.", sync(E, E, D, C, D) + sync(D, D, E, F, D)),
-            handRhythm("La melodia de l'estrofa, amb la dreta.", ciutatEstrofa.map(\.withoutBass), rounds: 1),
-            handRhythm("La de la tornada. Comença mig cop tard: espera'l.", ciutatTornada.map(\.rightPart), rounds: 1),
-            bothListen("La primera meitat de l'estrofa, amb les dues mans.", ciutatA),
-            bothRhythm("Toca-la. L'acord, sobre el cop; la dreta, de vegades entremig.", ciutatA),
-            bothListen("La segona meitat de l'estrofa.", ciutatA2),
-            bothRhythm("Toca-la.", ciutatA2),
-            bothListen("La tornada: l'esquerra toca l'acord sola i la dreta entra mig cop després.", ciutatB),
-            bothRhythm("Toca-la.", ciutatB),
-            bothListen("La segona meitat de la tornada: acaba al do.", ciutatB2),
-            bothRhythm("Toca-la.", ciutatB2),
-            bothRhythm("L'estrofa sencera.", ciutatEstrofa, rounds: 1),
-            bothRhythm("La tornada sencera.", ciutatTornada, rounds: 1),
-            bothRhythm("Tota sencera: estrofa i tornada, dues vegades. Si s'encalla, no passa res: ja la saps a trossos.", ciutatTota, rounds: 1),
+            bothListen("Escolta-la a la seva velocitat.", ciutatTota, fingers: noFingers, bpm: 100),
+            handRhythm("L'entrada de l'estrofa, amb la dreta: silenci de mig cop i tres notes repetides. Dos compassos.", measures(ciutatEstrofaMel, 0..<2), fingers: noFingers, bpm: 80),
+            handRhythm("La melodia de l'estrofa, amb la dreta.", ciutatEstrofaMel, rounds: 1, fingers: noFingers, bpm: 80),
+            handRhythm("La de la tornada. Atent als silencis de mig cop abans del la i del mi.", ciutatTornadaMel, rounds: 1, fingers: noFingers, bpm: 80),
+            bothRhythm("El ritme del pop sol, amb l'esquerra: la menor, fa, do i sol.", song([], play([leftAm, leftF, leftC, leftG], .pop)), fingers: noFingers, bpm: 80),
+            bothListen("La primera meitat de l'estrofa, amb les dues mans.", measures(ciutatEstrofa, 0..<4), fingers: noFingers, bpm: 80),
+            bothRhythm("Toca-la. L'esquerra comença; la dreta entra mig cop després.", measures(ciutatEstrofa, 0..<4), fingers: noFingers, bpm: 80),
+            bothListen("La segona meitat de l'estrofa.", measures(ciutatEstrofa, 4..<8), fingers: noFingers, bpm: 80),
+            bothRhythm("Toca-la.", measures(ciutatEstrofa, 4..<8), fingers: noFingers, bpm: 80),
+            bothListen("La primera meitat de la tornada: l'esquerra, a cada cop.", measures(ciutatTornada, 0..<4), fingers: noFingers, bpm: 80),
+            bothRhythm("Toca-la.", measures(ciutatTornada, 0..<4), fingers: noFingers, bpm: 80),
+            bothListen("La segona meitat de la tornada: acaba al do.", measures(ciutatTornada, 4..<8), fingers: noFingers, bpm: 80),
+            bothRhythm("Toca-la.", measures(ciutatTornada, 4..<8), fingers: noFingers, bpm: 80),
+            bothRhythm("L'estrofa i la tornada seguides.", ciutatMeitat, rounds: 1, fingers: noFingers, bpm: 80),
+            bothRhythm("Tota sencera. Si s'encalla, no passa res: ja la saps a trossos.", ciutatTota, rounds: 1, fingers: noFingers, bpm: 80),
+            bothRhythm("I ara l'estrofa més de pressa. Si va massa de pressa, tria «Lent».", ciutatEstrofa, rounds: 1, fingers: noFingers, bpm: 92),
         ],
         isPiece: true
     )
-}
-
-private extension Tone {
-    /// La mateixa nota sense l'altra mà: per tocar la melodia sola.
-    var withoutBass: Tone {
-        var tone = self
-        tone.also = nil
-        tone.alsoHold = nil
-        tone.chord = []
-        return tone
-    }
-
-    /// Només el que fa la dreta: on l'esquerra toca sola (un acord mentre la dreta calla), un silenci.
-    var rightPart: Tone {
-        guard !rest, midi < 60 else { return withoutBass }
-        return Tone.rest(beats)
-    }
 }
 
 private extension Keyboard {

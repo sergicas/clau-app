@@ -237,6 +237,17 @@
 - Alumne simulat (normal / principiant, molt lent): senceres L63 100 % / 67 %, L64 100 % / 100 %, L65 99 % / 71 %; trossos 87–100 % / 50–98 %. No mesura moure la mà ni trobar les notes sense números.
 - `prova.sh`: «Tot bé» (65 lliçons). `so.sh`: cap pas no satura. `Recorregut.swift`: `total = 65`. Les partitures no s'han mirat dibuixades.
 
+## Cançons de les etapes 9–11 refetes: menys sosses (2026-12-07)
+- En Sergi va dir que les cançons eren «molt sosses». Tres canvis, a totes les cançons de les etapes 9, 10 i 11 (L53–L56, L58–L61, L63–L65; L57 i L62 no canvien):
+  - **Velocitat de debò.** `bothListen`, `bothRhythm` i `handRhythm` accepten `bpm` (abans, sempre 60). L'exemple sona a la seva velocitat (Xai 100, Lluna 88, Joanet 104, Campanetes 116, Susanna 120, Sants 112, Quatre acords 96, Pluja 72, Minuet 116, Elisa 104, Ciutat 100) i es practica més lent (63–88). L'últim pas torna a pujar: sencera a la seva velocitat a les curtes; a les llargues, només un tros i una mica per sota (Campanetes 104, Susanna 104, Minuet 100, Ciutat 92), perquè l'alumne normal no passava.
+  - **L'esquerra es mou.** Eina nova: `mel("e4 d4 c4:2 r:0.5 f#4:1.5")` escriu una melodia en text, i `song(melodia, play(acords, estil))` hi posa l'esquerra compàs per compàs i ho ajunta (amb `hold`/`alsoHold` on una mà aguanta mentre l'altra toca). Estils (`Comp`): `alternate` (do i sol, mig compàs cada una), `oomPah`, `arpeggio` (greu-mig-agut-mig), `rolling` (baix aguantat i arpegi a sobre, per a balades), `pop` (1, 2-i, 3-i), `beats`, `bassFirst`, `waltz`, `held`. Les cançons canvien d'estil a la segona vegada (Lluna, Susanna, Sants, Minuet).
+  - **Ritmes de debò i melodies pròpies noves.** Campanetes i Susanna amb les notes amb punt de l'original. «Quatre acords», «Pluja d'estiu» i «Ciutat de nit» reescrites amb notes repetides ràpides, salts i una tornada que puja (fins al la o al do de dalt).
+- S'han tret els ajudants vells d'aquestes etapes (`bassSong`, `chordSong`, `leftOnly`, `oomPah`, `leftFirst`, `bar3`, `waltz` de l'etapa 11, `Tone.withoutBass`/`rightPart`…). `measures` ara és de quatre cops si no es diu.
+- `StaffView`: a les dues mans, si una mà calla mentre l'altra toca i no aguanta res, hi va el silenci (abans només amb `hold`), i hi ha el silenci de mig cop. Només si aquella mà toca en algun moment del compàs.
+- Compassos: Xai 8, Lluna 8, Joanet 16, Campanetes 16, Susanna 33, Sants 32, Quatre acords 36, Pluja 32, Minuet 32, Elisa 33, Ciutat 32. Cap nota no passa la ratlla de compàs.
+- Alumne simulat: tots els passos els passa l'alumne normal a molt lent; els avisos que queden són del principiant (l'esquerra sola de notes de dos cops a L53–L54, les senceres llargues) i Susanna més de pressa (alumne normal, lent: 56 %).
+- `prova.sh`: «Tot bé» (65 lliçons). Sense compilar l'app (StaffView no es pot compilar a Linux) ni veure les partitures dibuixades: cal mirar-ho al Mac.
+
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.
 - Proves del motor: `proves/prova.sh`

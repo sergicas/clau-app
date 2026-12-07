@@ -282,6 +282,8 @@ struct StaffView: View {
             if over > 0, last.start > 0 { beatWidth = max(beatWidth - over / CGFloat(last.start), beatWidth * 0.6) }
         }
 
+        // Fins quan sona l'última nota de cada pentagrama (clau de fa o no): si una mà calla mentre l'altra toca, hi va un silenci.
+        var soundingUntil: [Bool: Double] = [:]
         for (position, note) in system.notes.enumerated() {
             let start = xAt(note.start)
             let slot = CGFloat(note.size) * beatWidth + perNote
@@ -315,9 +317,22 @@ struct StaffView: View {
                     }
                     drawNote(twin, in: &context, x: x, color: tint, staff: other, down: stemDown(twin, in: other, with: together), sign: signs[note.index]?[twin.midi])
                 }
-                // Mentre la nota de sota sona sola, l'altra mà calla: el seu pentagrama porta un silenci.
-                if score.grand, note.tone.hold != nil, let other = staves.first(where: { $0.bass != home.bass }) {
-                    drawRest(note.tone.beats, in: &context, x: x, color: Theme.ink, staff: other)
+                // Si una mà calla mentre l'altra toca (i no aguanta cap nota d'abans), el seu pentagrama porta un silenci.
+                // Si no toca en tot el compàs, ja hi va el silenci sencer de més avall.
+                if score.grand {
+                    let playing = Set(together.map { staff(for: $0).bass })
+                    let barStart = (note.start / meter).rounded(.down) * meter
+                    for other in staves where !playing.contains(other.bass) && (soundingUntil[other.bass] ?? 0) <= note.start + 0.001 {
+                        let playsInBar = system.notes.contains { placed in
+                            placed.start >= barStart - 0.001 && placed.start < barStart + meter - 0.001 && !placed.tone.rest
+                                && ([placed.tone] + others(of: placed.tone)).contains { staff(for: $0).bass == other.bass }
+                        }
+                        if playsInBar { drawRest(note.tone.beats, in: &context, x: x, color: Theme.ink, staff: other) }
+                    }
+                    for twin in together {
+                        let bass = staff(for: twin).bass
+                        soundingUntil[bass] = max(soundingUntil[bass] ?? 0, note.start + twin.written)
+                    }
                 }
             }
 
@@ -496,6 +511,13 @@ struct StaffView: View {
             context.fill(Path(CGRect(x: x - 0.65 * s, y: middle - s, width: 1.3 * s, height: 0.5 * s)), with: .color(color))
         } else if beats >= 2 {
             context.fill(Path(CGRect(x: x - 0.65 * s, y: middle - 0.5 * s, width: 1.3 * s, height: 0.5 * s)), with: .color(color))
+        } else if beats < 1 {
+            // El silenci de mig cop: un punt amb una ratlla inclinada.
+            context.fill(Path(ellipseIn: CGRect(x: x - 0.2 * s, y: middle - 0.95 * s, width: 0.55 * s, height: 0.55 * s)), with: .color(color))
+            var path = Path()
+            path.move(to: CGPoint(x: x + 0.35 * s, y: middle - 0.75 * s))
+            path.addLine(to: CGPoint(x: x - 0.15 * s, y: middle + 0.95 * s))
+            context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: s * 0.2, lineCap: .round))
         } else {
             // El silenci d'un cop: una ziga-zaga amb una cua.
             var path = Path()
