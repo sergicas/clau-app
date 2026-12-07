@@ -298,7 +298,8 @@ struct StaffView: View {
             }
 
             if note.tone.rest {
-                drawRest(note.tone.beats, in: &context, x: x, color: tint, staff: home)
+                // Amb les dues mans, el silenci va al pentagrama de la mà que calla: ho decideix el bloc de sota.
+                if !score.grand { drawRest(note.tone.beats, in: &context, x: x, color: tint, staff: home) }
             } else {
                 if note.index == current {
                     let center = y(ofStep: step(of: note.tone.midi, flat: note.tone.flat, bass: home.bass), in: home)
@@ -317,22 +318,23 @@ struct StaffView: View {
                     }
                     drawNote(twin, in: &context, x: x, color: tint, staff: other, down: stemDown(twin, in: other, with: together), sign: signs[note.index]?[twin.midi])
                 }
-                // Si una mà calla mentre l'altra toca (i no aguanta cap nota d'abans), el seu pentagrama porta un silenci.
-                // Si no toca en tot el compàs, ja hi va el silenci sencer de més avall.
-                if score.grand {
-                    let playing = Set(together.map { staff(for: $0).bass })
-                    let barStart = (note.start / meter).rounded(.down) * meter
-                    for other in staves where !playing.contains(other.bass) && (soundingUntil[other.bass] ?? 0) <= note.start + 0.001 {
-                        let playsInBar = system.notes.contains { placed in
-                            placed.start >= barStart - 0.001 && placed.start < barStart + meter - 0.001 && !placed.tone.rest
-                                && ([placed.tone] + others(of: placed.tone)).contains { staff(for: $0).bass == other.bass }
-                        }
-                        if playsInBar { drawRest(note.tone.beats, in: &context, x: x, color: Theme.ink, staff: other) }
+            }
+            // Si una mà calla mentre l'altra toca (i no aguanta cap nota d'abans), el seu pentagrama porta un silenci.
+            // Si no toca en tot el compàs, ja hi va el silenci sencer de més avall.
+            if score.grand {
+                let together: [Tone] = note.tone.rest ? [] : [note.tone] + others(of: note.tone)
+                let playing: Set<Bool> = Set(together.map { staff(for: $0).bass })
+                let barStart = (note.start / meter).rounded(.down) * meter
+                for other in staves where !playing.contains(other.bass) && (soundingUntil[other.bass] ?? 0) <= note.start + 0.001 {
+                    let playsInBar = system.notes.contains { placed in
+                        placed.start >= barStart - 0.001 && placed.start < barStart + meter - 0.001 && !placed.tone.rest
+                            && ([placed.tone] + others(of: placed.tone)).contains { staff(for: $0).bass == other.bass }
                     }
-                    for twin in together {
-                        let bass = staff(for: twin).bass
-                        soundingUntil[bass] = max(soundingUntil[bass] ?? 0, note.start + twin.written)
-                    }
+                    if playsInBar { drawRest(note.tone.beats, in: &context, x: x, color: note.tone.rest ? tint : Theme.ink, staff: other) }
+                }
+                for twin in together {
+                    let bass = staff(for: twin).bass
+                    soundingUntil[bass] = max(soundingUntil[bass] ?? 0, note.start + twin.written)
                 }
             }
 
