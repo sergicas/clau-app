@@ -247,6 +247,7 @@
 - Compassos: Xai 8, Lluna 8, Joanet 16, Campanetes 16, Susanna 33, Sants 32, Quatre acords 36, Pluja 32, Minuet 32, Elisa 33, Ciutat 32. Cap nota no passa la ratlla de compàs.
 - Alumne simulat: tots els passos els passa l'alumne normal a molt lent; els avisos que queden són del principiant (l'esquerra sola de notes de dos cops a L53–L54, les senceres llargues) i Susanna més de pressa (alumne normal, lent: 56 %).
 - `prova.sh`: «Tot bé» (65 lliçons). Sense compilar l'app (StaffView no es pot compilar a Linux) ni veure les partitures dibuixades: cal mirar-ho al Mac.
+- Vist al Mac (dibuixades, 2026-12-07): amb quatre compassos per rengle, les corxeres es trepitjaven (Minuet, Ciutat de nit, Quatre acords). Ara `bothScore` posa dos compassos per rengle si alguna cosa comença a mig cop (`rowBeats = 2 * meter`), com ja feia amb els bemolls. De costat continuen sent quatre. La L60 no surt amb `pentagrama.sh --curs`: la imatge sencera és massa alta per a `ImageRenderer`.
 
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.

@@ -1936,9 +1936,12 @@ enum Course {
         return (all.filter { $0 < C }.sorted(), all.filter { $0 >= C }.sorted())
     }
 
-    /// Amb bemolls, dos compassos per rengle: amb quatre, els signes toquen els pals.
+    /// Amb bemolls, dos compassos per rengle: amb quatre, els signes toquen els pals. Amb corxeres (alguna cosa comença a mig cop),
+    /// també: amb quatre compassos les notes queden tan juntes que es trepitgen.
     private static func bothScore(_ tones: [Tone], counts: Bool = true, meter: Int = 4) -> Score {
-        Score(tones: tones, counts: counts, bars: true, grand: true, meter: meter, rowBeats: tones.contains(where: \.flat) ? 8 : nil)
+        let dense = tones.contains { $0.beats < 1 }
+        return Score(tones: tones, counts: counts, bars: true, grand: true, meter: meter,
+                     rowBeats: dense ? 2 * meter : tones.contains(where: \.flat) ? 8 : nil)
     }
 
     private static func bothListen(_ text: String, _ tones: [Tone], fingers: [Int: Int]? = nil, meter: Int = 4, bpm: Double = 60) -> Step {
