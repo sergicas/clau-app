@@ -210,7 +210,17 @@ struct StaffView: View {
         // Amb compassos, cada nota té un mínim d'espai a més del que li toca pel que dura, i abans de cada ratlla de compàs
         // hi ha un marge: si no, en un rengle ple les notes curtes i les ratlles es toquen. El que falta per omplir el rengle
         // compta com si fossin negres. Sense compassos, el repartiment de sempre.
+        // L'espai de més de cada nota va segons el que dura, fins a un cop: una negra en té tant com dues corxeres. Si no,
+        // un cop amb una sola nota (la mà que canvia d'acord mentre l'altra aguanta) queda més estret que un de partit.
         let perNote: CGFloat = score.bars ? 0.8 * s : 0
+        var weights: [Int: Double] = [:]
+        var weightSum = 0.0
+        for note in system.notes {
+            let weight = score.bars ? 2 * min(max(note.size, 0.5), 1) : 1
+            weights[note.index] = weight
+            weightSum += weight
+        }
+        let quarterWeight = score.bars ? 2.0 : 1.0
         let barPad: CGFloat = score.bars ? 0.9 * s : 0
         let quarters = max(0, total - system.total)
         let bars = score.bars ? max(0, Int((total / meter).rounded(.up)) - 1) : 0
@@ -264,7 +274,7 @@ struct StaffView: View {
         }
         func tailPad(_ note: Placed) -> CGFloat { tailPads[note.index] ?? 0 }
         let tails = tailPads.values.reduce(0, +)
-        var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad
+        var beatWidth = max(room - CGFloat(weightSum + quarters * quarterWeight) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad
                             - tails, room * 0.3) / CGFloat(total)
         /// On comença el cop `beat` dins del rengle. Si hi cau una ratlla de compàs, ja és després del seu marge.
         func xAt(_ beat: Double) -> CGFloat {
@@ -274,14 +284,18 @@ struct StaffView: View {
             let signedBefore = notesBefore.filter { signed.contains($0.index) }.count
             var tailsBefore: CGFloat = 0
             for note in notesBefore { tailsBefore += tailPads[note.index] ?? 0 }
-            return left + CGFloat(beat) * beatWidth + CGFloat(Double(notesBefore.count) + past) * perNote + CGFloat(crossed) * barPad
+            var weightBefore = past * quarterWeight
+            for note in notesBefore { weightBefore += weights[note.index] ?? 1 }
+            return left + CGFloat(beat) * beatWidth + CGFloat(weightBefore) * perNote + CGFloat(crossed) * barPad
                 + CGFloat(signedBefore) * signPad + tailsBefore
         }
 
         /// On va el cap d'una nota: una mica endins de l'espai que li toca.
         func headX(_ note: Placed) -> CGFloat {
-            let slot = CGFloat(note.size) * beatWidth + perNote
-            let offset = min(slot * 0.42, 1.7 * s)
+            let slot = CGFloat(note.size) * beatWidth + CGFloat(weights[note.index] ?? 1) * perNote
+            // Amb compassos, el cap sempre a la mateixa distància del començament del seu espai: si no, una nota llarga
+            // s'acosta a la de després.
+            let offset = score.bars ? 1.0 * s : min(slot * 0.42, 1.7 * s)
             let sign = signed.contains(note.index) ? signPad : 0
             return xAt(note.start) + (score.bars ? max(offset, 0.85 * s) : offset) + sign
         }
@@ -362,7 +376,7 @@ struct StaffView: View {
         var soundingUntil: [Bool: Double] = [:]
         for (position, note) in system.notes.enumerated() {
             let start = xAt(note.start)
-            let slot = CGFloat(note.size) * beatWidth + perNote
+            let slot = CGFloat(note.size) * beatWidth + CGFloat(weights[note.index] ?? 1) * perNote
             let x = headX(note)
             // Fins on arriben els punts de pols d'aquesta nota: el cap de la següent o, a final de rengle, tant com ocupa la nota.
             let nextX = position + 1 < system.notes.count ? headX(system.notes[position + 1]) : x + slot
