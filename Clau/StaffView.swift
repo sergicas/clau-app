@@ -256,15 +256,21 @@ struct StaffView: View {
         let signPad: CGFloat = 1.3 * s
         let signed = Set(signs.keys)
         let signedCount = system.notes.filter { signed.contains($0.index) }.count
-        var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad, room * 0.3) / CGFloat(total)
+        // Una corxera solta porta banderola a la dreta del pal: necessita lloc darrere, o toca la nota o la ratlla de després.
+        let flagPad: CGFloat = 0.8 * s
+        func flagged(_ note: Placed) -> Bool { !note.tone.rest && note.tone.written < 1 }
+        let flaggedCount = system.notes.filter(flagged).count
+        var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad
+                            - CGFloat(flaggedCount) * flagPad, room * 0.3) / CGFloat(total)
         /// On comença el cop `beat` dins del rengle. Si hi cau una ratlla de compàs, ja és després del seu marge.
         func xAt(_ beat: Double) -> CGFloat {
             let notesBefore = system.notes.filter { $0.start < beat - 0.001 }
             let past = max(0, beat - system.total)
             let crossed = score.bars ? min(Int(((beat + 0.001) / meter).rounded(.down)), bars) : 0
             let signedBefore = notesBefore.filter { signed.contains($0.index) }.count
+            let flaggedBefore = notesBefore.filter(flagged).count
             return left + CGFloat(beat) * beatWidth + CGFloat(Double(notesBefore.count) + past) * perNote + CGFloat(crossed) * barPad
-                + CGFloat(signedBefore) * signPad
+                + CGFloat(signedBefore) * signPad + CGFloat(flaggedBefore) * flagPad
         }
 
         /// On va el cap d'una nota: una mica endins de l'espai que li toca.
@@ -278,7 +284,7 @@ struct StaffView: View {
         // Si el rengle és ple i l'última nota quedaria sobre la ratlla del final, totes s'estrenyen una mica.
         let clearance = (system.isLast && (score.ends || score.repeats) ? 1.9 : 1.2) * s
         if score.bars, let last = system.notes.last {
-            let over = headX(last) + clearance - right
+            let over = headX(last) + clearance + (flagged(last) ? flagPad : 0) - right
             if over > 0, last.start > 0 { beatWidth = max(beatWidth - over / CGFloat(last.start), beatWidth * 0.6) }
         }
 
