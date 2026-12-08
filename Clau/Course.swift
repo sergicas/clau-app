@@ -2576,23 +2576,35 @@ enum Course {
         c5 d5:0.5 c5:0.5 b4:0.5 a4:0.5 | b4 c5:0.5 b4:0.5 a4:0.5 g4:0.5 | a4 b4:0.5 a4:0.5 g4:0.5 f#4:0.5 | g4:3
         """)
     private static let minuetChords = [leftG, leftG, leftC, leftG, leftAm, leftG, leftD, leftD, leftG, leftG, leftC, leftG, leftAm, leftG, leftD, leftG]
+    /// La segona part: comença dalt de tot, al si, passa pel la major (amb do sostingut) i torna a baixar cap al sol.
+    private static let minuetMelB = mel("""
+        b5 g5:0.5 a5:0.5 b5:0.5 g5:0.5 | a5 d5:0.5 e5:0.5 f#5:0.5 d5:0.5 | g5 e5:0.5 f#5:0.5 g5:0.5 d5:0.5 | c#5 b4:0.5 c#5:0.5 a4 |
+        a4:0.5 b4:0.5 c#5:0.5 d5:0.5 e5:0.5 f#5:0.5 | g5 f#5 e5 | f#5 a4 c#5 | d5:3 |
+        d5 g4:0.5 f#4:0.5 g4 | e5 g4:0.5 f#4:0.5 g4 | d5 c5 b4 | a4:0.5 g4:0.5 f#4:0.5 g4:0.5 a4 |
+        d4:0.5 e4:0.5 f#4:0.5 g4:0.5 a4:0.5 b4:0.5 | c5 b4 a4 | b4:0.5 d5:0.5 g4 f#4 | g4:3
+        """)
+    /// Mi menor i la major (amb el do sostingut a sota), només a la segona part.
+    private static let leftEm = [lE, lG, 59], leftA = [49, lE, lA]
+    private static let minuetChordsB = [leftG, leftD, leftEm, leftA, leftA, leftEm, leftA, leftD, leftG, leftC, leftG, leftD, leftD, leftAm, leftD, leftG]
+    private static let minuetSegona = song(minuetMelB, play(minuetChordsB, .bassFirst), meter: 3)
     /// La primera vegada, el baix a l'u i l'acord al dos; la segona, de vals: «um-pa-pa».
     private static let minuetPrimera = song(minuetMel, play(minuetChords, .bassFirst), meter: 3)
     private static let minuetVals = song(minuetMel, play(Array(minuetChords.prefix(15)), .waltz) + [(leftG, .held)], meter: 3)
-    private static let minuetTot = minuetPrimera + minuetVals
+    /// La peça sencera: la primera part i la segona, una vegada cada una.
+    private static let minuetTot = minuetPrimera + minuetSegona
 
     static let minuet = Lesson(
         id: "11-minuet", number: 63,
         title: "Minuet en sol",
         summary: "Bach: una dansa de tres per quatre",
-        minutes: 18,
+        minutes: 25,
         steps: [
-            .look(text: "Un minuet és una dansa de tres cops. Aquest és dels més tocats del món: és a l'àlbum que Bach va fer per a la seva dona, Anna Magdalena. Està en sol: cada fa és fa sostingut. La dreta puja i baixa i la mà s'ha de moure. L'esquerra, la primera vegada, fa el baix a l'u i l'acord al dos; la segona, de vals. Al teclat ja no hi ha números de dit. Toca'l de costat.",
+            .look(text: "Un minuet és una dansa de tres cops. Aquest és dels més tocats del món: és a l'àlbum que Bach va fer per a la seva dona, Anna Magdalena. Té dues parts de setze compassos. Està en sol: cada fa és fa sostingut. La dreta puja i baixa i la mà s'ha de moure. L'esquerra fa el baix a l'u i l'acord al dos; a la primera part també aprendràs a fer-la de vals. Al teclat ja no hi ha números de dit. Toca'l de costat.",
                   picture: .symbol("music.note.list")),
-            bothListen("Escolta'l a la seva velocitat.", minuetTot, fingers: noFingers, meter: 3, bpm: 116),
+            bothListen("Escolta'l a la seva velocitat: la primera part i la segona.", minuetTot, fingers: noFingers, meter: 3, bpm: 116),
             handRhythm("La primera frase de la dreta. Les corxeres, dues a cada cop.", measures(minuetMel, 0..<4, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
             handRhythm("La segona frase. Al final, el fa sostingut i un la de tres cops.", measures(minuetMel, 4..<8, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
-            handRhythm("Tota la melodia, amb la dreta: setze compassos.", minuetMel, rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            handRhythm("Tota la primera part, amb la dreta: setze compassos.", minuetMel, rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
             bothRhythm("L'esquerra sola: el baix a l'u i l'acord al dos. Sol, sol, do i sol.", song([], play([leftG, leftG, leftC, leftG], .bassFirst), meter: 3), fingers: noFingers, meter: 3, bpm: 80),
             bothListen("Els quatre primers compassos, amb les dues mans.", measures(minuetPrimera, 0..<4, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
             bothRhythm("Toca'ls.", measures(minuetPrimera, 0..<4, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
@@ -2604,6 +2616,13 @@ enum Course {
             bothRhythm("Toca'ls. Les dues mans toquen a cada cop.", measures(minuetVals, 0..<4, meter: 3), fingers: noFingers, meter: 3, bpm: 80),
             bothRhythm("La segona vegada sencera, en vals.", minuetVals, rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
             bothRhythm("I ara la primera meitat del vals, més de pressa, com es balla. Si va massa de pressa, tria «Lent».", measures(minuetVals, 0..<8, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 100),
+            handRhythm("La segona part, amb la dreta. Comença dalt de tot, al si, i baixa. Al compàs 4 surt el do sostingut.", measures(minuetMelB, 0..<4, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            handRhythm("Els quatre següents: una escala que puja fins al sol i acaba al re.", measures(minuetMelB, 4..<8, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            handRhythm("La segona meitat: torna a baixar cap al sol. Al compàs 13, una escala que puja des del re.", measures(minuetMelB, 8..<16, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            bothListen("La segona part, amb les dues mans. L'esquerra, com a la primera: el baix a l'u i l'acord al dos.", minuetSegona, fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("Toca'n la primera meitat. Hi ha dos acords nous: mi menor i la major, amb el do sostingut a sota.", measures(minuetSegona, 0..<8, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("I la segona meitat.", measures(minuetSegona, 8..<16, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
+            bothRhythm("El minuet sencer: la primera part i la segona.", minuetTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 80),
         ],
         isPiece: true
     )
