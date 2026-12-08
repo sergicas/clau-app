@@ -222,7 +222,26 @@ struct StaffView: View {
         // Una corxera solta porta banderola a la dreta del pal: necessita lloc darrere, o toca la nota o la ratlla de després.
         // També si la corxera és la de l'altra mà (`also`), mentre la de dalt s'aguanta. Just abans d'una ratlla, més.
         // El punt d'una nota amb punt, just abans d'una ratlla, també en necessita.
-        func flagged(_ note: Placed) -> Bool { !note.tone.rest && (note.tone.written < 1 || note.tone.others.contains { $0.written < 1 }) }
+        // Dues corxeres seguides de la mateixa mà dins d'un mateix cop van unides amb una barra, i no porten banderola.
+        var beams: [[Placed]] = []
+        if score.bars {
+            var pending: [Placed] = []
+            for note in system.notes {
+                let eighth = !note.tone.rest && note.tone.others.isEmpty && abs(note.tone.written - 0.5) < 0.001 && abs(note.tone.beats - 0.5) < 0.001
+                if eighth, let last = pending.last, staff(for: last.tone).bass == staff(for: note.tone).bass,
+                   (last.start + 0.001).rounded(.down) == (note.start + 0.001).rounded(.down), abs(last.start + 0.5 - note.start) < 0.001 {
+                    pending.append(note)
+                    continue
+                }
+                if pending.count > 1 { beams.append(pending) }
+                pending = eighth ? [note] : []
+            }
+            if pending.count > 1 { beams.append(pending) }
+        }
+        let beamed = Set(beams.flatMap { $0.map(\.index) })
+        func flagged(_ note: Placed) -> Bool {
+            !note.tone.rest && !beamed.contains(note.index) && (note.tone.written < 1 || note.tone.others.contains { $0.written < 1 })
+        }
         func dotted(_ note: Placed) -> Bool {
             !note.tone.rest && ([note.tone.written] + note.tone.others.map(\.written)).contains { $0 == 1.5 || $0 == 3 }
         }
@@ -317,6 +336,23 @@ struct StaffView: View {
             }
         }
 
+        // Cada grup: tots els pals cap al mateix costat (el de la nota més allunyada de la ratlla del mig) i fins a la barra.
+        var beamTips: [Int: (down: Bool, tip: CGFloat)] = [:]
+        var beamLines: [(from: CGFloat, to: CGFloat, y: CGFloat, down: Bool, color: Color)] = []
+        for group in beams {
+            let home = staff(for: group[0].tone)
+            let steps = group.map { step(of: $0.tone.midi, flat: $0.tone.flat, bass: home.bass) }
+            let down = (steps.max() ?? 4) - 4 >= 4 - (steps.min() ?? 4)
+            let centers = steps.map { y(ofStep: $0, in: home) }
+            let tip = down ? (centers.max() ?? 0) + 3.2 * s : (centers.min() ?? 0) - 3.2 * s
+            let rx = 0.64 * s
+            let xs = group.map { headX($0) + (down ? -rx * 0.93 : rx * 0.93) }
+            for note in group { beamTips[note.index] = (down, tip) }
+            let tint = color(for: group[0].index)
+            let same = group.allSatisfy { color(for: $0.index) == tint }
+            beamLines.append((xs.first ?? 0, xs.last ?? 0, tip, down, same ? tint : Theme.ink))
+        }
+
         // Fins quan sona l'última nota de cada pentagrama (clau de fa o no): si una mà calla mentre l'altra toca, hi va un silenci.
         var soundingUntil: [Bool: Double] = [:]
         for (position, note) in system.notes.enumerated() {
@@ -342,7 +378,9 @@ struct StaffView: View {
                     context.fill(Path(ellipseIn: halo), with: .color(Theme.brass.opacity(0.22)))
                 }
                 let together = [note.tone] + others(of: note.tone)
-                drawNote(note.tone, in: &context, x: x, color: tint, staff: home, down: stemDown(note.tone, in: home, with: together), sign: signs[note.index]?[note.tone.midi])
+                let beam = beamTips[note.index]
+                drawNote(note.tone, in: &context, x: x, color: tint, staff: home, down: beam?.down ?? stemDown(note.tone, in: home, with: together),
+                         sign: signs[note.index]?[note.tone.midi], stemTip: beam?.tip)
                 // Les altres notes que comencen alhora: al mateix lloc, cada una al seu pentagrama.
                 for twin in together.dropFirst() {
                     let other = staff(for: twin)
@@ -381,6 +419,14 @@ struct StaffView: View {
                 let text = Text(caption).font(.system(size: 1.3 * s, weight: .semibold)).foregroundColor(tint == Theme.ink ? Theme.soft : tint)
                 context.draw(text, at: CGPoint(x: x, y: bottomLine + 2.9 * s))
             }
+        }
+
+        for line in beamLines {
+            // La barra, de la vora d'un pal a la de l'altre, cap a dins (cap als caps de les notes).
+            let thick = 0.45 * s
+            let stem = max(1, s * 0.13)
+            let top = line.down ? line.y - thick : line.y
+            context.fill(Path(CGRect(x: line.from - stem / 2, y: top, width: line.to - line.from + stem, height: thick)), with: .color(line.color))
         }
 
         if score.grand, score.bars {
@@ -477,7 +523,9 @@ struct StaffView: View {
         context.draw(text, at: CGPoint(x: x, y: centerLine + rise - baseline), anchor: .topLeading)
     }
 
-    private func drawNote(_ tone: Tone, in context: inout GraphicsContext, x: CGFloat, color: Color, staff: Staff, down: Bool, sign: String? = nil) {
+    /// Amb `stemTip`, la nota va unida amb una barra a la del costat: el pal arriba fins a la barra i no porta banderola.
+    private func drawNote(_ tone: Tone, in context: inout GraphicsContext, x: CGFloat, color: Color, staff: Staff, down: Bool, sign: String? = nil,
+                          stemTip: CGFloat? = nil) {
         let position = step(of: tone.midi, flat: tone.flat, bass: staff.bass)
         let centerY = y(ofStep: position, in: staff)
         let rx = 0.64 * s, ry = 0.44 * s
@@ -514,13 +562,13 @@ struct StaffView: View {
             // De la ratlla del mig cap amunt, el pal va avall i a l'esquerra, com s'escriu.
             let direction: CGFloat = down ? 1 : -1
             let stemX = down ? x - rx * 0.93 : x + rx * 0.93
-            let tip = centerY + direction * 3.2 * s
+            let tip = stemTip ?? centerY + direction * 3.2 * s
             var stem = Path()
             stem.move(to: CGPoint(x: stemX, y: centerY + direction * 0.12 * s))
             stem.addLine(to: CGPoint(x: stemX, y: tip))
             context.stroke(stem, with: .color(color), lineWidth: max(1, s * 0.13))
 
-            if tone.written < 1 {
+            if tone.written < 1, stemTip == nil {
                 var flag = Path()
                 flag.move(to: CGPoint(x: stemX, y: tip))
                 flag.addCurve(to: CGPoint(x: stemX + 0.75 * s, y: tip - direction * 2.0 * s),
