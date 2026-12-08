@@ -2584,7 +2584,7 @@ enum Course {
         isPiece: true
     )
 
-    // 64 · Per a Elisa (Beethoven), el tema
+    // 64 · Per a Elisa (Beethoven): el tema, la segona part i el tema
     /// L'esquerra de «Per a Elisa»: tres notes cap amunt, de mig en mig cop. La del la (la, mi, la) i la del mi (mi, sol♯, si).
     private static let elisaLa = [45, 52, 57], elisaMi = [52, 56, 59]
     /// Un compàs del tema: la dreta comença amb l'esquerra i, quan l'esquerra ha pujat, en continua tres més.
@@ -2601,18 +2601,32 @@ enum Course {
     private static let elisaFi = elisaBar(elisaLa, "a4:0.5 r:1.5")
     private static let elisaInici = mel("r:2 e5:0.5 d#5:0.5")
     private static let elisaPrimera = elisaInici + elisaFrase + elisaTorna
-    private static let elisaTema = elisaPrimera + elisaFrase + elisaTorna
-    private static let elisaTot = elisaTema + elisaFrase + elisaTorna + elisaFrase + elisaFi
+    /// La segona vegada, el tema acaba pujant (la, si, do, re) cap a la segona part.
+    private static let elisaVolta = elisaBar(elisaLa, "a4:0.5 b4:0.5 c5:0.5 d5:0.5")
+    /// El tema dues vegades, acabat al la, per practicar-lo sol.
+    private static let elisaTema = elisaPrimera + elisaFrase + elisaFi
+    /// Un compàs de la segona part: la dreta aguanta una nota mentre l'esquerra puja, i després en fa tres més, baixant.
+    private static func elisaAguanta(_ left: [Int], _ held: Int, _ right: String) -> [Tone] {
+        [Tone(midi: held, beats: 0.5, hold: 1.5, also: left[0], alsoHold: 0.5)] + left.dropFirst().map { Tone(midi: $0, beats: 0.5) } + mel(right)
+    }
+    /// La segona part, en do major: do, sol i la menor. L'esquerra del do va do, mi, sol perquè quedi tota a la clau de fa.
+    private static let elisaSegona = elisaAguanta([48, 52, 55], 76, "g4:0.5 f5:0.5 e5:0.5") + elisaAguanta([43, 55, 59], 74, "f4:0.5 e5:0.5 d5:0.5")
+        + elisaAguanta([45, 52, 57], 72, "e4:0.5 d5:0.5 c5:0.5")
+    /// Torna cap al tema: l'acord de mi i el balanceig.
+    private static let elisaPont = elisaBar(elisaMi, "b4:0.5 r:0.5 e5:0.5 d#5:0.5")
+    /// Per practicar la segona part sola: amb la pujada del davant, i acaba al si.
+    private static let elisaSegonaSola = elisaVolta + elisaSegona + elisaBar(elisaMi, "b4:0.5 r:1.5")
+    private static let elisaTot = elisaPrimera + elisaFrase + elisaVolta + elisaSegona + elisaPont + elisaFrase + elisaFi
 
     static let elisa = Lesson(
         id: "11-elisa", number: 64,
         title: "Per a Elisa",
         summary: "Beethoven: les dues mans s'alternen",
-        minutes: 18,
+        minutes: 20,
         steps: [
             .look(text: "Potser la melodia de piano més coneguda del món, de Beethoven. Comença balancejant-se entre el mi i el re sostingut, la tecla negra just a sota. Després les dues mans s'alternen: l'esquerra fa tres notes cap amunt i la dreta en continua tres més, com si fos una sola mà. Aquí s'escriu més lenta que l'original, perquè cada nota duri mig cop. Toca-la de costat.",
                   picture: .symbol("music.quarternote.3")),
-            bothListen("Escolta-la a la seva velocitat: el tema quatre vegades, com sona a la peça.", elisaTot, fingers: noFingers, meter: 3, bpm: 104),
+            bothListen("Escolta-la a la seva velocitat: el tema dues vegades, la segona part i el tema un altre cop, com sona a la peça.", elisaTot, fingers: noFingers, meter: 3, bpm: 104),
             handRhythm("El balanceig, amb la dreta: mi, re sostingut, mi, re sostingut, mi, si, re i do.", elisaInici + elisaGir + mel("a4:3"), fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("L'esquerra sola, cap amunt: la, mi, la. I després mi, sol sostingut, si.", mel("a2:0.5 e3:0.5 a3:0.5 r:1.5 e3:0.5 g#3:0.5 b3:0.5 r:1.5"), fingers: noFingers, meter: 3, bpm: 72),
             bothListen("Les dues mans s'alternen: l'esquerra puja tres notes i la dreta en fa tres més.", Array(measures(elisaFrase, 1..<4, meter: 3)), fingers: noFingers, meter: 3, bpm: 72),
@@ -2620,7 +2634,9 @@ enum Course {
             bothListen("La primera frase sencera, amb el balanceig al començament.", elisaPrimera, fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("Toca-la.", elisaPrimera, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("El tema dues vegades, com a la partitura de Beethoven.", elisaTema, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
-            bothRhythm("Tot sencer: el tema quatre vegades, i acaba al la. Si s'encalla, no passa res: ja el saps a trossos.", elisaTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La segona part, més tranquil·la: la dreta aguanta una nota mentre l'esquerra puja, i després baixa a poc a poc. Comença amb la pujada que la lliga al tema: la, si, do, re.", elisaSegonaSola, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la.", elisaSegonaSola, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Tot sencer: el tema dues vegades, la segona part i el tema un cop més, i acaba al la. Si s'encalla, no passa res: ja la saps a trossos.", elisaTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("I ara a la seva velocitat. Si va massa de pressa, tria «Lent».", elisaTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 104),
         ],
         isPiece: true
