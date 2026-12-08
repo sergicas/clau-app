@@ -227,7 +227,10 @@ struct StaffView: View {
         if score.bars {
             var pending: [Placed] = []
             for note in system.notes {
-                let eighth = !note.tone.rest && note.tone.others.isEmpty && abs(note.tone.written - 0.5) < 0.001 && abs(note.tone.beats - 0.5) < 0.001
+                // L'altra mà pot tocar alhora (a l'altre pentagrama, amb el seu pal): la barra és només d'aquesta.
+                let home = staff(for: note.tone).bass
+                let eighth = !note.tone.rest && note.tone.others.allSatisfy { staff(for: $0).bass != home }
+                    && abs(note.tone.written - 0.5) < 0.001 && abs(note.tone.beats - 0.5) < 0.001
                 if eighth, let last = pending.last, staff(for: last.tone).bass == staff(for: note.tone).bass,
                    (last.start + 0.001).rounded(.down) == (note.start + 0.001).rounded(.down), abs(last.start + 0.5 - note.start) < 0.001 {
                     pending.append(note)
@@ -240,7 +243,7 @@ struct StaffView: View {
         }
         let beamed = Set(beams.flatMap { $0.map(\.index) })
         func flagged(_ note: Placed) -> Bool {
-            !note.tone.rest && !beamed.contains(note.index) && (note.tone.written < 1 || note.tone.others.contains { $0.written < 1 })
+            !note.tone.rest && ((note.tone.written < 1 && !beamed.contains(note.index)) || note.tone.others.contains { $0.written < 1 })
         }
         func dotted(_ note: Placed) -> Bool {
             !note.tone.rest && ([note.tone.written] + note.tone.others.map(\.written)).contains { $0 == 1.5 || $0 == 3 }
