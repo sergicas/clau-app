@@ -5,6 +5,8 @@ struct CourseView: View {
     @State private var open: Lesson?
     @EnvironmentObject private var midi: MIDIInput
     @AppStorage(Instrument.storageKey) private var instrumentName = Instrument.screen.rawValue
+    /// La llista ja ha baixat més enllà de l'índex: surt el botó per tornar-hi.
+    @State private var belowIndex = false
 
     private var instrument: Instrument { Instrument(rawValue: instrumentName) ?? .screen }
 
@@ -29,6 +31,28 @@ struct CourseView: View {
                 .padding(.vertical, 24)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
+            }
+            .scrolledPast(600, into: $belowIndex)
+            // Un botó fix per tornar a l'índex des de qualsevol lloc de la llista.
+            .overlay(alignment: .bottomTrailing) {
+                if belowIndex {
+                    Button {
+                        withAnimation { scroller.scrollTo(Self.indexID, anchor: .top) }
+                    } label: {
+                        Label("Índex", systemImage: "arrow.up")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.card)
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 48)
+                            .background(Theme.ink, in: Capsule())
+                            .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 16)
+                    .transition(.opacity)
+                    .accessibilityLabel("Torna a l'índex")
+                }
             }
         }
         .background(Theme.paper.ignoresSafeArea())
@@ -245,10 +269,13 @@ struct CourseView: View {
                 Button {
                     withAnimation { scroller.scrollTo(Self.indexID, anchor: .top) }
                 } label: {
-                    Image(systemName: "list.bullet")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.soft)
-                        .frame(width: 44, height: 44)
+                    Label("Índex", systemImage: "arrow.up")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .overlay(Capsule().stroke(Theme.ink.opacity(0.3), lineWidth: 1.5))
+                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Torna a l'índex")
@@ -324,5 +351,19 @@ struct CourseView: View {
             .font(.footnote)
             .foregroundStyle(Theme.soft)
             .padding(.top, 4)
+    }
+}
+
+private extension View {
+    /// Diu si la llista ha baixat més de `distance` punts. Abans de l'iOS 18 no es pot saber: diu que sí sempre.
+    @ViewBuilder
+    func scrolledPast(_ distance: CGFloat, into flag: Binding<Bool>) -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > distance } action: { _, past in
+                withAnimation(.easeOut(duration: 0.2)) { flag.wrappedValue = past }
+            }
+        } else {
+            onAppear { flag.wrappedValue = true }
+        }
     }
 }
