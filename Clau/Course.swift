@@ -2008,7 +2008,7 @@ enum Course {
         summary: "La dreta canta, l'esquerra fa els acords",
         minutes: 11,
         steps: [
-            .look(text: "Acompanyar és posar acords sota una melodia. L'esquerra en toca un a cada compàs i l'aguanta; la dreta continua cantant a sobre. Si toques a la pantalla del telèfon, posa'l de costat.",
+            .look(text: "Si toques a la pantalla del telèfon, posa'l de costat. Acompanyar és posar acords sota una melodia. L'esquerra en toca un a cada compàs i l'aguanta; la dreta continua cantant a sobre.",
                   picture: .staff(Score(tones: acompCompas, bars: true, ends: false, grand: true))),
             handListen("La melodia sola: va de do a sol, amb els cinc dits de la dreta.", acompDreta),
             handRhythm("Toca-la amb la dreta.", acompDreta),
@@ -2054,7 +2054,7 @@ enum Course {
         summary: "La peça de l'etapa: una melodia amb acords",
         minutes: 15,
         steps: [
-            .look(text: "L'última peça té tres parts de quatre compassos. La primera és clara, amb acords majors; a la segona arriben els núvols, amb l'acord de do menor; a la tercera, torna la claror. Si toques a la pantalla del telèfon, posa'l de costat.",
+            .look(text: "Si toques a la pantalla del telèfon, posa'l de costat. L'última peça té tres parts de quatre compassos. La primera és clara, amb acords majors; a la segona arriben els núvols, amb l'acord de do menor; a la tercera, torna la claror.",
                   picture: .symbol("cloud.sun.fill")),
             bothListen("Escolta-la sencera.", nuvolsTot),
             handRhythm("La part clara, amb la dreta: els cinc dits de sempre.", solDreta),
@@ -2228,7 +2228,7 @@ enum Course {
         summary: "Una cançó popular, amb do i sol a sota",
         minutes: 8,
         steps: [
-            .look(text: "Ara toca gaudir: cançons conegudes, amb les dues mans. La primera és molt antiga. La dreta fa la melodia amb els cinc dits de sempre i l'esquerra no s'està quieta: do i sol, dos cops cada una, com el tic-tac d'un rellotge. Si toques a la pantalla del telèfon, posa'l de costat.",
+            .look(text: "Si toques a la pantalla del telèfon, posa'l de costat. Ara toca gaudir: cançons conegudes, amb les dues mans. La primera és molt antiga. La dreta fa la melodia amb els cinc dits de sempre i l'esquerra no s'està quieta: do i sol, dos cops cada una, com el tic-tac d'un rellotge.",
                   picture: .symbol("music.note")),
             bothListen("Escolta-la a la seva velocitat.", xaiTot, fingers: fiveBoth, bpm: 100),
             handRhythm("La melodia sola, amb la dreta.", xaiMel, rounds: 1, fingers: fiveBoth, bpm: 76),
@@ -2393,7 +2393,7 @@ enum Course {
         summary: "Una cançó americana, alegre i amb banjo",
         minutes: 15,
         steps: [
-            .look(text: "Una cançó americana de fa més de cent cinquanta anys, de les que es cantaven amb banjo. Té quatre estrofes. Comença a mig compàs: l'esquerra toca l'acord sola i la dreta entra al tercer cop. La dreta arriba fins al la: el dit 4 va al sol i el 5 s'estira fins al la. L'esquerra fa «um-pa» i, a la segona estrofa, l'acord trencat. Si toques a la pantalla del telèfon, posa'l de costat.",
+            .look(text: "Si toques a la pantalla del telèfon, posa'l de costat. Una cançó americana de fa més de cent cinquanta anys, de les que es cantaven amb banjo. Té quatre estrofes. Comença a mig compàs: l'esquerra toca l'acord sola i la dreta entra al tercer cop. La dreta arriba fins al la: el dit 4 va al sol i el 5 s'estira fins al la. L'esquerra fa «um-pa» i, a la segona estrofa, l'acord trencat.",
                   picture: .keyboard(bothKeys([], [C, D, E, G, A], fingers: susannaFingers).rightHandOnly)),
             bothListen("Escolta-la a la seva velocitat: quatre estrofes.", susannaTota, fingers: susannaFingers, bpm: 120),
             handRhythm("La melodia d'una estrofa, amb la dreta. «A-la-ba-ma»: el segon sol dura un cop i mig i el la, mig.", mel("r:2 c4 d4") + susannaMel + mel("c4:4"), rounds: 1, fingers: susannaFingers, bpm: 88),
@@ -2658,8 +2658,8 @@ enum Course {
             bothListen("La primera frase sencera, amb el balanceig al començament.", elisaPrimera, fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("Toca-la.", elisaPrimera, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("El tema dues vegades, com a la partitura de Beethoven.", elisaTema, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
-            bothListen("La segona part, més tranquil·la: la dreta aguanta una nota mentre l'esquerra puja, i després baixa a poc a poc. Comença amb la pujada que la lliga al tema: la, si, do, re.", elisaSegonaSola, fingers: noFingers, meter: 3, bpm: 72),
-            bothRhythm("Toca-la.", elisaSegonaSola, fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La segona part, més tranquil·la: la dreta aguanta una nota mentre l'esquerra puja, i després baixa a poc a poc.", elisaSegonaSola, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la. Comença amb la pujada que la lliga al tema: la, si, do, re.", elisaSegonaSola, fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("Tot sencer: el tema dues vegades, la segona part i el tema un cop més, i acaba al la. Si s'encalla, no passa res: ja la saps a trossos.", elisaTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
             bothRhythm("I ara a la seva velocitat. Si va massa de pressa, tria «Lent».", elisaTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 104),
         ],

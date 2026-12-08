@@ -154,9 +154,16 @@ struct LessonView: View {
             HStack(alignment: .top, spacing: 16) {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(alignment: .leading) { stepWords }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .id("dalt")
+                        VStack(alignment: .leading) {
+                            if sideText {
+                                stepHeading
+                                stepChips
+                            } else {
+                                stepWords
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .id("dalt")
                     }
                     .scrollIndicatorsFlash(trigger: runner.stepIndex)
                     .moreBelow(scoreRow == nil)
@@ -164,11 +171,26 @@ struct LessonView: View {
                     .onChange(of: scoreRow) { _, row in follow(row, proxy) }
                 }
                 // El pols, la velocitat i el que diu l'app, sempre a la vista al costat dels botons.
+                // Amb partitura, el text també va aquí: a l'esquerra, a sobre, deixava el pentagrama de l'esquerra tallat.
                 VStack(alignment: .leading, spacing: 8) {
+                    if sideText {
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                sideWords
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .id("text")
+                            }
+                            .scrollIndicatorsFlash(trigger: runner.stepIndex)
+                            .moreBelow(true)
+                            .onChange(of: runner.stepIndex) { proxy.scrollTo("text", anchor: .top) }
+                        }
+                        .frame(minHeight: 0)
+                    }
                     stepStatus
                     footerButtons
                 }
                 .frame(width: 250)
+                .frame(maxHeight: .infinity, alignment: .top)
             }
             .padding(.horizontal, 22)
             .padding(.top, 2)
@@ -207,7 +229,8 @@ struct LessonView: View {
                     if phase != .idle { showScore(proxy) }
                 }
                 .onChange(of: runner.isPlaying) { _, playing in
-                    if playing { showScore(proxy) }
+                    // Quan s'escolta, el text va primer: no es fuig de sota l'alumne mentre el llegeix.
+                    if playing, !isListenStep { showScore(proxy) }
                 }
                 .onChange(of: runner.goalIndex) { _, index in
                     if index > 0 { showScore(proxy) }
@@ -225,6 +248,27 @@ struct LessonView: View {
                     .frame(height: 240)
             }
             footer
+        }
+    }
+
+    /// De costat, amb partitura, el text del pas va a la columna dels botons i la partitura queda sola a l'esquerra.
+    private var sideText: Bool { stepScore != nil }
+
+    /// El text del pas a la columna estreta: una mica més petit, perquè hi càpiga sense haver de desplaçar.
+    private var sideWords: some View {
+        Text(stepString)
+            .font(Theme.serif(.body))
+            .foregroundStyle(Theme.ink)
+            .lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var stepString: String {
+        switch runner.step {
+        case .look(let text, _): return text
+        case .listen(let text, _, _, _, _): return text
+        case .play(let text, _, _, _, _): return text
+        case .rhythm(let text, _, _, _, _): return text
         }
     }
 
@@ -247,8 +291,11 @@ struct LessonView: View {
         case .look:
             return nil
         case .listen:
-            guard runner.isPlaying else { return nil }
-            return view.row(of: min(runner.soundingIndex.map { $0 % count + 1 } ?? 0, count - 1))
+            // Durant el compte enrere i mentre sona el primer rengle, la pantalla no es mou: el text del pas, que explica
+            // què s'ha d'escoltar, encara s'està llegint.
+            guard runner.isPlaying, let sounding = runner.soundingIndex else { return nil }
+            let row = view.row(of: min(sounding % count + 1, count - 1))
+            return row == 0 ? nil : row
         case .play:
             return runner.goalIndex > 0 ? view.row(of: min(runner.goalIndex, count - 1)) : nil
         case .rhythm:
@@ -297,6 +344,11 @@ struct LessonView: View {
     }
 
     // MARK: Peces d'un pas
+
+    private var isListenStep: Bool {
+        if case .listen = runner.step { return true }
+        return false
+    }
 
     /// Un pas en què toca l'alumne, amb pols o sense.
     private var isPlayStep: Bool {
@@ -358,15 +410,7 @@ struct LessonView: View {
         }
     }
 
-    @ViewBuilder
-    private var stepText: some View {
-        switch runner.step {
-        case .look(let text, _): bodyText(text)
-        case .listen(let text, _, _, _, _): bodyText(text)
-        case .play(let text, _, _, _, _): bodyText(text)
-        case .rhythm(let text, _, _, _, _): bodyText(text)
-        }
-    }
+    private var stepText: some View { bodyText(stepString) }
 
     /// Tot el que es llegeix d'un pas.
     @ViewBuilder

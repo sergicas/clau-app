@@ -195,50 +195,13 @@ struct StaffView: View {
 
     private func draw(_ system: System, in context: inout GraphicsContext, width: CGFloat) {
         let lineColor = Theme.soft
-        var left: CGFloat = 0.4 * s
-
-        // El número de cada ratlla, a la primera lliçó.
-        if score.numbered, let only = staves.first {
-            for line in 0..<5 {
-                let text = Text("\(line + 1)").font(.system(size: 0.95 * s, weight: .bold)).foregroundColor(Theme.brass)
-                context.draw(text, at: CGPoint(x: 0.9 * s, y: only.bottom - CGFloat(line) * s))
-            }
-            left = 2.2 * s
-        }
-        for staff in staves {
-            for line in 0..<5 {
-                let lineY = staff.bottom - CGFloat(line) * s
-                var path = Path()
-                path.move(to: CGPoint(x: left, y: lineY))
-                path.addLine(to: CGPoint(x: width - 0.2 * s, y: lineY))
-                context.stroke(path, with: .color(lineColor), lineWidth: max(1, s * 0.09))
-            }
-        }
-
-        if score.grand {
-            // La ratlla del començament lliga els dos pentagrames.
-            var join = Path()
-            join.move(to: CGPoint(x: left, y: topPad))
-            join.addLine(to: CGPoint(x: left, y: bottomLine))
-            context.stroke(join, with: .color(Theme.ink), lineWidth: max(1.5, s * 0.14))
-        }
-
-        if score.clef {
-            for staff in staves { drawClef(for: staff, in: &context, x: left + 0.3 * s) }
-            left += 3.8 * s
-        } else {
-            left += 0.8 * s
-        }
-
-        if score.bars, system.isFirst {
-            for staff in staves {
-                for (line, digit) in [(3, score.meter), (1, 4)] {
-                    let text = Text("\(digit)").font(.system(size: 2.5 * s, weight: .bold, design: .serif)).foregroundColor(Theme.ink)
-                    context.draw(text, at: CGPoint(x: left + 0.6 * s, y: staff.bottom - CGFloat(line) * s))
-                }
-            }
-            left += 2.0 * s
-        }
+        // Primer, on va cada cosa del començament del rengle; es dibuixa quan ja se sap fins on arriben les ratlles.
+        var left: CGFloat = score.numbered ? 2.2 * s : 0.4 * s
+        let lineStart = left
+        let clefX = left + 0.3 * s
+        left += score.clef ? 3.8 * s : 0.8 * s
+        let meterX = left + 0.6 * s
+        if score.bars, system.isFirst { left += 2.0 * s }
 
         let right = width - 1.0 * s
         let room = max(right - left, 1)
@@ -257,21 +220,35 @@ struct StaffView: View {
         let signed = Set(signs.keys)
         let signedCount = system.notes.filter { signed.contains($0.index) }.count
         // Una corxera solta porta banderola a la dreta del pal: necessita lloc darrere, o toca la nota o la ratlla de després.
-        let flagPad: CGFloat = 0.8 * s
-        // També si la corxera és la de l'altra mà (`also`), mentre la de dalt s'aguanta.
+        // També si la corxera és la de l'altra mà (`also`), mentre la de dalt s'aguanta. Just abans d'una ratlla, més.
+        // El punt d'una nota amb punt, just abans d'una ratlla, també en necessita.
         func flagged(_ note: Placed) -> Bool { !note.tone.rest && (note.tone.written < 1 || note.tone.others.contains { $0.written < 1 }) }
-        let flaggedCount = system.notes.filter(flagged).count
+        func dotted(_ note: Placed) -> Bool {
+            !note.tone.rest && ([note.tone.written] + note.tone.others.map(\.written)).contains { $0 == 1.5 || $0 == 3 }
+        }
+        func endsBar(_ note: Placed) -> Bool {
+            guard score.bars else { return false }
+            let end = (note.start + note.size) / meter
+            return abs(end - end.rounded()) < 0.001
+        }
+        func tailPad(_ note: Placed) -> CGFloat {
+            var pad: CGFloat = 0
+            if flagged(note) { pad += (endsBar(note) ? 1.4 : 0.8) * s }
+            if dotted(note), endsBar(note) { pad += 0.5 * s }
+            return pad
+        }
+        let tails = system.notes.reduce(CGFloat(0)) { $0 + tailPad($1) }
         var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad
-                            - CGFloat(flaggedCount) * flagPad, room * 0.3) / CGFloat(total)
+                            - tails, room * 0.3) / CGFloat(total)
         /// On comença el cop `beat` dins del rengle. Si hi cau una ratlla de compàs, ja és després del seu marge.
         func xAt(_ beat: Double) -> CGFloat {
             let notesBefore = system.notes.filter { $0.start < beat - 0.001 }
             let past = max(0, beat - system.total)
             let crossed = score.bars ? min(Int(((beat + 0.001) / meter).rounded(.down)), bars) : 0
             let signedBefore = notesBefore.filter { signed.contains($0.index) }.count
-            let flaggedBefore = notesBefore.filter(flagged).count
+            let tailsBefore = notesBefore.reduce(CGFloat(0)) { $0 + tailPad($1) }
             return left + CGFloat(beat) * beatWidth + CGFloat(Double(notesBefore.count) + past) * perNote + CGFloat(crossed) * barPad
-                + CGFloat(signedBefore) * signPad + CGFloat(flaggedBefore) * flagPad
+                + CGFloat(signedBefore) * signPad + tailsBefore
         }
 
         /// On va el cap d'una nota: una mica endins de l'espai que li toca.
@@ -285,8 +262,56 @@ struct StaffView: View {
         // Si el rengle és ple i l'última nota quedaria sobre la ratlla del final, totes s'estrenyen una mica.
         let clearance = (system.isLast && (score.ends || score.repeats) ? 1.9 : 1.2) * s
         if score.bars, let last = system.notes.last {
-            let over = headX(last) + clearance + (flagged(last) ? flagPad : 0) - right
+            let over = headX(last) + clearance + tailPad(last) - right
             if over > 0, last.start > 0 { beatWidth = max(beatWidth - over / CGFloat(last.start), beatWidth * 0.6) }
+        }
+
+        // On va la ratlla del final del rengle. Al darrer rengle, les ratlles del pentagrama s'hi acaben: si no, darrere
+        // la doble barra hi queda pentagrama buit, com si faltés un compàs.
+        var end: CGFloat?
+        if score.bars, !system.notes.isEmpty {
+            // Al final d'un rengle curt no hi ha ratlla de compàs entremig: el marge sobra.
+            let onBar = system.total < total - 0.001 && system.total.truncatingRemainder(dividingBy: meter) < 0.001
+            // L'última nota no ha de tocar la ratlla, per curta que sigui.
+            let clear = system.notes.last.map { headX($0) + clearance + tailPad($0) } ?? 0
+            end = max(xAt(system.total) - (onBar ? barPad : 0), min(clear, right))
+        }
+        let finalBar = system.isLast && (score.ends || score.repeats)
+        let lineEnd = system.isLast ? end.map { $0 + (finalBar ? 0.19 * s : 0.06 * s) } ?? width - 0.2 * s : width - 0.2 * s
+
+        // El número de cada ratlla, a la primera lliçó.
+        if score.numbered, let only = staves.first {
+            for line in 0..<5 {
+                let text = Text("\(line + 1)").font(.system(size: 0.95 * s, weight: .bold)).foregroundColor(Theme.brass)
+                context.draw(text, at: CGPoint(x: 0.9 * s, y: only.bottom - CGFloat(line) * s))
+            }
+        }
+        for staff in staves {
+            for line in 0..<5 {
+                let lineY = staff.bottom - CGFloat(line) * s
+                var path = Path()
+                path.move(to: CGPoint(x: lineStart, y: lineY))
+                path.addLine(to: CGPoint(x: lineEnd, y: lineY))
+                context.stroke(path, with: .color(lineColor), lineWidth: max(1, s * 0.09))
+            }
+        }
+        if score.grand {
+            // La ratlla del començament lliga els dos pentagrames.
+            var join = Path()
+            join.move(to: CGPoint(x: lineStart, y: topPad))
+            join.addLine(to: CGPoint(x: lineStart, y: bottomLine))
+            context.stroke(join, with: .color(Theme.ink), lineWidth: max(1.5, s * 0.14))
+        }
+        if score.clef {
+            for staff in staves { drawClef(for: staff, in: &context, x: clefX) }
+        }
+        if score.bars, system.isFirst {
+            for staff in staves {
+                for (line, digit) in [(3, score.meter), (1, 4)] {
+                    let text = Text("\(digit)").font(.system(size: 2.5 * s, weight: .bold, design: .serif)).foregroundColor(Theme.ink)
+                    context.draw(text, at: CGPoint(x: meterX, y: staff.bottom - CGFloat(line) * s))
+                }
+            }
         }
 
         // Fins quan sona l'última nota de cada pentagrama (clau de fa o no): si una mà calla mentre l'altra toca, hi va un silenci.
@@ -369,13 +394,8 @@ struct StaffView: View {
             }
         }
 
-        if score.bars, !system.notes.isEmpty {
-            // Al final d'un rengle curt no hi ha ratlla de compàs entremig: el marge sobra.
-            let onBar = system.total < total - 0.001 && system.total.truncatingRemainder(dividingBy: meter) < 0.001
-            // L'última nota no ha de tocar la ratlla, per curta que sigui.
-            let clear = system.notes.last.map { headX($0) + clearance } ?? 0
-            let end = max(xAt(system.total) - (onBar ? barPad : 0), min(clear, right))
-            if system.isLast, score.ends || score.repeats {
+        if let end {
+            if finalBar {
                 barline(in: &context, x: end - 0.55 * s, width: max(1, s * 0.11))
                 barline(in: &context, x: end, width: s * 0.38)
                 if score.repeats {
