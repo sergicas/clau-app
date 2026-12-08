@@ -258,7 +258,8 @@ struct StaffView: View {
         let signedCount = system.notes.filter { signed.contains($0.index) }.count
         // Una corxera solta porta banderola a la dreta del pal: necessita lloc darrere, o toca la nota o la ratlla de després.
         let flagPad: CGFloat = 0.8 * s
-        func flagged(_ note: Placed) -> Bool { !note.tone.rest && note.tone.written < 1 }
+        // També si la corxera és la de l'altra mà (`also`), mentre la de dalt s'aguanta.
+        func flagged(_ note: Placed) -> Bool { !note.tone.rest && (note.tone.written < 1 || note.tone.others.contains { $0.written < 1 }) }
         let flaggedCount = system.notes.filter(flagged).count
         var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad
                             - CGFloat(flaggedCount) * flagPad, room * 0.3) / CGFloat(total)
