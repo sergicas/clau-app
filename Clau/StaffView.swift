@@ -231,13 +231,15 @@ struct StaffView: View {
             let end = (note.start + note.size) / meter
             return abs(end - end.rounded()) < 0.001
         }
-        func tailPad(_ note: Placed) -> CGFloat {
+        var tailPads: [Int: CGFloat] = [:]
+        for note in system.notes {
             var pad: CGFloat = 0
             if flagged(note) { pad += (endsBar(note) ? 1.4 : 0.8) * s }
             if dotted(note), endsBar(note) { pad += 0.5 * s }
-            return pad
+            tailPads[note.index] = pad
         }
-        let tails = system.notes.reduce(CGFloat(0)) { $0 + tailPad($1) }
+        func tailPad(_ note: Placed) -> CGFloat { tailPads[note.index] ?? 0 }
+        let tails = tailPads.values.reduce(0, +)
         var beatWidth = max(room - CGFloat(Double(system.notes.count) + quarters) * perNote - CGFloat(bars) * barPad - CGFloat(signedCount) * signPad
                             - tails, room * 0.3) / CGFloat(total)
         /// On comença el cop `beat` dins del rengle. Si hi cau una ratlla de compàs, ja és després del seu marge.
@@ -246,7 +248,8 @@ struct StaffView: View {
             let past = max(0, beat - system.total)
             let crossed = score.bars ? min(Int(((beat + 0.001) / meter).rounded(.down)), bars) : 0
             let signedBefore = notesBefore.filter { signed.contains($0.index) }.count
-            let tailsBefore = notesBefore.reduce(CGFloat(0)) { $0 + tailPad($1) }
+            var tailsBefore: CGFloat = 0
+            for note in notesBefore { tailsBefore += tailPads[note.index] ?? 0 }
             return left + CGFloat(beat) * beatWidth + CGFloat(Double(notesBefore.count) + past) * perNote + CGFloat(crossed) * barPad
                 + CGFloat(signedBefore) * signPad + tailsBefore
         }
