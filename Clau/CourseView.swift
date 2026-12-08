@@ -32,6 +32,10 @@ struct CourseView: View {
             }
         }
         .background(Theme.paper.ignoresSafeArea())
+        // Qui endolla un piano el vol tocar: es tria sol.
+        .onChange(of: midi.connected) { _, on in
+            if on { instrumentName = Instrument.real.rawValue }
+        }
         .fullScreenCover(item: $open) { lesson in
             LessonView(lesson: lesson, instrument: instrument, onClose: { open = nil }, onNext: { open = $0 })
                 .id(lesson.id)
@@ -59,10 +63,19 @@ struct CourseView: View {
                 instrumentOption(.screen, title: "La pantalla", symbol: "iphone")
                 instrumentOption(.real, title: "Un piano", symbol: "pianokeys")
             }
+            if midi.connected {
+                // Es veu triï el que triï: així se sap si el cable funciona.
+                Label("Piano connectat per cable" + (midi.name.map { ": \($0)" } ?? ""), systemImage: "cable.connector")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.sage)
+                    .accessibilityIdentifier("piano-connectat")
+            }
             Text(instrument == .screen
-                 ? "Toques al teclat dibuixat. Amb el telèfon de costat, les tecles són gairebé tan amples com les d'un piano."
+                 ? (midi.connected
+                    ? "Ara toques al teclat dibuixat. Per tocar amb el piano, tria «Un piano»."
+                    : "Toques al teclat dibuixat. Amb el telèfon de costat, les tecles són gairebé tan amples com les d'un piano.")
                  : (midi.connected
-                    ? "Piano connectat per cable. Clau sap exactament quines tecles toques, també quan en toques dues alhora."
+                    ? "Clau sap exactament quines tecles toques, també quan en toques dues alhora."
                     : "Posa el telèfon al faristol, amb el volum alt. Clau t'escolta amb el micròfon mentre toques. Si tens un piano digital, el pots connectar amb un cable."))
                 .font(.body)
                 .lineSpacing(3)

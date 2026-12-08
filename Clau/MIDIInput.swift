@@ -6,6 +6,8 @@ import QuartzCore
 final class MIDIInput: ObservableObject {
     /// Hi ha algun piano connectat ara mateix.
     @Published private(set) var connected = false
+    /// El nom del piano connectat, com el diu ell mateix (per exemple, «P-225»).
+    @Published private(set) var name: String?
 
     /// S'avisa al fil principal cada vegada que es prem una tecla: quina i en quin moment (el rellotge de `CACurrentMediaTime`).
     var onNote: ((Int, TimeInterval) -> Void)?
@@ -44,7 +46,15 @@ final class MIDIInput: ObservableObject {
         }
         for gone in sources.subtracting(found) { MIDIPortDisconnectSource(port, gone) }
         sources = found
+        let first = found.sorted().first.flatMap(MIDIInput.displayName)
+        if name != first { name = first }
         if connected != !found.isEmpty { connected = !found.isEmpty }
+    }
+
+    private static func displayName(_ source: MIDIEndpointRef) -> String? {
+        var value: Unmanaged<CFString>?
+        guard MIDIObjectGetStringProperty(source, kMIDIPropertyDisplayName, &value) == noErr else { return nil }
+        return value?.takeRetainedValue() as String?
     }
 
     /// Un aparell de debò i endollat: ni la sessió de xarxa ni els busos interns del sistema, que hi són encara que no hi hagi cap piano.
