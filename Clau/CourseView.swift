@@ -13,9 +13,9 @@ struct CourseView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     title
-                    instrumentPicker
                     if let next = progress.next { continueCard(next) }
                     index(scroller).id(Self.indexID)
+                    instrumentPicker
                     ForEach(Course.levels) { level in
                         levelHeader(level)
                         ForEach(Course.stages.filter { level.stages.contains($0.id) }) { stage in
