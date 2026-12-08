@@ -255,6 +255,8 @@ struct StaffView: View {
             var pad: CGFloat = 0
             if flagged(note) { pad += (endsBar(note) ? 1.4 : 0.8) * s }
             if dotted(note), endsBar(note) { pad += 0.5 * s }
+            // La barra d'un grup arriba fins al pal de l'última: just abans d'una ratlla, una mica d'aire.
+            if beamed.contains(note.index), endsBar(note) { pad += 0.5 * s }
             tailPads[note.index] = pad
         }
         func tailPad(_ note: Placed) -> CGFloat { tailPads[note.index] ?? 0 }
