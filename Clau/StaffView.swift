@@ -229,7 +229,7 @@ struct StaffView: View {
             for note in system.notes {
                 // L'altra mà pot tocar alhora (a l'altre pentagrama, amb el seu pal): la barra és només d'aquesta.
                 let home = staff(for: note.tone).bass
-                let eighth = !note.tone.rest && note.tone.others.allSatisfy { staff(for: $0).bass != home }
+                let eighth = !note.tone.rest && note.tone.others.allSatisfy { score.grand && ($0.midi < 60) != home }
                     && abs(note.tone.written - 0.5) < 0.001 && abs(note.tone.beats - 0.5) < 0.001
                 if eighth, let last = pending.last, staff(for: last.tone).bass == staff(for: note.tone).bass,
                    (last.start + 0.001).rounded(.down) == (note.start + 0.001).rounded(.down), abs(last.start + 0.5 - note.start) < 0.001 {
