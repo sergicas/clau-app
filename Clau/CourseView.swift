@@ -138,9 +138,13 @@ struct CourseView: View {
     /// L'índex: les etapes agrupades per nivell de dificultat. Tocant-ne una, la llista hi baixa.
     private func index(_ scroller: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Índex")
-                .font(Theme.serif(.title3, weight: .semibold))
-                .foregroundStyle(Theme.ink)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Índex")
+                    .font(Theme.serif(.title3, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+                Spacer()
+                Text("Lliçons").font(.subheadline).foregroundStyle(Theme.soft)
+            }
             ForEach(Course.levels) { level in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 10) {
@@ -167,26 +171,26 @@ struct CourseView: View {
         return Button {
             withAnimation { scroller.scrollTo(stage.id, anchor: .top) }
         } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("\(stage.id). \(stage.title)")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                        .multilineTextAlignment(.leading)
-                    Text("Lliçons \(first)–\(last)")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.soft)
-                }
-                Spacer(minLength: 0)
+            // Una sola ratlla per etapa, perquè l'índex sencer càpiga gairebé en una pantalla.
+            HStack(spacing: 8) {
+                Text(stage.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
                 if done == stage.lessons.count {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.sage)
                 } else if done > 0 {
-                    Text("\(done) de \(stage.lessons.count)").font(.subheadline).foregroundStyle(Theme.soft)
+                    Text("\(done)/\(stage.lessons.count)").font(.subheadline).foregroundStyle(Theme.soft)
                 }
+                Text("\(first)–\(last)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.soft)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
             }
             .padding(.leading, 40)
-            .padding(.vertical, 7)
+            .padding(.vertical, 6)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
