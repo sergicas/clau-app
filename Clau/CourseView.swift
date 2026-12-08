@@ -9,21 +9,27 @@ struct CourseView: View {
     private var instrument: Instrument { Instrument(rawValue: instrumentName) ?? .screen }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                title
-                instrumentPicker
-                if let next = progress.next { continueCard(next) }
-                ForEach(Course.stages) { stage in
-                    stageSection(stage)
+        ScrollViewReader { scroller in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    title
+                    instrumentPicker
+                    if let next = progress.next { continueCard(next) }
+                    index(scroller).id(Self.indexID)
+                    ForEach(Course.levels) { level in
+                        levelHeader(level)
+                        ForEach(Course.stages.filter { level.stages.contains($0.id) }) { stage in
+                            stageSection(stage, scroller).id(stage.id)
+                        }
+                    }
+                    if !Course.upcoming.isEmpty { upcomingSection }
+                    privacyNote
                 }
-                if !Course.upcoming.isEmpty { upcomingSection }
-                privacyNote
+                .padding(.horizontal, 22)
+                .padding(.vertical, 24)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 24)
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
         }
         .background(Theme.paper.ignoresSafeArea())
         .fullScreenCover(item: $open) { lesson in
@@ -109,15 +115,126 @@ struct CourseView: View {
         .buttonStyle(.plain)
     }
 
-    private func stageSection(_ stage: Stage) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Etapa \(stage.id) · \(stage.title)")
-                    .font(Theme.serif(.title2, weight: .semibold))
+    private static let indexID = "index"
+
+    /// El color de cada nivell: verd el fàcil, daurat el del mig, terra el difícil.
+    private func color(of level: Level) -> Color {
+        switch level.number {
+        case 1: return Theme.sage
+        case 2: return Theme.brass
+        default: return Theme.terra
+        }
+    }
+
+    private func levelIcon(_ level: Level, size: CGFloat) -> some View {
+        Image(systemName: level.symbol)
+            .font(.system(size: size * 0.5, weight: .semibold))
+            .foregroundStyle(Theme.card)
+            .frame(width: size, height: size)
+            .background(color(of: level), in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    /// L'índex: les etapes agrupades per nivell de dificultat. Tocant-ne una, la llista hi baixa.
+    private func index(_ scroller: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Índex")
+                .font(Theme.serif(.title3, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+            ForEach(Course.levels) { level in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 10) {
+                        levelIcon(level, size: 30)
+                        Text("Nivell \(level.number) · \(level.title)")
+                            .font(.headline)
+                            .foregroundStyle(Theme.ink)
+                    }
+                    .padding(.bottom, 2)
+                    ForEach(Course.stages.filter { level.stages.contains($0.id) }) { stage in
+                        indexRow(stage, scroller)
+                    }
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func indexRow(_ stage: Stage, _ scroller: ScrollViewProxy) -> some View {
+        let done = stage.lessons.filter(progress.isDone).count
+        let first = stage.lessons.first?.number ?? 0, last = stage.lessons.last?.number ?? 0
+        return Button {
+            withAnimation { scroller.scrollTo(stage.id, anchor: .top) }
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(stage.id). \(stage.title)")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading)
+                    Text("Lliçons \(first)–\(last)")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.soft)
+                }
+                Spacer(minLength: 0)
+                if done == stage.lessons.count {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.sage)
+                } else if done > 0 {
+                    Text("\(done) de \(stage.lessons.count)").font(.subheadline).foregroundStyle(Theme.soft)
+                }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
+            }
+            .padding(.leading, 40)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Etapa \(stage.id), \(stage.title), lliçons \(first) a \(last)\(done == stage.lessons.count ? ", feta" : done > 0 ? ", \(done) de \(stage.lessons.count) fetes" : "")")
+    }
+
+    /// El títol de cada nivell, damunt de les seves etapes.
+    private func levelHeader(_ level: Level) -> some View {
+        HStack(spacing: 12) {
+            levelIcon(level, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Nivell \(level.number) · \(level.title)")
+                    .font(Theme.serif(.title, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                Text(stage.summary)
-                    .font(.body)
+                Text(level.summary)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.soft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.top, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func stageSection(_ stage: Stage, _ scroller: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Etapa \(stage.id) · \(stage.title)")
+                        .font(Theme.serif(.title2, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                    Text(stage.summary)
+                        .font(.body)
+                        .foregroundStyle(Theme.soft)
+                }
+                Spacer(minLength: 8)
+                // Tornar a l'índex sense haver de pujar a mà.
+                Button {
+                    withAnimation { scroller.scrollTo(Self.indexID, anchor: .top) }
+                } label: {
+                    Image(systemName: "list.bullet")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.soft)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Torna a l'índex")
             }
             VStack(spacing: 0) {
                 ForEach(Array(stage.lessons.enumerated()), id: \.element.id) { index, lesson in

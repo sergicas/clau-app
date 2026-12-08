@@ -172,10 +172,34 @@ struct Stage: Identifiable, Equatable {
     let lessons: [Lesson]
 }
 
+/// Un grau de dificultat: unes quantes etapes seguides.
+struct Level: Identifiable {
+    let number: Int
+    let title: String
+    let summary: String
+    let stages: ClosedRange<Int>
+    var id: Int { number }
+    /// Un indicador d'agulla: com més amunt l'agulla, més difícil.
+    var symbol: String {
+        switch number {
+        case 1: return "gauge.with.dots.needle.0percent"
+        case 2: return "gauge.with.dots.needle.50percent"
+        default: return "gauge.with.dots.needle.100percent"
+        }
+    }
+}
+
 // MARK: - Contingut
 
 enum Course {
     static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11]
+
+    /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
+    static let levels: [Level] = [
+        Level(number: 1, title: "Inicial", summary: "Trobar les notes, tocar a temps i llegir-les", stages: 1...4),
+        Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
+        Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
+    ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
     static let upcoming: [(title: String, summary: String)] = [
@@ -2515,8 +2539,8 @@ enum Course {
 
     static let stage11 = Stage(
         id: 11,
-        title: "Nivell 3",
-        summary: "Bach, Beethoven i síncopes: els dits els tries tu",
+        title: "Bach, Beethoven i síncopes",
+        summary: "Peces de debò: els dits els tries tu",
         lessons: [acordRe, minuet, elisa, ciutatDeNit]
     )
 
