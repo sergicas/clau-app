@@ -19,13 +19,15 @@ enum Theme {
 }
 
 /// Botó principal, gran i fàcil de tocar amb una mà al piano.
+/// Amb `.controlSize(.small)` (la columna estreta de costat), els botons són més baixos.
 struct PrimaryButton: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.controlSize) private var size
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.title3.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .font(size == .small ? .headline : .title3.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: size == .small ? 40 : 50)
             .foregroundStyle(Theme.card)
             .background(isEnabled ? Theme.ink : Theme.ink.opacity(0.25), in: RoundedRectangle(cornerRadius: 16))
             .opacity(configuration.isPressed ? 0.8 : 1)
@@ -33,10 +35,12 @@ struct PrimaryButton: ButtonStyle {
 }
 
 struct SecondaryButton: ButtonStyle {
+    @Environment(\.controlSize) private var size
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.title3.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .font(size == .small ? .headline : .title3.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: size == .small ? 40 : 50)
             .foregroundStyle(Theme.ink)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.ink.opacity(0.35), lineWidth: 1.5))

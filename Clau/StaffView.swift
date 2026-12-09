@@ -37,6 +37,17 @@ struct StaffView: View {
         let size: Double
     }
 
+    /// Una corxera d'un grup unit amb barra: la nota del rengle i, si és la de l'altra mà (`also`), quina.
+    private struct Beamed {
+        let note: Placed
+        let tone: Tone
+    }
+
+    private struct BeamKey: Hashable {
+        let index: Int
+        let midi: Int
+    }
+
     private struct System {
         var notes: [Placed] = []
         var total = 0.0
@@ -233,30 +244,47 @@ struct StaffView: View {
         // També si la corxera és la de l'altra mà (`also`), mentre la de dalt s'aguanta. Just abans d'una ratlla, més.
         // El punt d'una nota amb punt, just abans d'una ratlla, també en necessita.
         // Dues corxeres seguides de la mateixa mà dins d'un mateix cop van unides amb una barra, i no porten banderola.
-        var beams: [[Placed]] = []
+        // Es mira cada pentagrama per separat: una corxera de l'esquerra que comença alhora amb una nota de la dreta
+        // (`also`) també s'uneix amb les de l'esquerra que la segueixen.
+        var beams: [[Beamed]] = []
         if score.bars {
-            var pending: [Placed] = []
-            for note in system.notes {
-                // L'altra mà pot tocar alhora (a l'altre pentagrama, amb el seu pal): la barra és només d'aquesta.
-                let home = staff(for: note.tone).bass
-                let eighth = !note.tone.rest && note.tone.others.allSatisfy { score.grand && ($0.midi < 60) != home }
-                    && abs(note.tone.written - 0.5) < 0.001 && abs(note.tone.beats - 0.5) < 0.001
-                if eighth, let last = pending.last, staff(for: last.tone).bass == staff(for: note.tone).bass,
-                   (last.start + 0.001).rounded(.down) == (note.start + 0.001).rounded(.down), abs(last.start + 0.5 - note.start) < 0.001 {
-                    pending.append(note)
-                    continue
+            for bass in Set(staves.map(\.bass)) {
+                var pending: [Beamed] = []
+                for note in system.notes {
+                    var mine: [Tone] = []
+                    if !note.tone.rest {
+                        for tone in [note.tone] + others(of: note.tone) where staff(for: tone).bass == bass { mine.append(tone) }
+                    }
+                    // Només una nota en aquest pentagrama (un acord no s'uneix), de mig cop, i fins a la nota següent.
+                    var entry: Beamed?
+                    if mine.count == 1, abs(mine[0].written - 0.5) < 0.001, abs(note.tone.beats - 0.5) < 0.001 {
+                        entry = Beamed(note: note, tone: mine[0])
+                    }
+                    if let entry, let last = pending.last,
+                       (last.note.start + 0.001).rounded(.down) == (note.start + 0.001).rounded(.down),
+                       abs(last.note.start + 0.5 - note.start) < 0.001 {
+                        pending.append(entry)
+                        continue
+                    }
+                    if pending.count > 1 { beams.append(pending) }
+                    pending = entry.map { [$0] } ?? []
                 }
                 if pending.count > 1 { beams.append(pending) }
-                pending = eighth ? [note] : []
             }
-            if pending.count > 1 { beams.append(pending) }
         }
-        let beamed = Set(beams.flatMap { $0.map(\.index) })
+        var beamed: Set<BeamKey> = []
+        for group in beams { for entry in group { beamed.insert(BeamKey(index: entry.note.index, midi: entry.tone.midi)) } }
         func flagged(_ note: Placed) -> Bool {
-            !note.tone.rest && ((note.tone.written < 1 && !beamed.contains(note.index)) || note.tone.others.contains { $0.written < 1 })
+            guard !note.tone.rest else { return false }
+            if note.tone.written < 1, !beamed.contains(BeamKey(index: note.index, midi: note.tone.midi)) { return true }
+            for other in note.tone.others where other.written < 1 {
+                if !beamed.contains(BeamKey(index: note.index, midi: other.midi)) { return true }
+            }
+            return false
         }
         func dotted(_ note: Placed) -> Bool {
-            !note.tone.rest && ([note.tone.written] + note.tone.others.map(\.written)).contains { $0 == 1.5 || $0 == 3 }
+            if note.tone.rest { return [0.75, 1.5, 3].contains(note.tone.beats) }
+            return ([note.tone.written] + note.tone.others.map(\.written)).contains { $0 == 1.5 || $0 == 3 }
         }
         func endsBar(_ note: Placed) -> Bool {
             guard score.bars else { return false }
@@ -269,7 +297,7 @@ struct StaffView: View {
             if flagged(note) { pad += (endsBar(note) ? 1.4 : 0.8) * s }
             if dotted(note), endsBar(note) { pad += 0.5 * s }
             // La barra d'un grup arriba fins al pal de l'última: just abans d'una ratlla, una mica d'aire.
-            if beamed.contains(note.index), endsBar(note) { pad += 0.5 * s }
+            if endsBar(note), beamed.contains(where: { $0.index == note.index }) { pad += 0.5 * s }
             tailPads[note.index] = pad
         }
         func tailPad(_ note: Placed) -> CGFloat { tailPads[note.index] ?? 0 }
@@ -356,19 +384,23 @@ struct StaffView: View {
         }
 
         // Cada grup: tots els pals cap al mateix costat (el de la nota més allunyada de la ratlla del mig) i fins a la barra.
-        var beamTips: [Int: (down: Bool, tip: CGFloat)] = [:]
+        var beamTips: [BeamKey: (down: Bool, tip: CGFloat)] = [:]
         var beamLines: [(from: CGFloat, to: CGFloat, y: CGFloat, down: Bool, color: Color)] = []
         for group in beams {
             let home = staff(for: group[0].tone)
-            let steps = group.map { step(of: $0.tone.midi, flat: $0.tone.flat, bass: home.bass) }
+            var steps: [Int] = []
+            for entry in group { steps.append(step(of: entry.tone.midi, flat: entry.tone.flat, bass: home.bass)) }
             let down = (steps.max() ?? 4) - 4 >= 4 - (steps.min() ?? 4)
-            let centers = steps.map { y(ofStep: $0, in: home) }
+            var centers: [CGFloat] = []
+            for value in steps { centers.append(y(ofStep: value, in: home)) }
             let tip = down ? (centers.max() ?? 0) + 3.2 * s : (centers.min() ?? 0) - 3.2 * s
             let rx = 0.64 * s
-            let xs = group.map { headX($0) + (down ? -rx * 0.93 : rx * 0.93) }
-            for note in group { beamTips[note.index] = (down, tip) }
-            let tint = color(for: group[0].index)
-            let same = group.allSatisfy { color(for: $0.index) == tint }
+            var xs: [CGFloat] = []
+            for entry in group { xs.append(headX(entry.note) + (down ? -rx * 0.93 : rx * 0.93)) }
+            for entry in group { beamTips[BeamKey(index: entry.note.index, midi: entry.tone.midi)] = (down, tip) }
+            let tint = color(for: group[0].note.index)
+            var same = true
+            for entry in group where color(for: entry.note.index) != tint { same = false }
             beamLines.append((xs.first ?? 0, xs.last ?? 0, tip, down, same ? tint : Theme.ink))
         }
 
@@ -397,7 +429,7 @@ struct StaffView: View {
                     context.fill(Path(ellipseIn: halo), with: .color(Theme.brass.opacity(0.22)))
                 }
                 let together = [note.tone] + others(of: note.tone)
-                let beam = beamTips[note.index]
+                let beam = beamTips[BeamKey(index: note.index, midi: note.tone.midi)]
                 drawNote(note.tone, in: &context, x: x, color: tint, staff: home, down: beam?.down ?? stemDown(note.tone, in: home, with: together),
                          sign: signs[note.index]?[note.tone.midi], stemTip: beam?.tip)
                 // Les altres notes que comencen alhora: al mateix lloc, cada una al seu pentagrama.
@@ -408,7 +440,9 @@ struct StaffView: View {
                         let halo = CGRect(x: x - 1.5 * s, y: center - 1.5 * s, width: 3 * s, height: 3 * s)
                         context.fill(Path(ellipseIn: halo), with: .color(Theme.brass.opacity(0.22)))
                     }
-                    drawNote(twin, in: &context, x: x, color: tint, staff: other, down: stemDown(twin, in: other, with: together), sign: signs[note.index]?[twin.midi])
+                    let twinBeam = beamTips[BeamKey(index: note.index, midi: twin.midi)]
+                    drawNote(twin, in: &context, x: x, color: tint, staff: other, down: twinBeam?.down ?? stemDown(twin, in: other, with: together),
+                             sign: signs[note.index]?[twin.midi], stemTip: twinBeam?.tip)
                 }
             }
             // Si una mà calla mentre l'altra toca (i no aguanta cap nota d'abans), el seu pentagrama porta un silenci.
@@ -626,6 +660,10 @@ struct StaffView: View {
             path.addLine(to: CGPoint(x: x + 0.35 * s, y: middle + 0.7 * s))
             path.addQuadCurve(to: CGPoint(x: x + 0.05 * s, y: middle + 1.4 * s), control: CGPoint(x: x - 0.75 * s, y: middle + 0.55 * s))
             context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: s * 0.3, lineCap: .round, lineJoin: .round))
+        }
+        // Un cop i mig (o tres): el silenci de negra (o de blanca) amb un punt, que allarga la meitat. Si no, el compàs no quadra.
+        if abs(beats - 1.5) < 0.001 || abs(beats - 3) < 0.001 || abs(beats - 0.75) < 0.001 {
+            context.fill(Path(ellipseIn: CGRect(x: x + 0.75 * s, y: middle - 0.72 * s, width: 0.44 * s, height: 0.44 * s)), with: .color(color))
         }
     }
 }

@@ -25,7 +25,7 @@ struct LessonView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            if !headerInColumn { header }
             if runner.finished {
                 finishedView
             } else if onScreen {
@@ -35,13 +35,14 @@ struct LessonView: View {
             }
         }
         .background(Theme.paper.ignoresSafeArea())
-        .overlay(alignment: .topTrailing) {
-            // Només a les proves: quantes vegades ha comptat una tecla.
+        .overlay(alignment: .bottomTrailing) {
+            // Només a les proves: quantes vegades ha comptat una tecla. A baix, perquè no tapi el número del pas.
             if ClauApp.isTest {
                 Text("premudes \(runner.pressCount)")
                     .font(.caption2)
                     .foregroundStyle(Theme.soft)
-                    .padding(.trailing, 60)
+                    .padding(.trailing, 8)
+                    .allowsHitTesting(false)
                     .accessibilityIdentifier("premudes")
             }
         }
@@ -92,9 +93,13 @@ struct LessonView: View {
             .accessibilityElement()
             .accessibilityLabel("Pas \(min(runner.stepIndex + 1, runner.steps.count)) de \(runner.steps.count)")
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, headerInColumn ? 0 : 14)
         .padding(.bottom, compact ? 4 : 10)
     }
+
+    /// De costat, tocant a la pantalla, la capçalera només va damunt de la partitura: la columna dels botons comença
+    /// a dalt de tot, i així hi cap el text del pas.
+    private var headerInColumn: Bool { compact && onScreen && !runner.finished }
 
     /// El número del pas. Si es toca, surt la llista de tots els passos per anar-hi directament.
     private var stepMenu: some View {
@@ -198,23 +203,26 @@ struct LessonView: View {
     private var screenLayout: some View {
         if compact {
             HStack(alignment: .top, spacing: 16) {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(alignment: .leading) {
-                            if sideText {
-                                stepHeading
-                                stepChips
-                            } else {
-                                stepWords
+                VStack(spacing: 0) {
+                    header
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(alignment: .leading) {
+                                if sideText {
+                                    stepHeading
+                                    stepChips
+                                } else {
+                                    stepWords
+                                }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id("dalt")
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .id("dalt")
+                        .scrollIndicatorsFlash(trigger: runner.stepIndex)
+                        .moreBelow(scoreRow == nil)
+                        .onChange(of: runner.stepIndex) { proxy.scrollTo("dalt", anchor: .top) }
+                        .onChange(of: scoreRow) { _, row in follow(row, proxy) }
                     }
-                    .scrollIndicatorsFlash(trigger: runner.stepIndex)
-                    .moreBelow(scoreRow == nil)
-                    .onChange(of: runner.stepIndex) { proxy.scrollTo("dalt", anchor: .top) }
-                    .onChange(of: scoreRow) { _, row in follow(row, proxy) }
                 }
                 // El pols, la velocitat i el que diu l'app, sempre a la vista al costat dels botons.
                 // Amb partitura, el text també va aquí: a l'esquerra, a sobre, deixava el pentagrama de l'esquerra tallat.
@@ -227,14 +235,18 @@ struct LessonView: View {
                                     .id("text")
                             }
                             .scrollIndicatorsFlash(trigger: runner.stepIndex)
-                            .moreBelow(true)
+                            .moreBelow(true, small: true)
                             .onChange(of: runner.stepIndex) { proxy.scrollTo("text", anchor: .top) }
                         }
-                        .frame(minHeight: 0)
+                        // Sempre hi ha d'haver lloc per a dues ratlles del text: la resta, desplaçant.
+                        .frame(minHeight: 48)
+                        .layoutPriority(1)
                     }
                     stepStatus
-                    footerButtons
+                    sideButtons
                 }
+                .controlSize(.small)
+                .padding(.top, 6)
                 .frame(width: 250)
                 .frame(maxHeight: .infinity, alignment: .top)
             }
@@ -310,6 +322,16 @@ struct LessonView: View {
     }
 
     private var stepString: String { Self.text(of: runner.step) }
+
+    /// Els botons de la columna de costat: escoltar i continuar, l'un al costat de l'altre, perquè hi càpiga el text.
+    @ViewBuilder
+    private var sideButtons: some View {
+        if case .listen = runner.step {
+            HStack(spacing: 8) { footerButtons }
+        } else {
+            footerButtons
+        }
+    }
 
     /// Quan només es mira una partitura, el teclat no hi diu res i li pren el lloc: no surt.
     /// Quan es mira un dibuix (un símbol), un teclat buit sota no diu res: tampoc surt.
@@ -871,17 +893,19 @@ struct LessonView: View {
                 runner.playExample()
             } label: {
                 Label(runner.isPlaying ? "Sonant…" : "Torna-ho a escoltar", systemImage: "play.fill")
+                    .labelStyle(headerInColumn ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
             }
             .buttonStyle(SecondaryButton())
+            .frame(maxWidth: headerInColumn ? 64 : .infinity)
             .disabled(runner.isPlaying)
             Button(nextIsPlay ? "Ara jo" : "Continua") { runner.advance() }
                 .buttonStyle(PrimaryButton())
         case .play:
             if !runner.stepComplete {
                 Button(onScreen ? "Salta aquest pas" : "Continua sense comprovar") { runner.skip() }
-                    .font(.body)
+                    .font(headerInColumn ? .subheadline : .body)
                     .foregroundStyle(Theme.soft)
-                    .frame(minHeight: 44)
+                    .frame(minHeight: headerInColumn ? 32 : 44)
             }
         case .rhythm:
             if runner.awaitingVerdict {
@@ -920,9 +944,9 @@ struct LessonView: View {
                     .disabled(runner.isPlaying)
                 }
                 Button(onScreen ? "Salta aquest pas" : "Continua sense comprovar") { runner.skip() }
-                    .font(.body)
+                    .font(headerInColumn ? .subheadline : .body)
                     .foregroundStyle(Theme.soft)
-                    .frame(minHeight: 44)
+                    .frame(minHeight: headerInColumn ? 32 : 44)
             }
         }
     }
@@ -1007,6 +1031,8 @@ struct LessonView: View {
 /// si no, un rengle tallat sembla un error de dibuix. Mentre la pantalla segueix la partitura, no surt.
 private struct MoreBelow: ViewModifier {
     let active: Bool
+    /// En una capsa petita (el text de costat), l'ombra és baixa: si no, tapa el poc text que s'hi veu.
+    var small = false
     @State private var more = false
 
     func body(content: Content) -> some View {
@@ -1022,9 +1048,9 @@ private struct MoreBelow: ViewModifier {
                     if more && active {
                         ZStack(alignment: .bottom) {
                             LinearGradient(colors: [Theme.paper.opacity(0), Theme.paper], startPoint: .top, endPoint: .bottom)
-                                .frame(height: 34)
+                                .frame(height: small ? 14 : 34)
                             Image(systemName: "chevron.compact.down")
-                                .font(.title2.weight(.semibold))
+                                .font(small ? .body.weight(.semibold) : .title2.weight(.semibold))
                                 .foregroundStyle(Theme.soft)
                                 .padding(.bottom, 2)
                         }
@@ -1040,5 +1066,12 @@ private struct MoreBelow: ViewModifier {
 }
 
 private extension View {
-    func moreBelow(_ active: Bool) -> some View { modifier(MoreBelow(active: active)) }
+    func moreBelow(_ active: Bool, small: Bool = false) -> some View { modifier(MoreBelow(active: active, small: small)) }
+}
+
+/// Una manera de mostrar una etiqueta triada mentre s'executa: amb el text o només la icona.
+private struct AnyLabelStyle: LabelStyle {
+    private let make: (Configuration) -> AnyView
+    init<Style: LabelStyle>(_ style: Style) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }
