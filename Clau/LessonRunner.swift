@@ -175,6 +175,26 @@ final class LessonRunner: ObservableObject {
     }
 
     func advance() {
+        stopStep()
+        if stepIndex + 1 < steps.count {
+            stepIndex += 1
+            enterStep()
+        } else {
+            finished = true
+        }
+    }
+
+    /// Anar directament a un pas de la lliçó, endavant o enrere.
+    func go(to index: Int) {
+        guard steps.indices.contains(index), index != stepIndex || finished else { return }
+        stopStep()
+        finished = false
+        stepIndex = index
+        enterStep()
+    }
+
+    /// Para tot el que sona o s'escolta del pas d'ara.
+    private func stopStep() {
         playback?.cancel()
         advancing?.cancel()
         rhythmTask?.cancel()
@@ -186,13 +206,6 @@ final class LessonRunner: ObservableObject {
         soundingIndex = nil
         rhythmBeat = nil
         isPlaying = false
-
-        if stepIndex + 1 < steps.count {
-            stepIndex += 1
-            enterStep()
-        } else {
-            finished = true
-        }
     }
 
     private func enterStep() {

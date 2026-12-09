@@ -76,6 +76,7 @@ struct LessonView: View {
                     .font(Theme.serif(.headline, weight: .semibold))
                     .foregroundStyle(Theme.soft)
                     .fixedSize()
+                stepMenu
                 if !compact {
                     Spacer()
                     Color.clear.frame(width: 44, height: 44)
@@ -93,6 +94,51 @@ struct LessonView: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, compact ? 4 : 10)
+    }
+
+    /// El número del pas. Si es toca, surt la llista de tots els passos per anar-hi directament.
+    private var stepMenu: some View {
+        Menu {
+            ForEach(Array(runner.steps.enumerated()), id: \.offset) { index, step in
+                Button {
+                    runner.go(to: index)
+                } label: {
+                    if index == runner.stepIndex && !runner.finished {
+                        Label("\(index + 1). \(Self.shortText(of: step))", systemImage: "checkmark")
+                    } else {
+                        Text("\(index + 1). \(Self.shortText(of: step))")
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text("· Pas \(min(runner.stepIndex + 1, runner.steps.count)) de \(runner.steps.count)")
+                    .font(Theme.serif(.headline, weight: .semibold))
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+            }
+            .foregroundStyle(Theme.soft)
+            .fixedSize()
+            .frame(minHeight: 44)
+        }
+        .accessibilityLabel("Pas \(min(runner.stepIndex + 1, runner.steps.count)) de \(runner.steps.count). Tria un pas")
+        .accessibilityIdentifier("passos")
+    }
+
+    /// El començament del text d'un pas, per a la llista de passos.
+    private static func shortText(of step: Step) -> String {
+        let text = Self.text(of: step)
+        let first = text.split(separator: ".", maxSplits: 1).first.map(String.init) ?? text
+        return first.count > 48 ? String(first.prefix(46)) + "…" : first
+    }
+
+    private static func text(of step: Step) -> String {
+        switch step {
+        case .look(let text, _): return text
+        case .listen(let text, _, _, _, _): return text
+        case .play(let text, _, _, _, _): return text
+        case .rhythm(let text, _, _, _, _): return text
+        }
     }
 
     // MARK: Tocant en un piano de debò
@@ -263,14 +309,7 @@ struct LessonView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var stepString: String {
-        switch runner.step {
-        case .look(let text, _): return text
-        case .listen(let text, _, _, _, _): return text
-        case .play(let text, _, _, _, _): return text
-        case .rhythm(let text, _, _, _, _): return text
-        }
-    }
+    private var stepString: String { Self.text(of: runner.step) }
 
     /// Quan només es mira una partitura, el teclat no hi diu res i li pren el lloc: no surt.
     /// Quan es mira un dibuix (un símbol), un teclat buit sota no diu res: tampoc surt.
