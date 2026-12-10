@@ -238,8 +238,8 @@ struct LessonView: View {
                             .moreBelow(true, small: true)
                             .onChange(of: runner.stepIndex) { proxy.scrollTo("text", anchor: .top) }
                         }
-                        // Sempre hi ha d'haver lloc per a dues ratlles del text: la resta, desplaçant.
-                        .frame(minHeight: 48)
+                        // Sempre hi ha d'haver lloc per a tres ratlles del text: la resta, desplaçant.
+                        .frame(minHeight: 58)
                         .layoutPriority(1)
                     }
                     stepStatus
@@ -315,9 +315,9 @@ struct LessonView: View {
     /// El text del pas a la columna estreta: una mica més petit, perquè hi càpiga sense haver de desplaçar.
     private var sideWords: some View {
         Text(stepString)
-            .font(Theme.serif(.body))
+            .font(Theme.serif(.callout))
             .foregroundStyle(Theme.ink)
-            .lineSpacing(2)
+            .lineSpacing(1)
             .fixedSize(horizontal: false, vertical: true)
     }
 
