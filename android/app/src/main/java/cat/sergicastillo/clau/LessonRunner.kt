@@ -78,6 +78,9 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
 
     private var judge: RhythmJudge? = null
     private var patternStart = 0.0
+
+    /** Quan cau la primera nota del ritme, a l'hora de [Clock]: per a les proves. */
+    internal val rhythmStart: Double get() = patternStart + (audio?.outputDelay ?: 0.0)
     private var rhythmTask: Job? = null
     private val microphoneDelay = 0.12
     private val heldVoices = mutableMapOf<Int, Int>()

@@ -261,6 +261,20 @@
 - Lliçó: a dalt, «Lliçó N · Pas X de Y ⌄». Tocant-lo, un menú amb tots els passos (número i començament del text) per anar a qualsevol (`LessonRunner.go(to:)`). En Sergi no sabia quin era «el pas 11»: a l'app no hi havia números. Instal·lat (ceb781e).
 - Volta del provador a l'iPhone (L58, L63, L64, L65): `revisions/iphone-2026-12-09.md`. De costat, als passos amb partitura, el text del pas no es veia (la columna de la dreta no tenia alçada). Ara, de costat i tocant a la pantalla, la capçalera va només damunt de la partitura, la columna comença a dalt, el text té un mínim d'alçada (`.callout`), els botons són més baixos (`.controlSize(.small)` a `PrimaryButton`/`SecondaryButton`) i, a escoltar, «▶» i «Ara jo» van l'un al costat de l'altre. Vist a l'iPhone amb la L64 de costat (f169380): el text es veu sencer (tres o quatre ratlles), sense fletxa al damunt; als passos de tocar, «Comença» i «Salta» (curt; l'etiqueta d'accessibilitat continua sent «Salta aquest pas») van en una fila. Silenci d'un cop i mig (o tres) amb punt. Corxeres unides per pentagrama, també la de l'esquerra que és `also` de la dreta (Per a Elisa). «premudes» (només proves) a baix a la dreta. Pendent: la franja buida dret, sota la velocitat (P2).
 
+## Clau per a Android (2026-12-14)
+En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Google Play. Res a Google Play sense el seu sí.
+- Codi a `android/` (Kotlin + Compose, minSdk 29). Les lliçons no es copien a mà: `proves/exporta.sh` treu `Course.swift` a `android/app/src/main/assets/curs.json`. **Cada cop que canviï una lliçó, cal tornar-lo a passar.**
+- El motor és una traducció línia per línia: `RhythmJudge.kt` (Rhythm.swift), `Pitch.kt` (Pitch.swift), `LessonRunner.kt`, `AudioEngine.kt` (AudioTrack + AudioRecord), `MidiInput.kt` (android.media.midi). Si es canvia el de l'iPhone, cal canviar el d'Android.
+- Pantalla de la lliçó (`LessonScreen.kt`): dreta; de costat (columna de botons a la dreta, com a l'iPhone) quan l'alçada és < 480 dp o el Fold obert està de costat; i el Fold obert dret, amb el teclat que s'adapta a l'alçada. Les claus de sol i de fa es dibuixen amb la lletra Noto Music (OFL, `res/font`).
+- Signatura: `android/app/clau-instal.keystore` (contrasenya `clau-android`), al repositori a propòsit: per actualitzar una app instal·lada a mà, totes les versions s'han de signar amb la mateixa clau, i el núvol s'esborra. Per a Google Play caldria una clau de pujada a part.
+- Compilar al núvol: SDK a /opt/android-sdk (cmdline-tools, platforms;android-35, build-tools;35.0.0), `cd android && ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk` (2 MB).
+- Proves, sense emulador (al núvol no n'hi pot haver): `./gradlew testDebugUnitTest`.
+  - `MotorTest`: les mateixes proves que `proves/main.swift` (sentir notes, ritme, dues mans, acords, curs).
+  - `AlumneTest`: un alumne que ho fa tot bé recorre les 65 lliçons a la pantalla i amb piano per cable, amb el rellotge de Robolectric (449 voltes de ritme).
+  - `PantallesTest`: captures a les mides del Fold (tancat 411×960 dp, obert 750×832 dp, dret i de costat) a `app/build/captures/`.
+  - Maven Central de vegades diu «429» des del núvol: per això `settings.gradle.kts` fa servir primer la còpia de Google.
+- Encara no s'ha provat en un Fold de debò: ni el so (retard de sortida), ni el micròfon, ni el piano per cable.
+
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.
 - Proves del motor: `proves/prova.sh`

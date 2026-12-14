@@ -18,7 +18,10 @@ import kotlin.math.min
 
 /** El rellotge de tota l'app, en segons: el mateix per al pols, els dits, el piano per cable i el micròfon. */
 object Clock {
-    fun now(): Double = System.nanoTime() / 1e9
+    fun now(): Double = source()
+
+    /** D'on surt l'hora. Les proves hi posen el rellotge de mentida de Robolectric. */
+    var source: () -> Double = { System.nanoTime() / 1e9 }
 }
 
 /**
