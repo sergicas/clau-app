@@ -1,0 +1,107 @@
+package cat.sergicastillo.clau
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+
+class MainActivity : ComponentActivity() {
+    private val audio = AudioEngine()
+    private lateinit var midi: MidiInput
+
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        audio.permissionAnswered(granted)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        // Les proves automàtiques obren l'app amb «prova»: no desa el progrés i obre la lliçó que diuen.
+        val test = intent.getBooleanExtra("prova", false)
+        val prefs = getSharedPreferences(if (test) "prova" else "clau", MODE_PRIVATE)
+        if (test) prefs.edit().clear().apply()
+
+        val course = Course.parse(assets.open("curs.json").bufferedReader().use { it.readText() })
+        val progress = LessonProgress(prefs, course)
+        midi = MidiInput(this)
+        audio.silent = intent.getBooleanExtra("mut", false)
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            audio.micState = AudioEngine.MicState.GRANTED
+        }
+        audio.askPermission = { permission.launch(Manifest.permission.RECORD_AUDIO) }
+
+        val startLesson = intent.getIntExtra("llico", 0).let { number -> course.allLessons.firstOrNull { it.number == number } }
+        intent.getStringExtra("instrument")?.let { prefs.edit().putString(INSTRUMENT, if (it == "piano") Instrument.REAL.name else Instrument.SCREEN.name).apply() }
+        val startStep = intent.getIntExtra("pas", 0)
+
+        setContent {
+            MaterialTheme(colorScheme = lightColorScheme(primary = Theme.ink, background = Theme.paper, surface = Theme.card)) {
+                var instrument by remember { mutableStateOf(Instrument.entries.firstOrNull { it.name == prefs.getString(INSTRUMENT, null) } ?: Instrument.SCREEN) }
+                var open by remember { mutableStateOf(startLesson) }
+                val list = rememberLazyListState()
+
+                LaunchedEffect(Unit) { if (!test) midi.start() }
+                // Qui endolla un piano el vol tocar: es tria sol.
+                LaunchedEffect(midi.connected) {
+                    if (midi.connected) {
+                        instrument = Instrument.REAL
+                        prefs.edit().putString(INSTRUMENT, instrument.name).apply()
+                    }
+                }
+
+                val lesson = open
+                if (lesson == null) {
+                    CourseScreen(
+                        course, progress, instrument,
+                        onInstrument = {
+                            instrument = it
+                            prefs.edit().putString(INSTRUMENT, it.name).apply()
+                        },
+                        midi = midi, listState = list,
+                        onOpen = { open = it },
+                    )
+                } else {
+                    key(lesson.id) {
+                        val runner = remember { LessonRunner(lesson, instrument, prefs) }
+                        LaunchedEffect(Unit) {
+                            if (lesson == startLesson && startStep > 0) runner.goTo(startStep - 1)
+                        }
+                        LessonScreen(
+                            lesson, runner, course, audio, midi,
+                            onClose = { open = null },
+                            onNext = { open = it },
+                            onFinished = { progress.complete(lesson) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        audio.resume()
+    }
+
+    override fun onStop() {
+        audio.pause()
+        super.onStop()
+    }
+
+    private companion object { const val INSTRUMENT = "instrument" }
+}
