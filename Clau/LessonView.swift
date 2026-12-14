@@ -947,11 +947,13 @@ struct LessonView: View {
                     .buttonStyle(SecondaryButton())
                     .disabled(runner.isPlaying)
                 }
-                Button(onScreen ? "Salta aquest pas" : "Continua sense comprovar") { runner.skip() }
+                // De costat, al costat de «Comença», només «Salta»: si no, el botó gran queda tallat.
+                Button(headerInColumn ? "Salta" : (onScreen ? "Salta aquest pas" : "Continua sense comprovar")) { runner.skip() }
                     .font(headerInColumn ? .subheadline : .body)
                     .foregroundStyle(Theme.soft)
                     .frame(minHeight: headerInColumn ? 32 : 44)
                     .fixedSize()
+                    .accessibilityLabel(onScreen ? "Salta aquest pas" : "Continua sense comprovar")
             }
         }
     }
