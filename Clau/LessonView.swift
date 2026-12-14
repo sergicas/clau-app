@@ -326,9 +326,13 @@ struct LessonView: View {
     /// Els botons de la columna de costat: escoltar i continuar, l'un al costat de l'altre, perquè hi càpiga el text.
     @ViewBuilder
     private var sideButtons: some View {
-        if case .listen = runner.step {
+        switch runner.step {
+        case .listen:
             HStack(spacing: 8) { footerButtons }
-        } else {
+        case .rhythm where !runner.awaitingVerdict && !(runner.selfChecked && runner.rhythmPhase == .idle):
+            // «Comença» i «Salta aquest pas» en una sola fila.
+            HStack(spacing: 10) { footerButtons }
+        default:
             footerButtons
         }
     }
@@ -947,6 +951,7 @@ struct LessonView: View {
                     .font(headerInColumn ? .subheadline : .body)
                     .foregroundStyle(Theme.soft)
                     .frame(minHeight: headerInColumn ? 32 : 44)
+                    .fixedSize()
             }
         }
     }
@@ -1049,10 +1054,13 @@ private struct MoreBelow: ViewModifier {
                         ZStack(alignment: .bottom) {
                             LinearGradient(colors: [Theme.paper.opacity(0), Theme.paper], startPoint: .top, endPoint: .bottom)
                                 .frame(height: small ? 14 : 34)
-                            Image(systemName: "chevron.compact.down")
-                                .font(small ? .body.weight(.semibold) : .title2.weight(.semibold))
-                                .foregroundStyle(Theme.soft)
-                                .padding(.bottom, 2)
+                            // A la capsa petita, la fletxa tapava una ratlla: només l'ombra.
+                            if !small {
+                                Image(systemName: "chevron.compact.down")
+                                    .font(.title2.weight(.semibold))
+                                    .foregroundStyle(Theme.soft)
+                                    .padding(.bottom, 2)
+                            }
                         }
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
