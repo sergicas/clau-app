@@ -12,6 +12,10 @@ rm -rf "$OUT" android/app/build/captures/llicons; mkdir -p "$OUT"
 RESUM="$OUT/resum.txt"
 echo "Proves d'Android, $(date '+%Y-%m-%d %H:%M'), $(git log --oneline -1), lliçons ${LESSONS:-cap}" > "$RESUM"
 
+# Java 17 o més: el del sistema o el de Homebrew (proves/android-sdk.sh).
+if ! java -version > /dev/null 2>&1 && [ -d /opt/homebrew/opt/openjdk@17 ]; then
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+fi
 # L'SDK d'Android: on sigui que hi hagi.
 for dir in "${ANDROID_HOME:-}" /opt/android-sdk "$HOME/Library/Android/sdk" "$HOME/android-sdk" /opt/homebrew/share/android-commandlinetools; do
   if [ -n "$dir" ] && [ -d "$dir/platforms/android-35" ]; then export ANDROID_HOME="$dir"; break; fi
