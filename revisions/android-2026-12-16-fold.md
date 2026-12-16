@@ -1,0 +1,154 @@
+# Clau per a Android: revisió al Galaxy Z Fold 7 (2026-12-16)
+
+- **Telèfon:** SM-F966U1 (RFCY81PZJVJ), connectat al Mac per cable, amb el sí d'en Sergi.
+- **Mida provada:** el Fold era **obert**: 1968 × 2184 px a 420 ppp, és a dir, 750 × 832 dp. No he provat el Fold tancat (la pantalla de fora).
+- **Mode:** només «pantalla». El micròfon i el piano per cable no s'han provat.
+- **Codi:** commit bf5401e, amb els arranjaments de la primera volta (857d797). APK release de les 11:32.
+- **Recorregut al Fold:** lliçons 1, 9 (ritme) i 24, dretes i de costat.
+- **El que queda per fer al Fold:** les lliçons 42, 47, 52 i 65. Entre la primera tanda i la segona, el Fold es va desconnectar del Mac. Aquestes lliçons les he mirat només amb les captures de `PantallesTest`, fetes al Mac (vegeu l'apartat 4).
+- `curs.json` és al dia: `Course.swift` és del 2026-12-08 i `curs.json` del 2026-12-14.
+- **Com ha quedat el Fold:** amb **el gir automàtic desactivat**, i abans de la prova era activat.
+  - El primer intent el vaig aturar a mitges, abans que l'script tornés a posar el gir com era.
+  - La tanda següent va llegir aquest estat de «desactivat» com si fos l'original, i el va deixar així.
+  - Quan es desconnecta el Fold, ja no el puc arreglar des del Mac. En Sergi l'ha de tornar a activar (Configuració ràpida → Rotació automàtica), o es pot fer amb `adb shell settings put system accelerometer_rotation 1` quan el Fold torni a ser connectat.
+  - La resta ha quedat bé: l'app és la de debò i té la mateixa signatura, el progrés d'en Sergi es conserva i la pantalla ja no queda encesa per força (`svc power stayon false`).
+
+## 1. En una frase
+
+Al Fold obert, l'app s'instal·la, s'obre i fa les lliçons 1, 9 i 24 senceres, dreta i de costat, sense cap «MAL» i sense cap pas saltat. El jutge del ritme dona BÉ totes les voltes. Però amb el Fold obert i dret, la partitura de dos rengles no hi cap: el que tapa és justament el final que explica el text.
+
+## 2. Problemes
+
+Fitxers del Fold: `build/fold-lot1/captures/` (al Mac). Fulls de contactes: `build/fold-lot1/full-{dret,costat}-00N.jpg`. Captures del Mac (sense telèfon): `android/app/build/captures/llicons/<mida>/lNN-pMM.png`.
+
+### Errors
+
+**E1. Obert i dret: el segon rengle de la partitura queda tallat i esvaït** (greu, vist al Fold)
+- **On:**
+  - Al Fold: `l24-p04-dret`, `l24-p05-dret`, `l24-p06-dret` i `l24-p07-dret` (fulls `full-dret-003` i `full-dret-004`).
+  - Amb les captures del Mac, a obert-dret: `l47-p17`, `l47-p18`, `l52-p13` i `l65-p10`.
+- **Què es veu:**
+  - Del segon rengle només en surt la ratlla de dalt del pentagrama i l'esvaïment, amb el ⌄ al mig.
+  - A `l24-p07-dret` el text diu «Els dos punts del final volen dir que es torna a començar». Dels dos punts de repetició només se'n veu un, mig tapat per l'esvaïment.
+  - Entre la fila de velocitats i el teclat hi queden uns 40 dp buits. El teclat fa uns 200 dp d'alçada i només en calen 8 tecles.
+- **Per què importa:** és el mode en què en Sergi té el Fold quan l'obre. L'alumne ha de llegir la peça abans de prémer «Comença», i el que el text li diu que miri no hi és.
+- **Aquest error, al tancat i dret, s'ha arreglat:** a les captures del Mac, `tancat-dret/l24-p07.png` ja es veu sencer. L'arranjament de 857d797 (lletra i teclat més petits) només afecta el tancat i dret, i el problema ha quedat a l'obert i dret.
+- **Arranjament:** a `LessonScreen.kt`, en el mode obert-dret (`roomy && !side`), quan el pas té partitura de més d'un rengle:
+  - limitar l'alçada del teclat (per exemple a 150 dp) i treure l'espai buit entre la fila de velocitats i el teclat;
+  - o fer que s'hi apliquin les mateixes reduccions que ja fa el tancat i dret.
+  - Una prova a `PantallesTest` hauria de comprovar que, a 750 × 800 dp (l'alçada real menys la barra d'estat i la de gestos), l'última ratlla del pentagrama queda per sobre de la vora de la targeta.
+
+**E2. El ♭ del xip «mi♭» encara és petit i desquadra el xip** (lleu; és a les captures del Mac, al Fold no hi he arribat)
+- **On:** `tancat-dret/l52-p12.png`. Retall: `build/fold-lot1/zoom-l52p12.png`.
+- **Què es veu:** el ♭ és prim, de la meitat de l'alçada de la lletra i més avall que «mi». El xip «mi♭» fa més alçada que «do» i «sol», i el text queda més avall que el dels altres dos.
+- **Al pentagrama, en canvi, ja està bé:** a `l42-p05` el ♭ fa la mida del cap de la nota i es reconeix bé (retall `zoom-l42p05.png`). L'E2 de la primera volta ha quedat arreglat al pentagrama.
+- **Arranjament:** a `GoalChips` (`LessonScreen.kt`), dibuixar el ♭ amb la mateixa mida de lletra que el nom, centrat a la mateixa línia de base (`baselineShift` o `alignByBaseline`), i amb una alçada de línia fixa perquè tots els xips facin el mateix.
+
+**E3. Obert i de costat: la partitura és petita i sota hi queda un buit gran** (lleu; és l'E5 de la primera volta, encara hi és)
+- **On:**
+  - Al Fold: `l24-p01-costat` a `l24-p07-costat` (fulls `full-costat-003` i `full-costat-004`).
+  - A les captures del Mac, a obert-costat: `l42-p05`, `l52-p13` i `l65-p06`.
+- **Què es veu:** la partitura ocupa la meitat de dalt de la columna esquerra. Entre la partitura i el teclat hi ha uns 250–350 dp buits.
+- **Arranjament:** el mateix de la primera volta. A `LessonScreen.kt`, on es crida `Staff`, quan `roomy && side`, fer servir un espaiat més gran o fer que la partitura creixi fins a omplir l'alçada lliure.
+
+**E4. Mentre sona, la primera línia del text queda tallada sota la capçalera** (molt lleu; només es veu al Fold)
+- **On:** `l24-p07-dret-sonant.png`.
+- **Què es veu:** quan la vista es desplaça per seguir la nota que sona, «Per acabar, dues vegades seguides…» queda mig tapat per la barra de progrés.
+- **Per què importa:** poc. Mentre toca, l'alumne mira la partitura. Però la lletra a mitges fa lleig.
+- **Arranjament:** a `LessonScreen.kt`, fer que el desplaçament automàtic deixi el text fora del tot, o que la zona de desplaçament comenci sota la capçalera amb una vora esvaïda.
+
+### Coses del telèfon que convé saber (no són errors de pantalla)
+
+**T1. El so surt 0,143 s després de la nota**
+- **On:** a tots els registres, per exemple `registre-l24-dret-pantalla.txt`: «sortida de so 0,143 s», el mateix valor a totes les voltes.
+- **Què vol dir:** `AudioEngine` mesura el retard real de l'AudioTrack amb `getTimestamp`, i al Fold és de 143 ms. El jutge del ritme el compensa, i per això dona BÉ.
+- **El que no està resolt:** quan l'alumne toca una tecla de la pantalla, la nota li sona 143 ms més tard. A partir de 50 ms, aquest retard ja es nota.
+- **Què en penso:**
+  - Pot ser que l'AudioTrack no hagi obtingut el camí ràpid, tot i demanar-lo amb `PERFORMANCE_MODE_LOW_LATENCY`. Cal mirar `track.performanceMode` després de crear-lo i escriure'l al registre.
+  - Si no l'obté, es pot fer servir AAudio o Oboe en mode exclusiu, o una mida de memòria intermèdia igual a `AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER`.
+  - Abans de fer res, en Sergi hauria de provar-ho tocant: si el so li arriba tard.
+
+**T2. Al Fold, la lletra surt més petita que a les captures del Mac**
+- **On:** compara `build/fold-lot1/captures/l24-p07-dret.png` amb `android/app/build/captures/llicons/obert-dret/l24-p07.png`.
+- **Què es veu:** el mateix text fa dues línies al Fold i tres a la captura del Mac, amb la mateixa amplada de 750 dp.
+- **Què vol dir:** probablement el Fold té la mida de lletra del sistema per sota de la normal. Quan el Fold torni a ser connectat, es pot comprovar amb `adb shell settings get system font_scale`. Això fa que al Fold hi càpiga més del que diuen les captures. Si en Sergi posa la lletra gran, l'E1 serà pitjor.
+
+**T3. Coses del sistema que es posen damunt de l'app**
+- La pestanya del panell lateral de Samsung (Edge panel) surt a la vora dreta, a totes les captures. No tapa res.
+- Les notificacions sí que tapen coses: a `l24-p05-costat-sonant` una notificació de l'app de Claude tapa la capçalera. És cosa de la prova, però a l'alumne li pot passar amb qualsevol notificació.
+
+### Problemes pedagògics
+
+**P1. Obert i dret, passos de mirar sense partitura: el teclat salta de lloc**
+- **On:** `l01-p03-dret`, on el teclat és al mig de la pantalla, i `l01-p04-dret`, on és a baix de tot.
+- **Què passa:** l'alumne hi ha posat la mà al pas 3 i, al pas 4, el teclat se li mou. És poca cosa, però és la primera lliçó.
+- **Proposta:** a `LessonScreen.kt`, posar sempre el teclat a la mateixa alçada, a baix de tot.
+
+**P2. Obert i de costat, passos de mirar amb dibuix: el dibuix queda lluny del text**
+- **On:** `l01-p01-costat`, `l01-p02-costat` i `l09-p01-costat`.
+- **Què passa:** el dibuix surt a baix de tot de la columna, uns 350 dp per sota del text que l'explica.
+- **Proposta:** posar el dibuix just sota el text.
+
+**P3. Segueixen pendents de la primera volta**
+- **P1 anterior:** els dits de les tecles negres abans de «Comença» (L42). A `tancat-dret/l42-p05` només hi ha números a les tecles blanques; les dues negres marcades no en porten.
+- **P2 anterior:** les tecles estretes amb el Fold tancat i dret.
+
+## 3. El que va bé
+
+- **Al Fold** (`build/fold-lot1/resum.txt`):
+  - L1, L9 i L24 acabades, dretes i de costat, amb 0 passos saltats i cap «MAL». En total, 46 captures.
+  - Cap tancament de l'app.
+  - Tots els passos de tocar i de ritme donen «BE». L'informe del jutge diu BÉ a les 9 voltes de ritme. Els temps tocats cauen sobre els esperats amb un error de 0,01 s com a molt, i el pols de la L24 (0,909 s) està ben aplicat.
+- **Obert i de costat:**
+  - La columna de la dreta no tapa res i el text del pas es llegeix sencer a tots els passos.
+  - Els botons «Comença», «Salta», «Ara jo», el ▶ i les velocitats hi caben.
+  - La partitura de la L24 es veu sencera, amb els dos punts de repetició.
+- **Obert i dret:**
+  - Els passos de ritme amb xips (L9) es veuen bé, i els xips es tornen verds a mesura que toca.
+  - El pols marca el primer temps en vermell i els altres en daurat.
+  - El botó «Sonant…» queda gris mentre sona.
+- **Arranjaments de la primera volta, comprovats amb les captures del Mac:**
+  - **E1 anterior (tancat i dret, l'última nota sortia del pentagrama):** arreglat. A `l47-p17`–`p19`, la partitura ara va de dos en dos compassos i cada nota cap.
+  - **E2 anterior, al pentagrama:** arreglat. Els ♭ es llegeixen bé.
+  - **E3 anterior, al tancat i dret:** arreglat a `l24-p07`. A `l47-p17` i `l52-p13`, en canvi, encara cal desplaçar per veure l'últim rengle.
+  - **E4 anterior (L65 p6):** arreglat. Els acords amb punt ja no s'encavalquen.
+
+## 4. Què no s'ha pogut comprovar
+
+- **Lliçons 42, 47, 52 i 65 al Fold.**
+  - El primer intent de la tanda llarga (les set lliçons alhora) el vaig aturar jo mateix. Les ordres en segon pla del Mac s'aturen als 30 minuts, i la tanda no hi cabia.
+  - La primera tanda (1, 9 i 24) es va fer bé, d'11:36 a 11:43. Quan vaig engegar la segona (42 i 47), a les 12:04, el Mac ja no veia el Fold.
+  - `adb devices` surt buit, i `system_profiler SPUSBDataType` tampoc no troba cap aparell Samsung. Per tant, no és cosa d'adb: el cable s'ha desendollat o el telèfon ha canviat el mode USB (per exemple, a «Només càrrega»).
+  - Ho vaig tornar a provar una vegada, reiniciant el servidor d'adb, i no hi era. Aquestes lliçons les he mirat només amb les captures del Mac.
+- **El Fold tancat (la pantalla de fora):** el Fold era obert tota l'estona, i des d'aquí no el puc plegar.
+- **Coses que són d'en Sergi:**
+  - si és còmode tocar amb els dits;
+  - com sona de debò, i sobretot si el retard de 143 ms es nota (T1);
+  - el piano per cable (Yamaha P-225);
+  - el micròfon, que ha deixat per més endavant.
+- **Els tocs de debò:** `Provador.kt` toca cridant `runner.keyPressed` directament. No toca el vidre, i per això la volta no prova si el teclat de la pantalla reconeix bé els dits.
+
+## 5. Què ha millorat o empitjorat des de `android-2026-12-16.md`
+
+- **Ha millorat:**
+  - l'última nota que sortia del pentagrama al tancat i dret;
+  - els ♭ ♯ ♮ al pentagrama;
+  - el text llarg al tancat i dret, a la L24;
+  - els acords amb punt de la L65.
+- **Segueix igual:**
+  - el buit de l'obert i de costat (ara E3);
+  - el ♭ dels xips (ara E2, més lleu que abans);
+  - els dits de les tecles negres de la L42 (P1 anterior).
+- **Nou, o que la primera volta no havia vist:**
+  - **E1:** al Fold obert i dret, la partitura de dos rengles no hi cap. La primera volta deia que a obert-dret «hi cap», però en aquella mida només s'hi van mirar els fulls 10 i 16.
+  - **E4**, i també **T1–T3**, que només es veuen al telèfon.
+
+## Eines
+
+- **`proves/fold.py`, arreglat:**
+  - El Fold té dues pantalles, i `screencap` escriu un avís de text («Multiple displays were found…») davant del PNG. Per això les captures no s'obrien i els fulls de contactes sortien grisos.
+  - Ara `screenshot()` treu tot el que va abans de la signatura del PNG.
+  - Les captures del lot d'avui les he arreglat a mà de la mateixa manera, i n'he refet els fulls.
+- **Proposta per a `fold.py`, que no he fet:**
+  - Que no esborri `build/fold/` sencer en començar, o que accepti una carpeta de sortida. Així les tandes de menys de 30 minuts no es trepitgen.
+  - Que desi a un fitxer l'estat del gir automàtic de quan comença, i no el torni a llegir si una tanda anterior s'ha interromput.

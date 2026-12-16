@@ -169,7 +169,7 @@ private fun Keys(state: KeyboardState, low: Int, high: Int, modifier: Modifier, 
             drawRoundRect(Theme.ink.copy(alpha = 0.45f), Offset(left, 0f), Size(whiteWidth, size.height), radius, style = Stroke(1.dp.toPx()))
             var bottom = size.height - 6.dp.toPx()
             keyboard.names[midi]?.let { name ->
-                val result = measurer.measure(Theme.musicText(name), TextStyle(color = Theme.ink, fontSize = if (small) 10.sp else 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = Theme.serif))
+                val result = measurer.measure(Theme.musicText(name), TextStyle(color = Theme.ink, fontSize = if (small) 10.sp else 15.sp, lineHeight = if (small) 13.sp else 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = Theme.serif))
                 bottom -= result.size.height
                 drawText(result, topLeft = Offset(left + (whiteWidth - result.size.width) / 2, bottom))
                 bottom -= 3.dp.toPx()

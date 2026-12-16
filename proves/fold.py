@@ -57,8 +57,12 @@ def shell(command):
 
 
 def screenshot(path):
+    # El Fold té dues pantalles: screencap hi escriu un avís («Multiple displays were found…») davant del PNG.
+    # Es treu tot el que va abans de la signatura del PNG.
+    data = subprocess.run([ADB, "exec-out", "screencap", "-p"], capture_output=True).stdout
+    start = data.find(b"\x89PNG")
     with open(path, "wb") as f:
-        subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
+        f.write(data[start:] if start >= 0 else data)
 
 
 # El so que fa el Mac per al micròfon: una nota de piano senzilla (harmònics que s'apaguen).

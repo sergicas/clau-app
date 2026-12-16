@@ -7,6 +7,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.em
 
 /** Paper crema, tinta fosca i llautó: el mateix aspecte de quadern que l'app de l'iPhone. */
 object Theme {
@@ -25,10 +26,16 @@ object Theme {
     /** La lletra de les claus de sol i de fa (Noto Music, llicència OFL). */
     val music = FontFamily(Font(R.font.noto_music))
 
-    /** Un text amb ♭ ♯ ♮ dibuixats amb la lletra musical: amb la d'Android surten minúsculs. */
+    /** Només ♭ ♯ ♮ de la mateixa lletra, amb l'alçada de línia d'una lletra normal: dins un text no fa les línies més altes. */
+    private val musicInText = FontFamily(Font(R.font.noto_music_text))
+
+    /**
+     * Un text amb ♭ ♯ ♮ dibuixats amb la lletra musical: amb la d'Android surten minúsculs.
+     * A la lletra musical són petits per a la mida del text, i per això es fan més grans.
+     */
     fun musicText(text: String): AnnotatedString = buildAnnotatedString {
         for (char in text) {
-            if (char == '♭' || char == '♯' || char == '♮') withStyle(SpanStyle(fontFamily = music)) { append(char) } else append(char)
+            if (char == '♭' || char == '♯' || char == '♮') withStyle(SpanStyle(fontFamily = musicInText, fontSize = 1.4.em)) { append(char) } else append(char)
         }
     }
 }

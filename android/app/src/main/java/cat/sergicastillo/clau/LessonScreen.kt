@@ -80,13 +80,18 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -275,9 +280,11 @@ private class LessonUi(
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Header(inColumn = true)
                     val scroll = rememberScrollState()
-                    Box(Modifier.weight(1f)) {
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        // El Fold obert de costat: la partitura s'estira fins a omplir l'espai que hi ha.
+                        val room = if (roomy) DpSize(maxWidth, maxHeight - 34.dp) else null
                         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                            if (sideText) { StepHeading(); Spacer(Modifier.height(6.dp)); StepChips() } else StepWords()
+                            if (sideText) { StepHeading(); Spacer(Modifier.height(6.dp)); StepChips(room = room) } else StepWords()
                         }
                         MoreBelow(scroll, Modifier.align(Alignment.BottomCenter), active = scoreRow == null)
                     }
@@ -308,7 +315,9 @@ private class LessonUi(
             val scope = rememberCoroutineScope()
             val top = remember { BringIntoViewRequester() }
             val staffRequester = remember { BringIntoViewRequester() }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // El Fold obert i dret: la partitura es fa a la mida de l'espai que deixa el text, perquè es vegi sencera.
+                val room = if (roomy) portraitRoom(maxWidth, maxHeight) else null
                 Column(
                     Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 22.dp).padding(top = 18.dp, bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -317,7 +326,7 @@ private class LessonUi(
                         Box(Modifier.bringIntoViewRequester(top)) { StepHeading() }
                         (step as? Step.Look)?.symbol?.let { SymbolPicture(it) }
                         StepText()
-                        Box(Modifier.bringIntoViewRequester(staffRequester)) { StepChips(follow = true) }
+                        Box(Modifier.bringIntoViewRequester(staffRequester)) { StepChips(follow = true, room = room) }
                     }
                 }
                 MoreBelow(scroll, Modifier.align(Alignment.BottomCenter), active = scoreRow == null)
@@ -337,13 +346,31 @@ private class LessonUi(
             ) {
                 Column(Modifier.widthIn(max = if (roomy) 760.dp else 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { StepStatus() }
             }
-            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(if (tight) 196.dp else keyboardHeight))
+            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(if (tight) 196.dp else if (roomy && stepScore != null) minOf(keyboardHeight, 196.dp) else keyboardHeight))
             Footer()
         }
     }
 
     /** Dret, amb el Fold tancat i partitura: tot una mica més petit, perquè la partitura es vegi sencera. */
     val tight: Boolean get() = narrow && onScreen && stepScore != null
+
+    /** Dret, amb el Fold obert: l'alçada que queda per a la partitura sota el títol i el text del pas. */
+    @Composable
+    fun portraitRoom(width: Dp, height: Dp): DpSize? {
+        if (stepScore == null || (step as? Step.Look)?.symbol != null) return null
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val textWidth = minOf(width - 44.dp, 760.dp)
+        val textHeight = with(density) {
+            measurer.measure(
+                Theme.musicText(step.text),
+                TextStyle(fontFamily = Theme.serif, fontSize = 24.sp, lineHeight = 32.sp),
+                constraints = Constraints(maxWidth = textWidth.roundToPx().coerceAtLeast(1)),
+            ).size.height.toDp()
+        }
+        // Marges de dalt i de baix, el títol del pas i els dos espais entre peces.
+        return DpSize(textWidth, height - 30.dp - 22.dp - 36.dp - textHeight)
+    }
 
     /** De costat, amb partitura, el text del pas va a la columna dels botons i la partitura queda sola a l'esquerra. */
     val sideText: Boolean get() = stepScore != null
@@ -478,14 +505,14 @@ private class LessonUi(
     }
 
     @Composable
-    fun StepChips(follow: Boolean = false) {
+    fun StepChips(follow: Boolean = false, room: DpSize? = null) {
         val score = stepScore
-        if (score != null) Staff(score, follow) else NoteChips()
+        if (score != null) Staff(score, follow, room) else NoteChips()
     }
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
-    fun Staff(score: Score, follow: Boolean) {
+    fun Staff(score: Score, follow: Boolean, room: DpSize? = null) {
         val count = maxOf(score.tones.size, 1)
         var current: Int? = null
         var done = 0
@@ -505,7 +532,8 @@ private class LessonUi(
             }
         }
         val beat = if (step is Step.Rhythm || step is Step.Listen) runner.rhythmBeat else null
-        val spacing = if (score.grand) (if (compact) 6.5f else if (side) 9f else if (roomy) 10.5f else 9f) else (if (compact) 9f else if (side) 13f else if (roomy) 15f else 13f)
+        val base = if (score.grand) (if (compact) 6.5f else if (side) 9f else if (roomy) 10.5f else 9f) else (if (compact) 9f else if (side) 13f else if (roomy) 15f else 13f)
+        val spacing = if (room != null) fitSpacing(score, base, room) else base
         val rows = remember(score, compact, narrow) { List(StaffLayout(score, compact, narrow).rowCount) { BringIntoViewRequester() } }
         val row = scoreRow
         LaunchedEffect(row) { if (row != null) rows.getOrNull(row)?.bringIntoView() }
@@ -514,6 +542,25 @@ private class LessonUi(
             current = current, done = done, marks = marks, beat = beat, spacing = spacing, wide = compact, narrow = narrow,
             rowModifier = { Modifier.bringIntoViewRequester(rows.getOrElse(it) { rows.last() }) },
         )
+    }
+
+    /**
+     * Al Fold obert, la mida de la partitura perquè ompli l'espai que té: més gran si en sobra (de costat),
+     * més petita si no hi cap (dret), però mai tan gran que les notes no hi càpiguen d'ample ni tan petita que no es llegeixi.
+     */
+    fun fitSpacing(score: Score, base: Float, room: DpSize): Float {
+        val layout = StaffLayout(score, compact, narrow)
+        val rows = layout.rowCount
+        val fit = (room.height.value - 12f - 2f * (rows - 1)) / (rows * layout.systemHeight)
+        val notes = layout.systems.maxOf { it.notes.size }
+        val bars = if (score.bars) (layout.capacity / layout.meter).toInt() else 0
+        val wide = (room.width.value - 20f) / (8f + notes * 2.8f + bars * 0.9f)
+        val most = if (score.grand) 13f else 18f
+        val least = if (score.grand) 8f else 11f
+        return when {
+            fit >= base -> maxOf(base, minOf(fit, wide, most))
+            else -> maxOf(fit, least)
+        }
     }
 
     @Composable
@@ -542,7 +589,7 @@ private class LessonUi(
                         .border(if (current) 2.dp else 1.dp, if (current) Theme.brass else Theme.line, CircleShape)
                         .padding(horizontal = if (small) 10.dp else 13.dp, vertical = if (small) 5.dp else 8.dp),
                     fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (small) 17.sp else 20.sp,
-                    color = if (done) Theme.card else Theme.ink,
+                    lineHeight = if (small) 22.sp else 26.sp, color = if (done) Theme.card else Theme.ink,
                 )
             }
         }
@@ -570,7 +617,7 @@ private class LessonUi(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val color = if (mark == RhythmJudge.Mark.PENDING) (if (tone.rest) Theme.soft else Theme.ink) else Theme.card
-                    Text(Theme.musicText(if (tone.rest) "–" else tone.name), fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (small) 17.sp else 20.sp, color = color)
+                    Text(Theme.musicText(if (tone.rest) "–" else tone.name), fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (small) 17.sp else 20.sp, lineHeight = if (small) 22.sp else 26.sp, color = color)
                     Text(beatsLabel(tone.written), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = color.copy(alpha = color.alpha * 0.75f))
                 }
             }
