@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +53,33 @@ class PantallesTest {
                 compose.waitForIdle()
                 val name = if (lesson == 0) "curs" else "l$lesson-p$step-$instrument"
                 compose.onRoot().captureRoboImage("build/captures/${size.first}/$name.png")
+            }
+        }
+    }
+
+    /**
+     * Una captura de cada pas de les lliçons que diu `-Pllicons=64,65` (o `totes`), a les quatre mides, a
+     * `build/captures/llicons/<mida>/lNN-pMM.png`. Sense `-Pllicons`, no fa res.
+     */
+    @Test fun llicons() {
+        val wanted = System.getProperty("clau.llicons").orEmpty()
+        assumeTrue(wanted.isNotBlank())
+        val course = Course.parse(java.io.File("src/main/assets/curs.json").readText())
+        val numbers = if (wanted == "totes") course.allLessons.map { it.number } else wanted.split(",").map { it.trim().toInt() }
+        for ((name, qualifiers) in sizes) {
+            RuntimeEnvironment.setQualifiers(qualifiers)
+            for (number in numbers) {
+                val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                    .putExtra("prova", true).putExtra("mut", true).putExtra("llico", number).putExtra("instrument", "pantalla")
+                ActivityScenario.launch<MainActivity>(intent).use {
+                    compose.waitForIdle()
+                    val runner = MainActivity.current!!
+                    for (index in runner.steps.indices) {
+                        compose.runOnUiThread { runner.goTo(index) }
+                        compose.waitForIdle()
+                        compose.onRoot().captureRoboImage("build/captures/llicons/$name/l%02d-p%02d.png".format(number, index + 1))
+                    }
+                }
             }
         }
     }

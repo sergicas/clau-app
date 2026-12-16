@@ -275,6 +275,10 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
   - Maven Central de vegades diu «429» des del núvol: per això `settings.gradle.kts` fa servir primer la còpia de Google.
 - APK 0.1 al Drive d'en Sergi (Clau-0.1.apk). Al Fold (2026-12-16): s'instal·la i s'obre, el so de l'exemple se sent, i el teclat de la pantalla sona i fa passar a la nota següent.
 - Encara no provat al Fold: el micròfon i el piano per cable (en Sergi ho ha deixat per més endavant).
+- **Agent `provador-android`** (`.claude/agents/provador-android.md`), per provar en lloc d'en Sergi:
+  - Sense telèfon: `proves/android.sh 8,30,64` (o `totes`): MotorTest, AlumneTest, ProvadorTest, una captura de cada pas a les quatre mides del Fold (`PantallesTest.llicons`, `-Pllicons=`), fulls de contactes i l'APK. Tot a `build/android/`.
+  - Amb el Fold connectat al Mac: `proves/fold.sh 64 [dret,costat] [pantalla|micro]` (`proves/fold.py`). Instal·la l'APK, obre la lliçó amb `--es toca pantalla`, i l'app la recorre sola (`Provador.kt`, etiqueta de registre «Clau-prova»); l'script en fa una captura a cada pas. Amb `micro`, l'instrument és «Un piano» i el Mac fa sonar cada nota que cal pels altaveus (`afplay`). Tot a `build/fold/`.
+  - Per a la part del Fold, cal una vegada: al Mac, `proves/android-sdk.sh` (Java 17, eines d'Android i adb amb Homebrew; instal·la programes, cal el sí d'en Sergi); al Fold, Configuració → Quant al telèfon → Informació del programari → tocar set vegades «Número de compilació»; després Configuració → Opcions de desenvolupador → activar «Depuració USB»; endollar-lo al Mac i acceptar «Permetre la depuració USB?» (marcant «Permet sempre des d'aquest ordinador»).
 
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.

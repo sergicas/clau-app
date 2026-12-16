@@ -48,6 +48,8 @@ class MainActivity : ComponentActivity() {
         val startLesson = intent.getIntExtra("llico", 0).let { number -> course.allLessons.firstOrNull { it.number == number } }
         intent.getStringExtra("instrument")?.let { prefs.edit().putString(INSTRUMENT, if (it == "piano") Instrument.REAL.name else Instrument.SCREEN.name).apply() }
         val startStep = intent.getIntExtra("pas", 0)
+        // Només per a l'agent provador-android: l'app recorre sola la lliçó (vegeu Provador.kt).
+        val autoplay = intent.getStringExtra("toca")?.takeIf { test }
 
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Theme.ink, background = Theme.paper, surface = Theme.card)) {
@@ -78,8 +80,10 @@ class MainActivity : ComponentActivity() {
                 } else {
                     key(lesson.id) {
                         val runner = remember { LessonRunner(lesson, instrument, prefs) }
+                        current = runner
                         LaunchedEffect(Unit) {
                             if (lesson == startLesson && startStep > 0) runner.goTo(startStep - 1)
+                            if (lesson == startLesson && autoplay != null) Provador(runner, lesson, autoplay).run()
                         }
                         LessonScreen(
                             lesson, runner, course, audio, midi,
@@ -103,5 +107,11 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    private companion object { const val INSTRUMENT = "instrument" }
+    companion object {
+        private const val INSTRUMENT = "instrument"
+
+        /** La lliçó oberta, perquè les captures de PantallesTest puguin anar a cada pas. */
+        @androidx.annotation.VisibleForTesting
+        var current: LessonRunner? = null
+    }
 }

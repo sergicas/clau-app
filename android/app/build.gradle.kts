@@ -47,7 +47,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { it.maxHeapSize = "3g"; it.systemProperty("robolectric.graphicsMode", "NATIVE"); it.systemProperty("roborazzi.test.record", "true")
-            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/") }
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+            // Les lliçons de què PantallesTest.llicons fa una captura de cada pas: -Pllicons=64,65 o -Pllicons=totes.
+            it.systemProperty("clau.llicons", project.findProperty("llicons")?.toString() ?: "") }
     }
 }
 
