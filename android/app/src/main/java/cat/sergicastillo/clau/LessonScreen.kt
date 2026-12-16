@@ -414,7 +414,7 @@ private class LessonUi(
     val scoreRow: Int?
         get() {
             val score = stepScore ?: return null
-            val layout = StaffLayout(score, compact, narrow)
+            val layout = StaffLayout(score, wideFor(score), narrow)
             if (!(layout.rowCount > 1 || (side && onScreen))) return null
             val count = maxOf(score.tones.size, 1)
             return when (val s = step) {
@@ -545,12 +545,12 @@ private class LessonUi(
         val beat = if (step is Step.Rhythm || step is Step.Listen) runner.rhythmBeat else null
         val base = if (score.grand) (if (compact) 6.5f else if (side) 9f else if (roomy) 10.5f else 9f) else (if (compact) 9f else if (side) 13f else if (roomy) 15f else 13f)
         val spacing = if (room != null) fitSpacing(score, base, room) else base
-        val rows = remember(score, compact, narrow) { List(StaffLayout(score, compact, narrow).rowCount) { BringIntoViewRequester() } }
+        val rows = remember(score, compact, roomy, narrow) { List(StaffLayout(score, wideFor(score), narrow).rowCount) { BringIntoViewRequester() } }
         val row = scoreRow
         LaunchedEffect(row) { if (row != null) rows.getOrNull(row)?.bringIntoView() }
         StaffView(
             score, Modifier.background(Theme.card, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
-            current = current, done = done, marks = marks, beat = beat, spacing = spacing, wide = compact, narrow = narrow,
+            current = current, done = done, marks = marks, beat = beat, spacing = spacing, wide = wideFor(score), narrow = narrow,
             rowModifier = { Modifier.bringIntoViewRequester(rows.getOrElse(it) { rows.last() }) },
         )
     }
@@ -560,7 +560,7 @@ private class LessonUi(
      * més petita si no hi cap (dret), però mai tan gran que les notes no hi càpiguen d'ample ni tan petita que no es llegeixi.
      */
     fun fitSpacing(score: Score, base: Float, room: DpSize): Float {
-        val layout = StaffLayout(score, compact, narrow)
+        val layout = StaffLayout(score, wideFor(score), narrow)
         val fit = fitsAt(score, room)
         val notes = layout.systems.maxOf { it.notes.size }
         val bars = if (score.bars) (layout.capacity / layout.meter).toInt() else 0
@@ -574,10 +574,16 @@ private class LessonUi(
 
     /** L'espaiat amb què la partitura sencera omple just l'alçada que té. */
     fun fitsAt(score: Score, room: DpSize): Float {
-        val layout = StaffLayout(score, compact, narrow)
+        val layout = StaffLayout(score, wideFor(score), narrow)
         val rows = layout.rowCount
         return (room.height.value - 12f - 2f * (rows - 1)) / (rows * layout.systemHeight)
     }
+
+    /**
+     * Rengles llargs, sense fer cas dels compassos per rengle de la lliçó (pensats per a un telèfon dret): de costat,
+     * i amb el Fold obert les partitures de dues mans, que hi caben quatre compassos per rengle i així tenen la meitat de sistemes.
+     */
+    fun wideFor(score: Score): Boolean = compact || (roomy && score.grand)
 
     /** El més petit que es pot fer la partitura i que encara es llegeixi bé. */
     fun least(score: Score): Float = if (score.grand) 6.5f else 10f

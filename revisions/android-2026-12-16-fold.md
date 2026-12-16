@@ -239,3 +239,85 @@ Fitxers del Fold: `build/fold-lot1/captures/` (al Mac). Fulls de contactes: `bui
 - La L65 sencera.
 - El Fold tancat (en Sergi l'ha de plegar).
 - El micròfon i el piano per cable.
+
+---
+
+## Tercera volta al Fold: commit 3a185b5 (13:26–13:56)
+
+- **APK:** el release de les 13:23, fet amb 3a185b5.
+- **Mida:** Fold **obert**, 1968 × 2184 px (750 × 832 dp), amb `font_scale` 0,9.
+- **Com s'ha fet:** una lliçó per crida a `fold.sh`, mirant abans que adb veiés el telèfon.
+
+| Lliçó | Dret | De costat | Fitxers |
+|---|---|---|---|
+| 52 | acabada, 0 saltats, cap «MAL» | acabada, 0 saltats, cap «MAL» | `build/fold-3-l52/` |
+| 65 | no provada: el Fold s'havia desconnectat abans | — | — |
+| 47 de costat, 42 dret p18–p20 | no provades | — | — |
+
+- **Jutge del ritme:** totes les voltes de la L52 BÉ, amb 0,143–0,144 s de sortida de so.
+
+### Com han anat els arranjaments, a la L52
+
+**La partitura, obert i dret: hi cap amb dos sistemes, i no amb tres o més.**
+- **Dues mans en dos sistemes, o d'un sistema:** hi caben sencers, amb els cercles de temps i sense el ⌄. Per exemple, `l52-p03`, `p04`, `p06`, `p08`, `p09`, `p11`, `p13`, `p15`, `p17` i `p18-dret` (fulls `full-dret-001` a `-006`). El N1, el N3 i els ⌄ de més de la segona volta estan arreglats per a aquests casos.
+- **Dues mans en tres o quatre sistemes (la peça sencera): encara no hi caben.**
+  - On: `l52-p02-dret`, `l52-p21-dret`, `l52-p22-dret` i `l52-p23-dret` (fulls `full-dret-001`, `-007` i `-008`).
+  - L'espaiat baixa al mínim (6,5) i el teclat es fa petit, però l'últim sistema surt tallat, amb la clau de fa esvaïda o sense.
+  - La partitura és molt petita: els caps de les notes fan uns 2 mm.
+  - És la peça sencera, la que l'alumne ha de llegir abans de tocar. El coordinador ja ho preveia per a la L65 p16, però a la L52 també passa, en quatre passos.
+
+**La partitura, obert i de costat: va bé fins a dos sistemes; amb més, no hi cap.**
+- **Fins a dos sistemes, va bé.** Les partitures s'estiren i omplen la columna, i es veuen grans i senceres (`l52-p03`, `p04`, `p18-costat`). Les d'un sistema de quatre compassos queden limitades per l'amplada i deixen buit a sota (`l52-p17`, `p19`, `p20-costat`), però es llegeixen bé.
+- **N4 (nou, mitjà): les peces senceres de dues mans no hi caben.**
+  - On: `l52-p02-costat`, `l52-p21-costat`, `l52-p22-costat` i `l52-p23-costat` (fulls `full-costat-001` i `-008`).
+  - De costat, la columna esquerra posa dos compassos per rengle, i la peça de 12 compassos fa 6 sistemes. Se'n veuen tres i mig: el quart queda tallat contra el teclat, amb el ⌄.
+  - Per què importa: és la mateixa peça que no hi cap al dret, i de costat és com el text recomana tocar-la («Si toques a la pantalla del telèfon, posa'l de costat»).
+  - Arranjament:
+    - En aquest cas, posar 4 compassos per rengle, que ja hi cabien a la L42 p18–p19 de costat.
+    - O, quan hi ha més de dos sistemes, deixar que es vegin els dos primers sencers i un indicador clar de «desplaça», en lloc d'un tros tallat.
+
+**El xip «mi♭» (L52 p12): arreglat.**
+- On: `zoom-l52-p12-dret.png` i `zoom-l52-p12-costat.png`, a `build/fold-3-l52/`.
+- Els tres xips fan la mateixa alçada i el text és a la mateixa línia.
+- El ♭ es llegeix bé, de l'alçada de la «i». Només és una mica més prim que la lletra en negreta, sense importància.
+
+### La connexió
+
+- **Quan es desconnecta:** el vigilant (`build/vigilant-1.txt`, cada 20 s) va veure el Fold per última vegada a les **13:56:01** i ja no a les **13:56:22**. Això va ser mig minut després que `fold.sh` acabés la L52 i tornés a posar el gir.
+- **Les tres vegades han estat uns 30 minuts.** L'historial de bateria del telèfon (`dumpsys battery`) té un esdeveniment de cable (`current_event 0x40000004`) a cada connexió i desconnexió:
+
+| Volta | Connexió | Desconnexió | Durada |
+|---|---|---|---|
+| 1 | ~11:34 | 12:04:04 | ~30 min |
+| 2 | 12:23:31 | 12:53:31 | 30 min exactes |
+| 3 | 13:26:09 | ~13:56:10 | ~30 min |
+
+- **No és la pantalla ni el bloqueig.**
+  - A totes les línies del vigilant, fins a l'última, el telèfon era `mWakefulness=Awake` i `isKeyguardShowing=false`.
+  - La segona vegada va passar a mitja lliçó, amb l'app en marxa.
+- **No és el Mac adormit.** `pmset` diu `sleep 0`, perquè Amphetamine i altres programes l'impedeixen. El vigilant i les ordres van seguir funcionant.
+- **El telèfon nota que el cable s'ha desconnectat**, i després el corrent de càrrega es torna negatiu (`current_avg` -14999 a les 12:53). El port deixa de donar corrent i dades alhora, i el Mac no veu el telèfon ni a `system_profiler SPUSBDataType`.
+- **Dades que vaig apuntar a les 13:27:**
+  - `stay_on_while_plugged_in` = 2 (només USB), però el telèfon diu `AC powered: true, USB powered: false`: veu el Mac com a carregador de corrent. Per tant, «mantenir la pantalla encesa mentre carrega» no s'hi aplica, i la pantalla s'apaga als 5 minuts (`screen_off_timeout` 300000). Mentre hi ha una lliçó a la pantalla no passa, perquè `LessonScreen` fa servir `keepScreenOn`.
+  - `block_usb_lock=1`: Samsung bloqueja el USB quan el telèfon és bloquejat. Aquest cop no ha estat la causa, perquè no estava bloquejat, però entre tandes llargues podria passar.
+  - Auto Blocker (`rampart_*`): `rampart_blocked_adb_cmd=0`, no bloqueja ordres d'adb.
+  - `sys.usb.config` = `sec_charging,adb`.
+- **Què en penso:** un tall a 30 minuts exactes apunta a una regla de temps, no a res del que fa l'app. Pot ser un concentrador o un cable amb control de càrrega, o una opció de càrrega o de protecció de bateria del telèfon. Des del 12:12 el telèfon té `protection:1` (protecció de la bateria al 100 %).
+- **Per provar-ho**, cal anar canviant una sola cosa cada vegada:
+  - un altre cable, o directament un port del Mac sense concentrador;
+  - desactivar la protecció de la bateria;
+  - posar el USB del telèfon a «Transferència de fitxers».
+- **El registre del sistema del Mac** (`log show`) no ha tornat res des d'aquí.
+
+### Com ha quedat el Fold
+
+- **Gir:** `fold.sh` va tornar a posar `accelerometer_rotation` 1 i `user_rotation` 0 a les 13:55, quan el Fold encara era connectat. El resum diu «gir automàtic restaurat». Després no ho he pogut comprovar, perquè ja no hi era.
+- **Pantalla:** `svc power stayon false` també es va aplicar.
+
+### Què queda per provar al Fold
+
+- La L65 sencera, amb la L65 p16 de tres sistemes.
+- La L47 de costat a partir del pas 6.
+- La L42 dreta, p18–p20, per veure el N1 amb 3a185b5.
+- El Fold tancat, el micròfon i el piano per cable.
+- **Consell:** com que es desconnecta als 30 minuts, cal fer tandes més curtes i, entre tanda i tanda, desendollar i tornar a endollar el cable. Amb aquest temps hi caben unes dues lliçons llargues per connexió: la L52, dreta i de costat, va trigar 25 minuts.
