@@ -182,24 +182,50 @@ struct CourseView: View {
                 Spacer()
                 Text("Lliçons").font(.subheadline).foregroundStyle(Theme.soft)
             }
-            ForEach(Course.levels) { level in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
-                        levelIcon(level, size: 30)
-                        Text("Nivell \(level.number) · \(level.title)")
-                            .font(.headline)
-                            .foregroundStyle(Theme.ink)
-                    }
-                    .padding(.bottom, 2)
-                    ForEach(Course.stages.filter { level.stages.contains($0.id) }) { stage in
-                        indexRow(stage, scroller)
+            // Els nivells l'un al costat de l'altre: es passa d'un a l'altre lliscant de costat.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(Course.levels) { level in
+                        levelCard(level, scroller)
+                            .containerRelativeFrame(.horizontal) { width, _ in min(width * 0.84, 290) }
                     }
                 }
+                .scrollTargetLayout()
             }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollClipDisabled()
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    /// Un nivell de l'índex: el títol i les seves etapes, en una targeta.
+    private func levelCard(_ level: Level, _ scroller: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 10) {
+                levelIcon(level, size: 30)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Nivell \(level.number)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.soft)
+                    Text(level.title)
+                        .font(.headline)
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            .padding(.bottom, 6)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            ForEach(Course.stages.filter { level.stages.contains($0.id) }) { stage in
+                indexRow(stage, scroller)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(color(of: level).opacity(0.5), lineWidth: 1.5))
     }
 
     private func indexRow(_ stage: Stage, _ scroller: ScrollViewProxy) -> some View {
@@ -226,7 +252,6 @@ struct CourseView: View {
                     .foregroundStyle(Theme.soft)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
             }
-            .padding(.leading, 40)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
         }

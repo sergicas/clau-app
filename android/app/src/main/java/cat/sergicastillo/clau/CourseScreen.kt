@@ -1,5 +1,11 @@
 package cat.sergicastillo.clau
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.rememberScrollState
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -186,15 +192,38 @@ private fun Index(course: Course, progress: LessonProgress, onStage: (Int) -> Un
             Spacer(Modifier.weight(1f))
             Text("Lliçons", fontSize = 15.sp, color = Theme.soft)
         }
-        for (level in course.levels) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 2.dp)) {
-                    LevelIcon(level, 30)
-                    Text("Nivell ${level.number} · ${level.title}", fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Theme.ink)
-                }
-                for (stage in course.stages.filter { level.contains(it.id) }) IndexRow(stage, progress) { onStage(stage.id) }
+        // Els nivells l'un al costat de l'altre: es passa d'un a l'altre lliscant de costat.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cardWidth = minOf(maxWidth * 0.84f, 290.dp)
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                for (level in course.levels) LevelCard(level, course, progress, Modifier.width(cardWidth).fillMaxHeight(), onStage)
             }
         }
+    }
+}
+
+/** Un nivell de l'índex: el títol i les seves etapes, en una targeta. */
+@Composable
+private fun LevelCard(level: Level, course: Course, progress: LessonProgress, modifier: Modifier, onStage: (Int) -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier.background(Theme.paper, shape).border(1.5.dp, levelColor(level).copy(alpha = 0.5f), shape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(
+            Modifier.padding(bottom = 6.dp).semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            LevelIcon(level, 30)
+            Column {
+                Text("Nivell ${level.number}", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Theme.soft)
+                Text(level.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Theme.ink)
+            }
+        }
+        for (stage in course.stages.filter { level.contains(it.id) }) IndexRow(stage, progress) { onStage(stage.id) }
     }
 }
 
@@ -205,7 +234,7 @@ private fun IndexRow(stage: Stage, progress: LessonProgress, onClick: () -> Unit
     val last = stage.lessons.lastOrNull()?.number ?: 0
     val state = if (done == stage.lessons.size) ", feta" else if (done > 0) ", $done de ${stage.lessons.size} fetes" else ""
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 40.dp).padding(vertical = 6.dp)
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Etapa ${stage.id}, ${stage.title}, lliçons $first a $last$state" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
