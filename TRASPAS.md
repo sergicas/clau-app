@@ -273,7 +273,8 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
   - `AlumneTest`: un alumne que ho fa tot bé recorre les 65 lliçons a la pantalla i amb piano per cable, amb el rellotge de Robolectric (449 voltes de ritme).
   - `PantallesTest`: captures a les mides del Fold (tancat 411×960 dp, obert 750×832 dp, dret i de costat) a `app/build/captures/`.
   - Maven Central de vegades diu «429» des del núvol: per això `settings.gradle.kts` fa servir primer la còpia de Google.
-- Encara no s'ha provat en un Fold de debò: ni el so (retard de sortida), ni el micròfon, ni el piano per cable.
+- APK 0.1 al Drive d'en Sergi (Clau-0.1.apk). Al Fold (2026-12-16): s'instal·la i s'obre, el so de l'exemple se sent, i el teclat de la pantalla sona i fa passar a la nota següent.
+- Encara no provat al Fold: el micròfon i el piano per cable (en Sergi ho ha deixat per més endavant).
 
 ## Eines útils
 - Al núvol (Linux) no hi ha Xcode, però `proves/prova.sh` i `proves/so.sh` funcionen amb Swift per a Linux: es baixa de download.swift.org (swift-6.0.3, ubuntu24.04) a /opt/swift i `export PATH=/opt/swift/usr/bin:$PATH`. `llico.sh` no, perquè fa servir QuartzCore.
