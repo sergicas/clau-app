@@ -1,6 +1,10 @@
 package cat.sergicastillo.clau
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 
@@ -20,4 +24,11 @@ object Theme {
     val serif = FontFamily.Serif
     /** La lletra de les claus de sol i de fa (Noto Music, llicència OFL). */
     val music = FontFamily(Font(R.font.noto_music))
+
+    /** Un text amb ♭ ♯ ♮ dibuixats amb la lletra musical: amb la d'Android surten minúsculs. */
+    fun musicText(text: String): AnnotatedString = buildAnnotatedString {
+        for (char in text) {
+            if (char == '♭' || char == '♯' || char == '♮') withStyle(SpanStyle(fontFamily = music)) { append(char) } else append(char)
+        }
+    }
 }

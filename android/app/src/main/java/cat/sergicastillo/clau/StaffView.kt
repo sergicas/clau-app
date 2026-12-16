@@ -38,7 +38,8 @@ import kotlin.math.min
  * Un pentagrama (o dos, per a les dues mans) amb clau i notes, dibuixat a mà. És StaffView.swift traduït:
  * si canvia el dibuix d'una app, cal canviar el de l'altra.
  */
-class StaffLayout(val score: Score, val wide: Boolean) {
+/** `narrow`: el pentagrama de dues mans té poc ample (el Fold tancat i dret): cada rengle porta la meitat de temps. */
+class StaffLayout(val score: Score, val wide: Boolean, val narrow: Boolean = false) {
     class Placed(val index: Int, val tone: Tone, val start: Double, val size: Double)
     class System(val notes: MutableList<Placed> = mutableListOf(), var total: Double = 0.0, var isFirst: Boolean = false, var isLast: Boolean = false)
 
@@ -47,8 +48,9 @@ class StaffLayout(val score: Score, val wide: Boolean) {
     val capacity: Double
         get() {
             val rowBeats = score.rowBeats
-            if (rowBeats != null && !wide) return rowBeats.toDouble()
             val single = if (score.meter == 3) 6.0 else 8.0
+            if (narrow && score.grand && score.bars) return min(rowBeats?.toDouble() ?: single, single)
+            if (rowBeats != null && !wide) return rowBeats.toDouble()
             val whole = score.tones.sumOf { it.beats }
             if (score.grand && score.bars && whole <= single + 0.001) return max(meter, ceil(whole / meter) * meter)
             return if (score.grand) 2 * single else single
@@ -99,9 +101,10 @@ fun StaffView(
     beat: Double? = null,
     spacing: Float = 9.5f,
     wide: Boolean = false,
+    narrow: Boolean = false,
     rowModifier: (Int) -> Modifier = { Modifier },
 ) {
-    val layout = StaffLayout(score, wide)
+    val layout = StaffLayout(score, wide, narrow)
     val measurer = rememberTextMeasurer()
     val notes = score.tones.joinToString(", ") { if (it.rest) "silenci" else it.name }
     val name = if (score.grand) "Pentagrama de les dues mans" else if (score.bass) "Pentagrama en clau de fa" else "Pentagrama"
@@ -210,6 +213,17 @@ private class StaffPainter(
         scope.drawText(result, topLeft = Offset(center.x - result.size.width / 2f, center.y - result.size.height / 2f))
     }
 
+    /**
+     * ♭ ♯ ♮ amb la lletra Noto Music, com les claus: l'em fa 4 espais. La línia de base va mig espai (una mica menys
+     * per al bemoll, que té la panxa a baix) sota l'altura de la nota, perquè el signe quedi centrat a la nota.
+     */
+    private fun accidental(sign: String, centerX: Float, centerY: Float, color: Color) {
+        val style = TextStyle(color = color, fontSize = with(scope) { (4 * s).toSp() }, fontFamily = Theme.music)
+        val result = measurer.measure(sign, style)
+        val baseline = centerY + (if (sign == "♭") 0.4f else 0.52f) * s
+        scope.drawText(result, topLeft = Offset(centerX - result.size.width / 2f + 0.1f * s, baseline - result.firstBaseline))
+    }
+
     fun draw(system: StaffLayout.System, width: Float) {
         val lineColor = Theme.soft
         var left = if (score.numbered) 2.2f * s else 0.4f * s
@@ -282,7 +296,7 @@ private class StaffPainter(
         for (note in system.notes) {
             var pad = 0f
             if (flagged(note)) pad += (if (endsBar(note)) 1.4f else 0.8f) * s
-            if (dotted(note) && endsBar(note)) pad += 0.5f * s
+            if (dotted(note)) pad += (if (endsBar(note)) 0.5f else 0.6f) * s
             if (endsBar(note) && beamed.any { it.index == note.index }) pad += 0.5f * s
             tailPads[note.index] = pad
         }
@@ -489,8 +503,7 @@ private class StaffPainter(
         val ry = 0.44f * s
 
         if (sign != null) {
-            val lift = if (sign == "♭") 0.3f * s else if (sign == "♯") 0.15f * s else 0f
-            text(sign, Offset(x - 1.55f * s, centerY - lift), 2.3f * s, color, family = Theme.serif)
+            accidental(sign, x - 1.55f * s, centerY, color)
         }
         val ledgers = mutableListOf<Int>()
         if (position <= -2) { var l = -2; while (l >= position) { ledgers.add(l); l -= 2 } }

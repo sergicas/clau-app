@@ -127,7 +127,9 @@ fun LessonScreen(
         val side = compact || (roomy && maxWidth > maxHeight)
         // El teclat, tan alt com es pugui sense tapar la partitura.
         val keyboardHeight = if (compact) 178.dp else if (roomy) (maxHeight * 0.28f).coerceIn(180.dp, 240.dp) else 240.dp
-        val ui = LessonUi(lesson, runner, course, audio, compact, roomy, side, keyboardHeight, onClose, onNext)
+        // El Fold tancat i dret: la partitura de dues mans va de dos en dos compassos, i hi ha poca alçada per a tot.
+        val narrow = !side && maxWidth < 480.dp
+        val ui = LessonUi(lesson, runner, course, audio, compact, roomy, side, narrow, keyboardHeight, onClose, onNext)
         Column(Modifier.fillMaxSize()) {
             with(ui) {
                 when {
@@ -148,6 +150,7 @@ private class LessonUi(
     val compact: Boolean,
     val roomy: Boolean,
     val side: Boolean,
+    val narrow: Boolean,
     val keyboardHeight: Dp,
     val onClose: () -> Unit,
     val onNext: (Lesson) -> Unit,
@@ -286,7 +289,7 @@ private class LessonUi(
                         val scroll = rememberScrollState()
                         LaunchedEffect(runner.stepIndex) { scroll.scrollTo(0) }
                         Box(Modifier.weight(1f, fill = false).heightIn(min = 58.dp)) {
-                            Text(step.text, Modifier.verticalScroll(scroll), fontFamily = Theme.serif, fontSize = if (compact) 16.sp else 19.sp, color = Theme.ink, lineHeight = if (compact) 21.sp else 26.sp)
+                            Text(Theme.musicText(step.text), Modifier.verticalScroll(scroll), fontFamily = Theme.serif, fontSize = if (compact) 16.sp else 19.sp, color = Theme.ink, lineHeight = if (compact) 21.sp else 26.sp)
                             MoreBelow(scroll, Modifier.align(Alignment.BottomCenter), small = true)
                         }
                     }
@@ -334,10 +337,13 @@ private class LessonUi(
             ) {
                 Column(Modifier.widthIn(max = if (roomy) 760.dp else 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { StepStatus() }
             }
-            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(keyboardHeight))
+            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(if (tight) 196.dp else keyboardHeight))
             Footer()
         }
     }
+
+    /** Dret, amb el Fold tancat i partitura: tot una mica més petit, perquè la partitura es vegi sencera. */
+    val tight: Boolean get() = narrow && onScreen && stepScore != null
 
     /** De costat, amb partitura, el text del pas va a la columna dels botons i la partitura queda sola a l'esquerra. */
     val sideText: Boolean get() = stepScore != null
@@ -370,7 +376,7 @@ private class LessonUi(
     val scoreRow: Int?
         get() {
             val score = stepScore ?: return null
-            val layout = StaffLayout(score, compact)
+            val layout = StaffLayout(score, compact, narrow)
             if (!(layout.rowCount > 1 || (side && onScreen))) return null
             val count = maxOf(score.tones.size, 1)
             return when (val s = step) {
@@ -456,9 +462,9 @@ private class LessonUi(
     @Composable
     fun StepText() {
         Text(
-            step.text, fontFamily = Theme.serif, color = Theme.ink,
-            fontSize = if (compact && onScreen) 20.sp else if (roomy) 24.sp else 22.sp,
-            lineHeight = if (compact && onScreen) 26.sp else if (roomy) 32.sp else 30.sp,
+            Theme.musicText(step.text), fontFamily = Theme.serif, color = Theme.ink,
+            fontSize = if (compact && onScreen) 20.sp else if (tight) 19.sp else if (roomy) 24.sp else 22.sp,
+            lineHeight = if (compact && onScreen) 26.sp else if (tight) 25.sp else if (roomy) 32.sp else 30.sp,
         )
     }
 
@@ -499,13 +505,13 @@ private class LessonUi(
             }
         }
         val beat = if (step is Step.Rhythm || step is Step.Listen) runner.rhythmBeat else null
-        val spacing = if (score.grand) (if (compact) 6.5f else if (side) 9f else if (roomy) 9.5f else 9f) else (if (compact) 9f else if (side) 13f else if (roomy) 14f else 13f)
-        val rows = remember(score, compact) { List(StaffLayout(score, compact).rowCount) { BringIntoViewRequester() } }
+        val spacing = if (score.grand) (if (compact) 6.5f else if (side) 9f else if (roomy) 10.5f else 9f) else (if (compact) 9f else if (side) 13f else if (roomy) 15f else 13f)
+        val rows = remember(score, compact, narrow) { List(StaffLayout(score, compact, narrow).rowCount) { BringIntoViewRequester() } }
         val row = scoreRow
         LaunchedEffect(row) { if (row != null) rows.getOrNull(row)?.bringIntoView() }
         StaffView(
             score, Modifier.background(Theme.card, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
-            current = current, done = done, marks = marks, beat = beat, spacing = spacing, wide = compact,
+            current = current, done = done, marks = marks, beat = beat, spacing = spacing, wide = compact, narrow = narrow,
             rowModifier = { Modifier.bringIntoViewRequester(rows.getOrElse(it) { rows.last() }) },
         )
     }
@@ -531,7 +537,7 @@ private class LessonUi(
                 val done = index < runner.goalIndex || runner.stepComplete
                 val current = index == runner.goalIndex && !runner.stepComplete
                 Text(
-                    goal.label,
+                    Theme.musicText(goal.label),
                     Modifier.background(if (done) Theme.sage else if (current) Theme.brass.copy(alpha = 0.35f) else Theme.card, CircleShape)
                         .border(if (current) 2.dp else 1.dp, if (current) Theme.brass else Theme.line, CircleShape)
                         .padding(horizontal = if (small) 10.dp else 13.dp, vertical = if (small) 5.dp else 8.dp),
@@ -564,7 +570,7 @@ private class LessonUi(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val color = if (mark == RhythmJudge.Mark.PENDING) (if (tone.rest) Theme.soft else Theme.ink) else Theme.card
-                    Text(if (tone.rest) "–" else tone.name, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (small) 17.sp else 20.sp, color = color)
+                    Text(Theme.musicText(if (tone.rest) "–" else tone.name), fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (small) 17.sp else 20.sp, color = color)
                     Text(beatsLabel(tone.written), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = color.copy(alpha = color.alpha * 0.75f))
                 }
             }
