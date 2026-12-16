@@ -193,14 +193,14 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
         Level(number: 1, title: "Inicial", summary: "Trobar les notes, tocar a temps i llegir-les", stages: 1...4),
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
-        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords: el piano de Mozart", stages: 12...12),
+        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, i tonalitats noves", stages: 12...13),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -2852,6 +2852,165 @@ enum Course {
             bothRhythm("Toca-la.", sonatinaB, rounds: 1, fingers: noFingers),
             bothRhythm("Tota sencera: la primera part, la del mig i la primera un altre cop, que acaba a l'acord de do. Si s'encalla, no passa res: ja la saps a trossos.", sonatinaTota, rounds: 1, fingers: noFingers),
             bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", sonatinaTota, rounds: 1, fingers: noFingers, bpm: 80),
+        ],
+        isPiece: true
+    )
+
+
+    // MARK: Etapa 13 · Nivell 4
+
+    static let stage13 = Stage(
+        id: 13,
+        title: "Tonalitats noves",
+        summary: "Les escales de re i de fa, amb tecles negres",
+        lessons: [escalaRe, canon, frereJacques]
+    )
+
+    /// Un teclat per a les escales noves: les tecles marcades, amb el nom i el dit. Amb `flat`, les negres es diuen pel bemoll.
+    private static func keyKeys(_ marked: [Int], fingers: [Int: Int], flat: Bool = false, low: Int, high: Int, _ score: Score? = nil) -> Keyboard {
+        var keyboard = Keyboard(low: low, high: high, marked: marked, fingers: fingers.filter { marked.contains($0.key) })
+        if flat { keyboard.flats = Set(marked.filter(Music.isBlack).map(Music.pitchClass)) }
+        if score == nil || score?.names == true {
+            for key in marked { keyboard.names[key] = Music.name(key, flat: flat) }
+        }
+        keyboard.score = score
+        return keyboard
+    }
+
+    // 69
+    /// L'escala de re major amb la dreta: 1, 2, 3, el polze per sota al sol, i 1, 2, 3, 4, 5.
+    private static let reScale = [62, 64, 66, 67, 69, 71, 73, 74]
+    private static let reFingersRight = [62: 1, 64: 2, 66: 3, 67: 1, 69: 2, 71: 3, 73: 4, 74: 5]
+    private static let reBaix = mel("d4 e4 f#4 g4")
+    private static let reDalt = mel("g4 a4 b4 c#5 d5:4")
+    private static let reAmunt = mel("d4 e4 f#4 g4 a4 b4 c#5 d5")
+    private static let reAnarTornar = reAmunt + mel("c#5 b4 a4 g4 f#4 e4 d4:2")
+    private static func reKeys(_ marked: [Int], _ score: Score? = nil) -> Keyboard {
+        keyKeys(marked, fingers: reFingersRight, low: 62, high: 74, score)
+    }
+    private static func reRhythm(_ text: String, _ notes: [Tone], _ marked: [Int], names: Bool = false, rounds: Int = 2) -> Step {
+        .rhythm(text: text, tones: notes, bpm: 60, rounds: rounds, keyboard: reKeys(marked, bars(notes, names: names)))
+    }
+    private static func reListen(_ text: String, _ notes: [Tone], _ marked: [Int], names: Bool = false) -> Step {
+        .listen(text: text, tones: notes, bpm: 60, keyboard: reKeys(marked, bars(notes, names: names)), pulse: true)
+    }
+    /// Del re al la, el polze no es mou: re, fa♯ i la passen a do♯, mi i la.
+    private static let laFingers = [49: 5, lE: 3, lA: 1]
+    private static let reLa = four(leftD) + four(leftA) + four(leftD) + four(leftA)
+    private static let reCancoMel = mel("d4 e4 f#4 g4 | a4:2 f#4:2 | g4 e4 c#5 e4 | d4:4")
+    private static let reCanco = song(reCancoMel, play([leftD, leftD, leftA], .alberti) + [(leftD, .held)])
+
+    static let escalaRe = Lesson(
+        id: "13-escala-re", number: 69,
+        title: "L'escala de re major",
+        summary: "Una escala amb dues tecles negres",
+        minutes: 9,
+        steps: [
+            .look(text: "Fins ara, les escales anaven de do a do per les blanques. Si comences al re, perquè soni igual de contenta calen dues tecles negres: el fa sostingut i el do sostingut. És l'escala de re major, la de moltes peces de violí. Els dits, com la de do: 1, 2, 3, el polze per sota, i 1, 2, 3, 4, 5.",
+                  picture: .keyboard(reKeys(reScale))),
+            .play("Sense pols: busca les dues tecles negres, el fa sostingut amb el dit 3 i el do sostingut amb el 4.",
+                  [Goal(accept: .exact(66), label: "fa♯", key: 66), Goal(accept: .exact(73), label: "do♯", key: 73)],
+                  rounds: 3, keyboard: reKeys([66, 73])),
+            reRhythm("La primera meitat: re, mi, fa sostingut, i el polze passa per sota cap al sol.", reBaix, [62, 64, 66, 67], names: true),
+            reRhythm("La segona: del sol al re de dalt. El dit 4 toca el do sostingut i el 5 aguanta el re.", reDalt, [67, 69, 71, 73, 74], names: true),
+            reListen("L'escala sencera, pujant.", reAmunt, reScale, names: true),
+            reRhythm("Toca-la.", reAmunt, reScale, names: true),
+            reRhythm("Anar i tornar. De baixada, el dit 3 passa per sobre del polze, del sol al fa sostingut.", reAnarTornar, reScale, rounds: 1),
+            chordNotes("L'acord de re amb l'esquerra, d'una en una: re, fa sostingut i la.", leftD, flat: false, fingers: reFingers),
+            chordNotes("I el de la major: do sostingut, mi i la. El polze no es mou: és el mateix la.", leftA, flat: false, fingers: laFingers),
+            chordRhythm("Re i la, quatre de cada, dues vegades. Al canvi, només baixen el dit 5 i el 3.", reLa, [49, lD, lE, 54, lA], fingers: reFingers.merging(laFingers) { first, _ in first }),
+            bothListen("Una melodia curta en re, amb el baix d'Alberti a l'esquerra: re, re, la i re.", reCanco, fingers: noFingers),
+            bothRhythm("Toca-la.", reCanco, fingers: noFingers),
+        ]
+    )
+
+    // 70 · Cànon en re (Johann Pachelbel, cap al 1680)
+    /// El baix del cànon: vuit notes que es repeteixen sempre. El sisè re va amunt i no avall, perquè l'esquerra no baixi tant.
+    private static let canonBaix = [50, 45, 47, 42, 43, 50, 43, 45]
+    private static let canonA = mel("f#5:2 e5:2 d5:2 c#5:2 b4:2 a4:2 b4:2 c#5:2")
+    private static let canonB = mel("d5:2 c#5:2 b4:2 a4:2 g4:2 f#4:2 g4:2 e4:2")
+    /// L'esquerra toca cada nota del baix dues vegades, a cada cop: així el pols no es perd mentre la dreta aguanta.
+    private static let canonCops = play(canonBaix.flatMap { [[$0], [$0]] }, .held)
+    private static let canonBaixSol = song([], canonCops, meter: 1)
+    private static let canonPrimera = song(canonA, canonCops, meter: 1)
+    private static let canonSegona = song(canonB, canonCops, meter: 1)
+    /// Les notes d'una frase, sense pols: per trobar-les abans de tocar-les a temps.
+    private static func canonNotes(_ text: String, _ line: [Tone]) -> Step {
+        .play(text, line.map { Goal(accept: .exact($0.midi), label: Music.name($0.midi), key: $0.midi) }, rounds: 2,
+              keyboard: Keyboard(low: 62, high: 79, marked: Array(Set(line.map(\.midi))).sorted()))
+    }
+    private static let canonFi = song(mel("d5:4"), [([50, 54, 57], .held)])
+    private static let canonTot = canonPrimera + canonSegona + canonFi
+
+    static let canon = Lesson(
+        id: "13-canon", number: 70,
+        title: "El cànon de Pachelbel",
+        summary: "Un baix de vuit notes que no para mai",
+        minutes: 12,
+        steps: [
+            .look(text: "Johann Pachelbel el va escriure fa més de tres-cents anys, i encara sona a moltes bodes. Tot el cànon és a sobre d'un baix de vuit notes que es repeteix sempre: re, la, si, fa sostingut, sol, re, sol, la. Al de debò, tres violins hi toquen la mateixa melodia, cadascun una mica més tard que l'anterior. Aquí, l'esquerra fa el baix, a cada cop, i la dreta les dues primeres frases. Està en re: els fa i els do són sostinguts. Toca-ho de costat.",
+                  picture: .symbol("music.note.list")),
+            bothListen("Escolta-ho.", canonTot, fingers: noFingers, bpm: 60),
+            bothRhythm("L'esquerra sola: el baix, cada nota dues vegades, una a cada cop.", canonBaixSol, fingers: noFingers),
+            canonNotes("Sense pols: les vuit notes de la primera frase, amb la dreta. Baixa des del fa sostingut.", canonA),
+            bothListen("La primera frase, amb les dues mans. L'esquerra toca a cada cop; la dreta, un cop sí i un no.", canonPrimera, fingers: noFingers),
+            bothRhythm("Toca-la.", canonPrimera, rounds: 1, fingers: noFingers),
+            canonNotes("Sense pols: les de la segona frase, començant al re.", canonB),
+            bothListen("La segona frase, amb les dues mans. El baix és el mateix.", canonSegona, fingers: noFingers),
+            bothRhythm("Toca-la.", canonSegona, rounds: 1, fingers: noFingers),
+            bothRhythm("Les dues frases seguides, i l'acord de re per acabar.", canonTot, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", canonTot, rounds: 1, fingers: noFingers, bpm: 72),
+        ],
+        isPiece: true
+    )
+
+    // 71 · «Frère Jacques» (cançó popular francesa), en fa major
+    /// L'escala de fa major amb la dreta: 1, 2, 3, 4 (el si bemoll) i el polze per sota al do, i 1, 2, 3, 4.
+    private static let faScale = [65, 67, 69, 70, 72, 74, 76, 77]
+    private static let faFingers = [65: 1, 67: 2, 69: 3, 70: 4, 72: 1, 74: 2, 76: 3, 77: 4]
+    private static let faBaix = mel("f4 g4 a4 bb4 c5:4")
+    private static let faAmunt = mel("f4 g4 a4 bb4 c5 d5 e5 f5")
+    private static let faAnarTornar = faAmunt + mel("e5 d5 c5 bb4 a4 g4 f4:2")
+    private static func faKeys(_ marked: [Int], _ score: Score? = nil) -> Keyboard {
+        keyKeys(marked, fingers: faFingers, flat: true, low: 60, high: 77, score)
+    }
+    private static func faRhythm(_ text: String, _ notes: [Tone], _ marked: [Int], names: Bool = false, rounds: Int = 2) -> Step {
+        .rhythm(text: text, tones: notes, bpm: 60, rounds: rounds, keyboard: faKeys(marked, bars(notes, names: names)))
+    }
+    private static let jacquesMel = mel("""
+        f4 g4 a4 f4 | f4 g4 a4 f4 | a4 bb4 c5:2 | a4 bb4 c5:2 |
+        c5:0.5 d5:0.5 c5:0.5 bb4:0.5 a4 f4 | c5:0.5 d5:0.5 c5:0.5 bb4:0.5 a4 f4 | f4 c4 f4:2 | f4 c4 f4:2
+        """)
+    /// L'acord de fa amb l'esquerra, des del fa greu: fa, la, do. El baix a l'u i al tres, la resta al dos i al quatre.
+    private static let leftFRoot = [41, 45, 48]
+    private static let jacquesTot = song(jacquesMel, play(Array(repeating: leftFRoot, count: 7), .oomPah) + [(leftFRoot, .held)])
+    private static let jacquesEsquerra = song([], play(Array(repeating: leftFRoot, count: 2), .oomPah))
+
+    static let frereJacques = Lesson(
+        id: "13-jacques", number: 71,
+        title: "Frère Jacques",
+        summary: "L'escala de fa i una cançó francesa",
+        minutes: 12,
+        steps: [
+            .look(text: "L'escala de fa major també té una tecla negra, però aquesta es diu pel bemoll: el si bemoll. Els dits canvien: 1, 2, 3 i 4, i el polze passa per sota després del dit 4, cap al do. Després, 1, 2, 3 i 4 fins al fa de dalt.",
+                  picture: .keyboard(faKeys(faScale))),
+            .play("Sense pols: busca el si bemoll amb el dit 4.",
+                  [Goal(accept: .exact(70), label: "si♭", key: 70)], rounds: 3, keyboard: faKeys([69, 70, 72])),
+            faRhythm("La primera meitat: fa, sol, la, si bemoll, i el polze passa per sota cap al do.", faBaix, [65, 67, 69, 70, 72], names: true),
+            faRhythm("L'escala sencera, pujant.", faAmunt, faScale, names: true),
+            faRhythm("Anar i tornar. De baixada, el dit 4 passa per sobre del polze, del do al si bemoll.", faAnarTornar, faScale, rounds: 1),
+            .look(text: "«Frère Jacques» és una cançó francesa que es canta en cànon, com el de Pachelbel: cada veu entra dos compassos més tard. Aquí la toques sola, en fa major, amb el si bemoll. L'esquerra fa l'acord de fa tota l'estona, en «um-pa»: el fa greu a l'u i al tres, i el la i el do al dos i al quatre. Toca-la de costat.",
+                  picture: .symbol("bell.fill")),
+            bothListen("Escolta-la.", jacquesTot, fingers: noFingers, bpm: 72),
+            handRhythm("La primera meitat, amb la dreta. Cada frase surt dues vegades.", measures(jacquesMel, 0..<4), fingers: noFingers),
+            handRhythm("La segona meitat. Les corxeres, dues a cada cop; al final, el do de sota.", measures(jacquesMel, 4..<8), fingers: noFingers),
+            bothRhythm("L'esquerra sola: fa a l'u i al tres, la i do al dos i al quatre.", jacquesEsquerra, fingers: [41: 5, 45: 3, 48: 1]),
+            bothListen("La primera meitat, amb les dues mans.", measures(jacquesTot, 0..<4), fingers: noFingers),
+            bothRhythm("Toca-la.", measures(jacquesTot, 0..<4), fingers: noFingers),
+            bothListen("La segona meitat.", measures(jacquesTot, 4..<8), fingers: noFingers),
+            bothRhythm("Toca-la.", measures(jacquesTot, 4..<8), fingers: noFingers),
+            bothRhythm("Tota sencera. Si s'encalla, no passa res: ja la saps a trossos.", jacquesTot, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", jacquesTot, rounds: 1, fingers: noFingers, bpm: 80),
         ],
         isPiece: true
     )
