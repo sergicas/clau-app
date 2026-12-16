@@ -261,6 +261,16 @@
 - Lliçó: a dalt, «Lliçó N · Pas X de Y ⌄». Tocant-lo, un menú amb tots els passos (número i començament del text) per anar a qualsevol (`LessonRunner.go(to:)`). En Sergi no sabia quin era «el pas 11»: a l'app no hi havia números. Instal·lat (ceb781e).
 - Volta del provador a l'iPhone (L58, L63, L64, L65): `revisions/iphone-2026-12-09.md`. De costat, als passos amb partitura, el text del pas no es veia (la columna de la dreta no tenia alçada). Ara, de costat i tocant a la pantalla, la capçalera va només damunt de la partitura, la columna comença a dalt, el text té un mínim d'alçada (`.callout`), els botons són més baixos (`.controlSize(.small)` a `PrimaryButton`/`SecondaryButton`) i, a escoltar, «▶» i «Ara jo» van l'un al costat de l'altre. Vist a l'iPhone amb la L64 de costat (f169380): el text es veu sencer (tres o quatre ratlles), sense fletxa al damunt; als passos de tocar, «Comença» i «Salta» (curt; l'etiqueta d'accessibilitat continua sent «Salta aquest pas») van en una fila. Silenci d'un cop i mig (o tres) amb punt. Corxeres unides per pentagrama, també la de l'esquerra que és `also` de la dreta (Per a Elisa). «premudes» (només proves) a baix a la dreta. Pendent: la franja buida dret, sota la velocitat (P2).
 
+## Índex horitzontal i nivell 4 començat (2026-12-16)
+- Índex: cada nivell és una targeta amb les seves etapes, i es passa d'una a l'altra lliscant de costat (`CourseView.levelCard`, `CourseScreen.LevelCard`). Compilat; a l'iPhone encara no s'ha vist.
+- Nivell 4 «Concert» (negre, estrella), etapa 12 «El baix d'Alberti»: nou `Comp.alberti` (baix, dalt, mig, dalt, de mig en mig cop; amb `song(..., meter: 2)` canvia d'acord a cada mig compàs).
+  - L66 «El baix d'Alberti»: do, fa i sol desplegats, amb números de dit a l'esquerra; després la dreta hi posa notes llargues.
+  - L67 «Ah, vous dirai-je, maman» (popular francesa, domini públic; la melodia d'«Estrelleta»): 12 compassos, acords a cada mig compàs.
+  - L68 «Sonatina en do» (peça pròpia): A, B (acaba al sol), A.
+  - `proves/prova.sh`, `proves/llico.sh 66/67/68`, `proves/alumne.sh` (cap avís de les noves), `proves/android.sh 66,67,68` (AlumneTest 492 voltes): tot bé. `curs.json` exportat (68 lliçons).
+  - Pendent: veure-les a l'iPhone i al Fold; més etapes del nivell 4.
+- Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
+
 ## Clau per a Android (2026-12-14)
 En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Google Play. Res a Google Play sense el seu sí.
 - Codi a `android/` (Kotlin + Compose, minSdk 29). Les lliçons no es copien a mà: `proves/exporta.sh` treu `Course.swift` a `android/app/src/main/assets/curs.json`. **Cada cop que canviï una lliçó, cal tornar-lo a passar.**

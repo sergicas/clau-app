@@ -184,7 +184,8 @@ struct Level: Identifiable {
         switch number {
         case 1: return "gauge.with.dots.needle.0percent"
         case 2: return "gauge.with.dots.needle.50percent"
-        default: return "gauge.with.dots.needle.100percent"
+        case 3: return "gauge.with.dots.needle.100percent"
+        default: return "star.fill"
         }
     }
 }
@@ -192,13 +193,14 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
         Level(number: 1, title: "Inicial", summary: "Trobar les notes, tocar a temps i llegir-les", stages: 1...4),
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
+        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords: el piano de Mozart", stages: 12...12),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -2124,6 +2126,8 @@ enum Course {
         case bassFirst
         /// Tres per quatre: el baix a l'u, la resta de l'acord al dos i al tres.
         case waltz
+        /// El baix d'Alberti: les notes de l'acord d'una en una, de mig en mig cop: la de baix, la de dalt, la del mig i la de dalt.
+        case alberti
 
         /// Les notes de l'esquerra d'un compàs: on comencen, quines tecles i quant duren.
         func hits(_ keys: [Int], meter: Double) -> [(at: Double, keys: [Int], length: Double)] {
@@ -2141,6 +2145,9 @@ enum Course {
             case .beats: return (0..<Int(meter)).map { (Double($0), keys, 1) }
             case .bassFirst: return [(0, low, meter), (1, upper, meter - 1)]
             case .waltz: return [(0, low, 1), (1, upper, 1), (2, upper, 1)]
+            case .alberti:
+                let order = [keys[0], keys.last!, keys[1], keys.last!]
+                return (0..<Int(meter * 2)).map { (Double($0) / 2, [order[$0 % 4]], 0.5) }
             }
         }
     }
@@ -2706,7 +2713,7 @@ enum Course {
         summary: "Pop amb síncopes: notes que cauen entre cops",
         minutes: 16,
         steps: [
-            .look(text: "L'última, feta per a Clau, sona com una cançó de ràdio de nit. Té síncopes: notes que no cauen sobre el cop, sinó entremig. A l'estrofa, la dreta entra sempre mig cop tard, amb tres notes repetides, mentre l'esquerra fa el ritme del pop. A la tornada, l'esquerra marca els quatre cops i la dreta fa un silenci curt abans de cada salt. Trenta-dos compassos.",
+.look(text: "L'última del nivell 3, feta per a Clau, sona com una cançó de ràdio de nit. Té síncopes: notes que no cauen sobre el cop, sinó entremig. A l'estrofa, la dreta entra sempre mig cop tard, amb tres notes repetides, mentre l'esquerra fa el ritme del pop. A la tornada, l'esquerra marca els quatre cops i la dreta fa un silenci curt abans de cada salt. Trenta-dos compassos.",
                   picture: .symbol("moon.haze.fill")),
             bothListen("Escolta-la a la seva velocitat.", ciutatTota, fingers: noFingers, bpm: 100),
             handRhythm("L'entrada de l'estrofa, amb la dreta: silenci de mig cop i tres notes repetides. Dos compassos.", measures(ciutatEstrofaMel, 0..<2), fingers: noFingers, bpm: 80),
@@ -2727,6 +2734,128 @@ enum Course {
         ],
         isPiece: true
     )
+
+    // MARK: Etapa 12 · Nivell 4
+
+    static let stage12 = Stage(
+        id: 12,
+        title: "El baix d'Alberti",
+        summary: "L'esquerra desplega l'acord, nota a nota",
+        lessons: [alberti, vousDiraiJe, sonatina]
+    )
+
+    // 66
+    /// Els dits de l'esquerra per als tres acords desplegats: el 5 a baix, el polze a dalt; al de fa, el 2 al fa.
+    private static let albertiFingers = [lC: 5, lE: 3, lG: 1, lF: 2, lA: 1, 47: 5, lD: 3, C: 1, D: 2, E: 3, F: 4, G: 5]
+    private static let albertiDo = song([], play([leftC, leftC], .alberti) + [(leftC, .held)])
+    private static let albertiFa = song([], play([leftF, leftF], .alberti) + [(leftF, .held)])
+    private static let albertiSol = song([], play([leftG, leftG], .alberti) + [(leftG, .held)])
+    private static let albertiTres = song([], play([leftC, leftF, leftG], .alberti) + [(leftC, .held)])
+    private static let albertiLlargues = song(mel("e4:4 f4:4 d4:4 c4:4"), play([leftC, leftF, leftG], .alberti) + [(leftC, .held)])
+    private static let albertiBlanques = song(mel("e4:2 g4:2 f4:2 a4:2 d4:2 f4:2 e4:4"), play([leftC, leftF, leftG], .alberti) + [(leftC, .held)])
+
+    static let alberti = Lesson(
+        id: "12-alberti", number: 66,
+        title: "El baix d'Alberti",
+        summary: "Un acord, nota a nota: baix, dalt, mig, dalt",
+        minutes: 10,
+        steps: [
+            .look(text: "Al nivell 4, l'esquerra ja no toca els acords plens: els desplega. El baix d'Alberti en toca les notes d'una en una, de mig en mig cop: la de baix, la de dalt, la del mig i la de dalt. Amb el do: do, sol, mi, sol. Porta el nom de Domenico Alberti, un músic italià; Mozart i Haydn el feien servir molt. Toca-ho de costat.",
+                  picture: .keyboard(chordKeys(leftC, right: false, flat: false, fingers: [lC: 5, lE: 3, lG: 1]))),
+            bothListen("Escolta'l amb l'acord de do: do, sol, mi, sol, dues vegades a cada compàs. Al final, l'acord sencer.", albertiDo, fingers: albertiFingers),
+            bothRhythm("Toca'l. Dit 5, polze, dit 3, polze: la mà no es mou, només els dits.", albertiDo, fingers: albertiFingers),
+            bothListen("Amb l'acord de fa, el dit 5 no es mou del do: do, la, fa, la.", albertiFa, fingers: albertiFingers),
+            bothRhythm("Toca'l.", albertiFa, fingers: albertiFingers),
+            bothListen("Amb el de sol, el dit 5 baixa al si: si, sol, re, sol.", albertiSol, fingers: albertiFingers),
+            bothRhythm("Toca'l.", albertiSol, fingers: albertiFingers),
+            bothListen("Do, fa i sol, un compàs de cada, i acaba a l'acord de do.", albertiTres, fingers: albertiFingers),
+            bothRhythm("Toca-ho. Als canvis, el polze és el que menys es mou.", albertiTres, fingers: albertiFingers),
+            bothListen("Ara amb la dreta: una nota llarga a cada compàs, mi, fa, re i do, mentre l'esquerra desplega.", albertiLlargues, fingers: albertiFingers),
+            bothRhythm("Toca-ho. La dreta entra amb el primer do de l'esquerra i s'aguanta.", albertiLlargues, fingers: albertiFingers),
+            bothListen("I ara dues notes a cada compàs, a la dreta.", albertiBlanques, fingers: albertiFingers),
+            bothRhythm("Toca-ho.", albertiBlanques, rounds: 1, fingers: albertiFingers),
+        ]
+    )
+
+    // 67 · «Ah! vous dirai-je, maman» (cançó popular francesa; Mozart en va fer dotze variacions)
+    private static let vousMel = mel("""
+        c4 c4 g4 g4 | a4 a4 g4:2 | f4 f4 e4 e4 | d4 d4 c4:2 |
+        g4 g4 f4 f4 | e4 e4 d4:2 | g4 g4 f4 f4 | e4 e4 d4:2 |
+        c4 c4 g4 g4 | a4 a4 g4:2 | f4 f4 e4 e4 | d4 d4 c4:2
+        """)
+    /// Un acord a cada mig compàs: el baix d'Alberti en fa quatre notes.
+    private static let vousAcords = [leftC, leftC, leftF, leftC, leftF, leftC, leftG, leftC,
+                                     leftC, leftF, leftC, leftG, leftC, leftF, leftC, leftG,
+                                     leftC, leftC, leftF, leftC, leftF, leftC, leftG]
+    private static let vousTot = song(vousMel, play(vousAcords, .alberti) + [(leftC, .held)], meter: 2)
+    private static let vousA = measures(vousTot, 0..<4)
+    private static let vousB = measures(vousTot, 4..<8)
+
+    static let vousDiraiJe = Lesson(
+        id: "12-vous", number: 67,
+        title: "Ah, vous dirai-je, maman",
+        summary: "La cançó de Mozart, amb el baix d'Alberti",
+        minutes: 15,
+        steps: [
+            .look(text: "Una cançó francesa de fa més de dos-cents cinquanta anys, la mateixa melodia que «Estrelleta». Mozart en va fer dotze variacions per a piano. L'esquerra hi fa el baix d'Alberti i canvia d'acord a cada mig compàs: do, fa i sol, els de la lliçó d'abans. La dreta va del do al la. Dotze compassos. Toca-la de costat.",
+                  picture: .symbol("sparkles")),
+            bothListen("Escolta-la sencera.", vousTot, fingers: noFingers, bpm: 72),
+            handRhythm("La melodia, amb la dreta: la primera part, quatre compassos.", measures(vousMel, 0..<4), fingers: noFingers),
+            handRhythm("La del mig: dues frases iguals, que baixen del sol al re.", measures(vousMel, 4..<8), fingers: noFingers),
+            bothRhythm("L'esquerra sola, la primera part: do, do, fa, do, fa, do, sol i do. Cada acord, quatre notes.", song([], play(Array(vousAcords.prefix(8)), .alberti), meter: 2), fingers: noFingers),
+            bothListen("Els dos primers compassos, amb les dues mans.", measures(vousTot, 0..<2), fingers: noFingers),
+            bothRhythm("Toca'ls. La dreta toca amb la primera i la tercera nota de l'esquerra.", measures(vousTot, 0..<2), fingers: noFingers),
+            bothListen("Els dos següents: acaba al do.", measures(vousTot, 2..<4), fingers: noFingers),
+            bothRhythm("Toca'ls.", measures(vousTot, 2..<4), fingers: noFingers),
+            bothRhythm("La primera part sencera.", vousA, rounds: 1, fingers: noFingers),
+            bothRhythm("L'esquerra sola, la part del mig: do, fa, do i sol, dues vegades.", song([], play(Array(vousAcords[8..<16]), .alberti), meter: 2), fingers: noFingers),
+            bothListen("La part del mig, amb les dues mans.", vousB, fingers: noFingers),
+            bothRhythm("Toca-la. Les dues frases són iguals.", vousB, rounds: 1, fingers: noFingers),
+            bothRhythm("Tota sencera: la tercera part és com la primera. Si s'encalla, no passa res: ja la saps a trossos.", vousTot, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", vousTot, rounds: 1, fingers: noFingers, bpm: 80),
+        ],
+        isPiece: true
+    )
+
+    // 68 · Sonatina en do (peça pròpia)
+    private static let sonatinaMelA = mel("""
+        e4 g4 c5 g4 | f4:0.5 e4:0.5 d4 g4:2 | e4 g4 c5 e5 | d5:0.5 c5:0.5 b4 c5:2
+        """)
+    private static let sonatinaMelB = mel("""
+        a4 c5 f5 c5 | g4 c5 e5 c5 | f4 a4 d5 b4 | b4:2 g4:2
+        """)
+    private static let sonatinaAcordsA = [leftC, leftC, leftG, leftG, leftC, leftC, leftG, leftC]
+    private static let sonatinaAcordsB = [leftF, leftF, leftC, leftC, leftF, leftG, leftG, leftG]
+    private static let sonatinaA = song(sonatinaMelA, play(sonatinaAcordsA, .alberti), meter: 2)
+    private static let sonatinaB = song(sonatinaMelB, play(sonatinaAcordsB, .alberti), meter: 2)
+    private static let sonatinaFi = song(sonatinaMelA, play(Array(sonatinaAcordsA.prefix(7)), .alberti) + [(leftC, .held)], meter: 2)
+    private static let sonatinaTota = sonatinaA + sonatinaB + sonatinaFi
+
+    static let sonatina = Lesson(
+        id: "12-sonatina", number: 68,
+        title: "Sonatina en do",
+        summary: "La peça de l'etapa: la dreta canta, l'esquerra desplega",
+        minutes: 15,
+        steps: [
+            .look(text: "Una sonatina és una sonata petita, la mena de peça que Mozart i Clementi escrivien per als alumnes. Aquesta, feta per a Clau, té tres parts de quatre compassos: la primera, la del mig, que va cap al fa i acaba esperant al sol, i la primera un altre cop. L'esquerra fa el baix d'Alberti. Toca-la de costat.",
+                  picture: .symbol("music.quarternote.3")),
+            bothListen("Escolta-la sencera.", sonatinaTota, fingers: noFingers, bpm: 72),
+            handRhythm("La primera part, amb la dreta. Comença desplegant l'acord de do, com l'esquerra.", sonatinaMelA, fingers: noFingers),
+            bothRhythm("L'esquerra sola, la primera part: do, sol, do, i sol i do al final.", song([], play(sonatinaAcordsA, .alberti), meter: 2), fingers: noFingers),
+            bothListen("La primera part, amb les dues mans.", sonatinaA, fingers: noFingers),
+            bothRhythm("Toca els dos primers compassos.", measures(sonatinaA, 0..<2), fingers: noFingers),
+            bothRhythm("Els dos següents. Al final, el si i el do: la dreta torna a casa.", measures(sonatinaA, 2..<4), fingers: noFingers),
+            bothRhythm("La primera part sencera.", sonatinaA, rounds: 1, fingers: noFingers),
+            handRhythm("La part del mig, amb la dreta: puja al fa i al mi, i acaba al sol.", sonatinaMelB, fingers: noFingers),
+            bothRhythm("L'esquerra sola: fa, do, fa i sol, i el sol s'allarga fins al final.", song([], play(sonatinaAcordsB, .alberti), meter: 2), fingers: noFingers),
+            bothListen("La part del mig, amb les dues mans.", sonatinaB, fingers: noFingers),
+            bothRhythm("Toca-la.", sonatinaB, rounds: 1, fingers: noFingers),
+            bothRhythm("Tota sencera: la primera part, la del mig i la primera un altre cop, que acaba a l'acord de do. Si s'encalla, no passa res: ja la saps a trossos.", sonatinaTota, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", sonatinaTota, rounds: 1, fingers: noFingers, bpm: 80),
+        ],
+        isPiece: true
+    )
+
 }
 
 private extension Keyboard {

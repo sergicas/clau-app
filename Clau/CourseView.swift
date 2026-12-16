@@ -154,12 +154,13 @@ struct CourseView: View {
 
     private static let indexID = "index"
 
-    /// El color de cada nivell: verd el fàcil, daurat el del mig, terra el difícil.
+    /// El color de cada nivell: verd el fàcil, daurat el del mig, terra el difícil i negre el de concert.
     private func color(of level: Level) -> Color {
         switch level.number {
         case 1: return Theme.sage
         case 2: return Theme.brass
-        default: return Theme.terra
+        case 3: return Theme.terra
+        default: return Theme.ink
         }
     }
 
