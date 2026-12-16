@@ -273,7 +273,7 @@
   - L70 «El cànon de Pachelbel» (cap al 1680): el baix de vuit notes, a cada cop (`canonCops`: una nota per cop; amb notes de dos cops seguides l'alumne simulat corria i no passava), i les dues primeres frases del violí. Les notes de la dreta es practiquen primer sense pols. El sisè re del baix va amunt perquè l'esquerra no baixi tant.
   - L71 «Frère Jacques» en fa major: l'escala amb el si♭ (polze per sota després del dit 4) i la cançó amb l'acord de fa en «um-pa» (`leftFRoot`).
   - `keyKeys`: teclat per a escales que no són de do. `prova.sh`, `llico.sh 69/70/71`, `alumne.sh` (cap avís de les noves) i `android.sh 69,70,71`: tot bé.
-- Pendent: veure-les al Fold; més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
+- Al Fold: Clau-0.3.apk (976cb63) al Drive d'en Sergi, instal·lada i funciona. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 
 ## Clau per a Android (2026-12-14)
