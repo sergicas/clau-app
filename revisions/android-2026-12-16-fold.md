@@ -152,3 +152,90 @@ Fitxers del Fold: `build/fold-lot1/captures/` (al Mac). Fulls de contactes: `bui
 - **Proposta per a `fold.py`, que no he fet:**
   - Que no esborri `build/fold/` sencer en començar, o que accepti una carpeta de sortida. Així les tandes de menys de 30 minuts no es trepitgen.
   - Que desi a un fitxer l'estat del gir automàtic de quan comença, i no el torni a llegir si una tanda anterior s'ha interromput.
+
+---
+
+## Segona volta al Fold: commit 8a73147 (12:20–12:52)
+
+- **APK:** fet de nou amb `./gradlew assembleRelease` (12:19).
+- **Mida:** Fold **obert**, 1968 × 2184 px (750 × 832 dp). La lletra del sistema és a `font_scale` 0,9, i això confirma el T2.
+- **Com s'ha fet:** una lliçó per crida a `fold.sh`. Abans de cada una, el gir automàtic era a 1.
+- **Resultats:**
+
+| Lliçó | Dret | De costat | Fitxers |
+|---|---|---|---|
+| 24 | acabada, 0 saltats | acabada, 0 saltats | `build/fold-2-l24/` |
+| 42 | acabada, 0 saltats | acabada, 0 saltats | `build/fold-2-l42/` |
+| 47 | acabada, 0 saltats | **no ha arribat al final**: el registre s'acaba al pas 6 (`registre-l47-costat-pantalla.txt`) | `build/fold-2-l47/` |
+| 52, 65 | no provades | no provades | — |
+
+- **Per què s'atura:** cap a les 12:52, a mitja L47 de costat, el Fold **s'ha tornat a desconnectar**. No hi ha cap tancament de l'app al registre: és el mateix d'abans, el Mac ja no el veu ni pel USB.
+  - Les dues vegades ha passat al cap d'uns 20–25 minuts de connexió: 11:35 → abans de les 12:04, i 12:20 → 12:52. Pot ser el cable, el port o una opció d'estalvi del USB del telèfon.
+  - No ho he tornat a provar.
+- **Com ha quedat el Fold:** amb l'adb caigut, l'script no ha pogut restaurar res. **El Fold s'ha quedat de costat i amb el gir automàtic desactivat** (`accelerometer_rotation` 0, `user_rotation` 1).
+  - En Sergi ha d'activar la Rotació automàtica a la configuració ràpida.
+  - O, quan el Fold torni a ser connectat: `adb shell settings put system accelerometer_rotation 1` i `adb shell settings put system user_rotation 0`.
+  - `svc power stayon usb` tampoc no s'ha pogut desfer, però només té efecte mentre és endollat al USB.
+- **Al jutge del ritme, tot bé:** cap «MAL», i totes les voltes de ritme BÉ amb 0,143 s de sortida de so (el mateix que a la primera volta).
+
+### Resultats dels arranjaments de 8a73147
+
+**Arranjament 1 (la partitura s'ajusta a l'espai del Fold obert): ha anat bé a mitges.**
+
+- **Dret, partitures d'una mà de dos rengles: ara hi caben.**
+  - `l24-p01-dret`, `l24-p05-dret` i `l24-p07-dret` es veuen sencers.
+  - A `l24-p07-dret` es veuen els dos punts de repetició.
+- **Dret, passos de ritme amb els cercles de temps sota cada nota: el segon rengle encara queda tallat.**
+  - A `l24-p06-dret`, els caps de les notes de sota el pentagrama (els do) queden esvaïts. Retall: `build/fold-2-l24/zoom-l24-p06-dret.png`.
+  - A `l24-p04-dret`, els cercles del segon rengle queden sota l'esvaïment.
+- **Dret, dues mans en dos sistemes: no hi caben, i ara és més greu que abans.** Vegeu el N1, més avall.
+- **Dret, un sol sistema de dues mans:** la partitura s'estira una mica massa. Els cercles de temps queden sota l'esvaïment i surt el ⌄ de «n'hi ha més», encara que no n'hi hagi. Passa a gairebé tots els passos de la L42 i la L47, per exemple `l42-p04-dret`, `l42-p10-dret`, `l47-p14-dret` i `l47-p16-dret`.
+- **De costat, en general va bé.**
+  - Les partitures de dos sistemes omplen la columna i es veuen grans i senceres: `l42-p18-costat` i `l42-p19-costat`.
+  - Les d'un sol rengle, en canvi, només creixen fins on deixa l'amplada, i a sota encara hi queda buit (`l42-p01-costat`, `l42-p17-costat`, `l47-p03-costat`). Es veuen bé.
+  - Però amb quatre rengles s'estira massa: vegeu el N2.
+
+**Arranjament 2 (♭ amb `noto_music_text.ttf`):** el ♭ dels textos de la L42 i la L47 es veu bé. **El xip «mi♭» (L52 p12) no l'he pogut veure al Fold**, perquè la L52 ha quedat per provar.
+
+### Problemes nous
+
+**N1. Obert i dret, dues mans en dos sistemes: no es veu la mà esquerra del segon sistema** (greu)
+- **On:** `l42-p18-dret`, `l42-p19-dret` i `l42-p20-dret` (`build/fold-2-l42/full-dret-006.jpg` i `-007`), i `l47-p17-dret`, `l47-p18-dret` i `l47-p19-dret` (`build/fold-2-l47/full-dret-006.jpg`).
+- **Què es veu:**
+  - Del segon sistema només surt el pentagrama de la clau de sol.
+  - De la clau de fa en surt un tros esvaït, o res: a `l42-p18-dret` no surt.
+  - Tota la partitura és petita, perquè l'espaiat ha baixat fins al mínim (`least` = 8).
+- **Per què importa:**
+  - És la peça sencera de la lliçó, amb les dues mans.
+  - Abans de prémer «Comença», l'alumne no veu què fa l'esquerra a la segona meitat.
+  - Mentre sona, la vista es desplaça, amaga el text i llavors sí que hi cap (`l47-p18-dret-sonant`). Però abans de tocar no.
+- **Causa probable:** a `LessonScreen.fitSpacing`, quan `fit < least` es queda amb `least`, i la partitura sencera ja no hi cap. A més, l'alçada que calcula és més petita que la que dibuixa de debò. Vegeu el N3.
+- **Arranjament:** al Fold obert i dret, quan `fit < least` i la partitura és de dues mans:
+  - fer servir rengles de dos compassos (`narrow`, com al tancat i dret), que ocupen més alçada però amb un espaiat més gran;
+  - o donar-li l'alçada que ara té el teclat: per exemple, limitar el teclat a 150 dp en aquests passos.
+  - Fer abans el N3.
+
+**N2. Obert i de costat, quatre rengles: la partitura s'estira massa i l'últim rengle queda tallat contra el teclat** (mitjà)
+- **On:** `l47-p02-costat` i `l47-p02-costat-sonant` (`build/fold-2-l47/full-costat-001.jpg`).
+- **Què es veu:** de l'últim rengle se'n veu la meitat, esvaït i amb el ⌄. La targeta de la partitura arriba fins a tocar el teclat.
+- **Per què importa:** el text diu «Escolta la melodia sencera», i el final no es veu. Abans de l'arranjament 1, aquesta partitura sí que hi cabia.
+- **Arranjament:** el mateix del N3.
+
+**N3. `fitSpacing` calcula una alçada de partitura més petita que la de debò** (la causa del N1, el N2 i els ⌄ de més)
+- **On:** `LessonScreen.kt`, a la línia 551 i les següents.
+- **Què passa:**
+  - El càlcul `(room.height - 12 - 2*(rows-1)) / (rows * systemHeight)` no té en compte l'esvaïment de sota ni el ⌄ (uns 20 dp).
+  - Tampoc no hi compta del tot la fila dels cercles de temps, ni les notes que surten per sota del pentagrama amb ratlles addicionals (el do central a la clau de sol).
+  - Per això, sempre que la partitura omple l'espai just, l'última fila queda sota l'esvaïment.
+- **Arranjament:**
+  - Restar a `room.height` l'alçada de l'esvaïment i del ⌄, i un marge.
+  - Fer servir per a cada sistema l'alçada real que dibuixa `StaffView`, amb els caps que surten del pentagrama.
+  - Afegir una prova a `PantallesTest` (o una prova unitària) que, a 750 × 790 dp (l'alçada útil real del Fold dret) i a 1000 × 700 dp (de costat), comprovi per a totes les partitures de `curs.json` que l'alçada dibuixada és ≤ `room.height`.
+
+### Què queda per provar al Fold
+
+- La L47 de costat a partir del pas 6.
+- La L52 sencera, amb el xip «mi♭».
+- La L65 sencera.
+- El Fold tancat (en Sergi l'ha de plegar).
+- El micròfon i el piano per cable.

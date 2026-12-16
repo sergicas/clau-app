@@ -61,12 +61,14 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -282,7 +284,7 @@ private class LessonUi(
                     val scroll = rememberScrollState()
                     BoxWithConstraints(Modifier.weight(1f)) {
                         // El Fold obert de costat: la partitura s'estira fins a omplir l'espai que hi ha.
-                        val room = if (roomy) DpSize(maxWidth, maxHeight - 34.dp) else null
+                        val room = if (roomy) DpSize(maxWidth, maxHeight - 34.dp - roomMargin) else null
                         Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                             if (sideText) { StepHeading(); Spacer(Modifier.height(6.dp)); StepChips(room = room) } else StepWords()
                         }
@@ -315,9 +317,13 @@ private class LessonUi(
             val scope = rememberCoroutineScope()
             val top = remember { BringIntoViewRequester() }
             val staffRequester = remember { BringIntoViewRequester() }
+            var crowded by remember(runner.stepIndex) { mutableStateOf(false) }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // El Fold obert i dret: la partitura es fa a la mida de l'espai que deixa el text, perquè es vegi sencera.
-                val room = if (roomy) portraitRoom(maxWidth, maxHeight) else null
+                val room = if (roomy) portraitRoom(maxWidth, maxHeight, crowded) else null
+                // Si la partitura no hi cap ni petita (dues mans en dos sistemes), el teclat es fa més baix i el text més petit, i li deixen lloc.
+                val score = stepScore
+                if (room != null && score != null && fitsAt(score, room) < least(score)) SideEffect { crowded = true }
                 Column(
                     Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 22.dp).padding(top = 18.dp, bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -325,7 +331,7 @@ private class LessonUi(
                     Column(Modifier.widthIn(max = if (roomy) 760.dp else 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         Box(Modifier.bringIntoViewRequester(top)) { StepHeading() }
                         (step as? Step.Look)?.symbol?.let { SymbolPicture(it) }
-                        StepText()
+                        StepText(crowded)
                         Box(Modifier.bringIntoViewRequester(staffRequester)) { StepChips(follow = true, room = room) }
                     }
                 }
@@ -346,7 +352,7 @@ private class LessonUi(
             ) {
                 Column(Modifier.widthIn(max = if (roomy) 760.dp else 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { StepStatus() }
             }
-            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(if (tight) 196.dp else if (roomy && stepScore != null) minOf(keyboardHeight, 196.dp) else keyboardHeight))
+            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(if (tight) 196.dp else if (crowded) 150.dp else if (roomy && stepScore != null) minOf(keyboardHeight, 196.dp) else keyboardHeight))
             Footer()
         }
     }
@@ -354,22 +360,27 @@ private class LessonUi(
     /** Dret, amb el Fold tancat i partitura: tot una mica més petit, perquè la partitura es vegi sencera. */
     val tight: Boolean get() = narrow && onScreen && stepScore != null
 
+    /** Un marge perquè la partitura no toqui l'esvaïment de sota: si toca, sembla que n'hi hagi més. */
+    val roomMargin = 20.dp
+
     /** Dret, amb el Fold obert: l'alçada que queda per a la partitura sota el títol i el text del pas. */
     @Composable
-    fun portraitRoom(width: Dp, height: Dp): DpSize? {
+    fun portraitRoom(width: Dp, height: Dp, crowded: Boolean): DpSize? {
         if (stepScore == null || (step as? Step.Look)?.symbol != null) return null
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
+        // El mateix estil que fa servir Text (amb l'espai entre lletres del tema), perquè surtin les mateixes línies.
+        val style = LocalTextStyle.current
         val textWidth = minOf(width - 44.dp, 760.dp)
         val textHeight = with(density) {
             measurer.measure(
                 Theme.musicText(step.text),
-                TextStyle(fontFamily = Theme.serif, fontSize = 24.sp, lineHeight = 32.sp),
+                style.merge(TextStyle(fontFamily = Theme.serif, fontSize = if (crowded) 21.sp else 24.sp, lineHeight = if (crowded) 28.sp else 32.sp)),
                 constraints = Constraints(maxWidth = textWidth.roundToPx().coerceAtLeast(1)),
             ).size.height.toDp()
         }
         // Marges de dalt i de baix, el títol del pas i els dos espais entre peces.
-        return DpSize(textWidth, height - 30.dp - 22.dp - 36.dp - textHeight)
+        return DpSize(textWidth, height - 30.dp - 22.dp - 36.dp - textHeight - roomMargin)
     }
 
     /** De costat, amb partitura, el text del pas va a la columna dels botons i la partitura queda sola a l'esquerra. */
@@ -487,11 +498,11 @@ private class LessonUi(
     }
 
     @Composable
-    fun StepText() {
+    fun StepText(crowded: Boolean = false) {
         Text(
             Theme.musicText(step.text), fontFamily = Theme.serif, color = Theme.ink,
-            fontSize = if (compact && onScreen) 20.sp else if (tight) 19.sp else if (roomy) 24.sp else 22.sp,
-            lineHeight = if (compact && onScreen) 26.sp else if (tight) 25.sp else if (roomy) 32.sp else 30.sp,
+            fontSize = if (compact && onScreen) 20.sp else if (tight) 19.sp else if (crowded) 21.sp else if (roomy) 24.sp else 22.sp,
+            lineHeight = if (compact && onScreen) 26.sp else if (tight) 25.sp else if (crowded) 28.sp else if (roomy) 32.sp else 30.sp,
         )
     }
 
@@ -550,18 +561,26 @@ private class LessonUi(
      */
     fun fitSpacing(score: Score, base: Float, room: DpSize): Float {
         val layout = StaffLayout(score, compact, narrow)
-        val rows = layout.rowCount
-        val fit = (room.height.value - 12f - 2f * (rows - 1)) / (rows * layout.systemHeight)
+        val fit = fitsAt(score, room)
         val notes = layout.systems.maxOf { it.notes.size }
         val bars = if (score.bars) (layout.capacity / layout.meter).toInt() else 0
         val wide = (room.width.value - 20f) / (8f + notes * 2.8f + bars * 0.9f)
         val most = if (score.grand) 13f else 18f
-        val least = if (score.grand) 8f else 11f
         return when {
             fit >= base -> maxOf(base, minOf(fit, wide, most))
-            else -> maxOf(fit, least)
+            else -> maxOf(fit, least(score))
         }
     }
+
+    /** L'espaiat amb què la partitura sencera omple just l'alçada que té. */
+    fun fitsAt(score: Score, room: DpSize): Float {
+        val layout = StaffLayout(score, compact, narrow)
+        val rows = layout.rowCount
+        return (room.height.value - 12f - 2f * (rows - 1)) / (rows * layout.systemHeight)
+    }
+
+    /** El més petit que es pot fer la partitura i que encara es llegeixi bé. */
+    fun least(score: Score): Float = if (score.grand) 6.5f else 10f
 
     @Composable
     fun NoteChips() {

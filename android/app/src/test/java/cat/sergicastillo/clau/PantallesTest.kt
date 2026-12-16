@@ -17,7 +17,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Dibuixa l'app a les mides del Galaxy Z Fold 7 i en desa les captures a `build/captures/`.
- * Tancat: la pantalla de fora (411 × 960 dp). Obert: la de dins (750 × 832 dp).
+ * Tancat: la pantalla de fora (411 × 960 dp). Obert: la de dins (750 × 832 dp), sense la barra d'estat ni la de navegació,
+ * que al Fold se'n mengen uns 40 dp, dret o de costat, perquè les captures mostrin el lloc que hi ha de debò.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -28,8 +29,8 @@ class PantallesTest {
     private val sizes = listOf(
         "tancat-dret" to "w411dp-h960dp-port-xxhdpi",
         "tancat-costat" to "w960dp-h411dp-land-xxhdpi",
-        "obert-dret" to "w750dp-h832dp-port-xxhdpi",
-        "obert-costat" to "w832dp-h750dp-land-xxhdpi",
+        "obert-dret" to "w750dp-h790dp-port-xxhdpi",
+        "obert-costat" to "w832dp-h710dp-land-xxhdpi",
     )
 
     /** Les lliçons i els passos que es miren: un de cada mena. */
