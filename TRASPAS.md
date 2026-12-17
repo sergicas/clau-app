@@ -286,6 +286,12 @@
   - L77 «Preludi en do» (Bach, «El clavecí ben temperat», 1722, domini públic): els onze primers compassos i un final en do. Cada dibuix una vegada per compàs, en corxeres (l'original, en semicorxeres i dues vegades). L'esquerra, una octava més avall que l'original (menys als compassos 10 i 11) perquè quedi a la clau de fa.
   - Les blanques seguides (tres o més) feien caure l'alumne principiant: el moviment contrari i el cànon van amb negres.
   - `prova.sh` (77 lliçons), `llico.sh 75/76/77`, `alumne.sh` (cap avís de les noves), `android.sh 75,76,77` (AlumneTest 598 voltes), compilació i instal·lació a l'iPhone: tot bé.
+- Etapa 16 «Acords girats» (nivell 4, 2026-12-17):
+  - Nou `coral(...)`: a cada moment, un acord a la dreta (`also` i `chord`) i el baix a l'esquerra (la nota principal). Amb el micròfon, doncs, se sent el baix.
+  - L78 «Acords girats»: el do de la dreta girat i girat dues vegades, i do girat, fa i sol girat amb la mà quieta; al final, amb el baix a l'esquerra.
+  - L79 «Amazing Grace» (himne; la melodia «New Britain», americana del 1829, domini públic) en sol: 3/4, anacrusi del re, vals a l'esquerra (sol, do i re). Les notes de la dreta sola es practiquen sense pols: amb pols, tantes blanques seguides feien caure l'alumne principiant.
+  - L80 «Coral» (peça pròpia): dues frases de quatre compassos, acords a la dreta i baix a l'esquerra, a cada cop; la segona passa pel la menor, el re menor i el mi.
+  - `prova.sh` (80 lliçons), `llico.sh 78/79/80`, `alumne.sh` (cap avís de les noves), `android.sh 78,79,80` (AlumneTest 629 voltes), compilació i instal·lació a l'iPhone: tot bé.
 - Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Drive d'en Sergi hi ha Clau-0.5.apk (473b170, amb les etapes 14 i 15), pendent d'instal·lar; la 0.3 i la 0.4 són a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 

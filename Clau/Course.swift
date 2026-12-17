@@ -193,14 +193,14 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15, stage16]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
         Level(number: 1, title: "Inicial", summary: "Trobar les notes, tocar a temps i llegir-les", stages: 1...4),
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
-        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor i dues veus", stages: 12...15),
+        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor, dues veus i acords girats", stages: 12...16),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -3291,6 +3291,160 @@ enum Course {
             bothRhythm("Toca'ls.", preludiTros(8..<12) + preludiFi, rounds: 1, fingers: noFingers),
             bothRhythm("Tot seguit. Si s'encalla, no passa res: ja el saps a trossos.", preludiTot, rounds: 1, fingers: noFingers),
             bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", preludiTot, rounds: 1, fingers: noFingers, bpm: 84),
+        ],
+        isPiece: true
+    )
+
+
+    // MARK: Etapa 16 · Nivell 4
+
+    static let stage16 = Stage(
+        id: 16,
+        title: "Acords girats",
+        summary: "Acords a la dreta, un himne i un coral",
+        lessons: [acordsGirats, amazingGrace, coralPeca]
+    )
+
+    // 78
+    /// El do de sempre, girat (mi, sol, do) i girat dues vegades (sol, do, mi). El fa i el sol, a tocar del do girat.
+    private static let doRoot = [60, 64, 67], doGirat = [64, 67, 72], doGirat2 = [67, 72, 76]
+    private static let faDalt = [65, 69, 72], solGirat = [62, 67, 71]
+    private static let doRootF = [60: 1, 64: 3, 67: 5], doGiratF = [64: 1, 67: 2, 72: 5], doGirat2F = [67: 1, 72: 3, 76: 5]
+    private static func giratKeys(_ marked: [Int], _ fingers: [Int: Int], _ score: Score? = nil) -> Keyboard {
+        keyKeys(marked, fingers: fingers, low: 60, high: 77, score)
+    }
+    private static func giratRhythm(_ text: String, _ tones: [Tone], _ marked: [Int], _ fingers: [Int: Int] = [:], rounds: Int = 2) -> Step {
+        .rhythm(text: text, tones: tones, bpm: 60, rounds: rounds, keyboard: giratKeys(marked, fingers, Score(tones: tones, counts: true, bars: true)))
+    }
+    private static func giratListen(_ text: String, _ tones: [Tone], _ marked: [Int], _ fingers: [Int: Int] = [:]) -> Step {
+        .listen(text: text, tones: tones, bpm: 60, keyboard: giratKeys(marked, fingers, Score(tones: tones, counts: true, bars: true)), pulse: true)
+    }
+    private static func giratNotes(_ text: String, _ keys: [Int], _ fingers: [Int: Int]) -> Step {
+        .play(text, keys.map { Goal(accept: .exact($0), label: Music.name($0), key: $0) }, rounds: 2, keyboard: giratKeys(keys, fingers))
+    }
+    /// Un coral: a cada moment, un acord a la dreta i el baix a l'esquerra, que comencen i acaben junts.
+    /// Sense baix, només la dreta; sense acord, només l'esquerra.
+    private static func coral(_ parts: [(right: [Int]?, bass: Int?, beats: Double)]) -> [Tone] {
+        parts.map { part in
+            switch (part.right, part.bass) {
+            case let (right?, bass?): return Tone(midi: bass, beats: part.beats, also: right[0], chord: Array(right.dropFirst()))
+            case let (right?, nil): return Tone(midi: right[0], beats: part.beats, chord: Array(right.dropFirst()))
+            case let (nil, bass?): return Tone(midi: bass, beats: part.beats)
+            default: return .rest(part.beats)
+            }
+        }
+    }
+    private static let giratPujant = [chord(doRoot), chord(doRoot), chord(doGirat), chord(doGirat),
+                                      chord(doGirat2), chord(doGirat2), chord(doGirat), chord(doGirat), chord(doRoot, 4)]
+    private static let giratTres = four(doGirat) + four(faDalt) + four(doGirat) + four(solGirat)
+    private static let giratAmbBaix = coral(Array(repeating: (doGirat, 48, 1), count: 4) + Array(repeating: (faDalt, 53, 1), count: 4)
+        + [(solGirat, 43, 1), (solGirat, 43, 1), (doGirat, 48, 2)])
+
+    static let acordsGirats = Lesson(
+        id: "16-girats", number: 78,
+        title: "Acords girats",
+        summary: "Les mateixes notes, amb una altra a baix",
+        minutes: 10,
+        steps: [
+            .look(text: "Un acord es pot girar: les mateixes tres notes, però amb una altra a baix. Do, mi i sol; mi, sol i do; sol, do i mi. Sempre és l'acord de do, però cada cop més amunt. Al nivell 4, la dreta també fa acords.",
+                  picture: .keyboard(giratKeys(doRoot, doRootF))),
+            giratRhythm("L'acord de do, com sempre: do, mi i sol, amb els dits 1, 3 i 5. Quatre vegades.", four(doRoot), doRoot, doRootF),
+            giratNotes("Sense pols: el do girat. El do passa a dalt: mi, sol i do, amb els dits 1, 2 i 5.", doGirat, doGiratF),
+            giratRhythm("Quatre de do i quatre de girat. El polze passa del do al mi, i el dit 5 del sol al do.", four(doRoot) + four(doGirat), [60, 64, 67, 72]),
+            giratNotes("Sense pols: girat dues vegades. Ara el mi passa a dalt: sol, do i mi, amb els dits 1, 3 i 5.", doGirat2, doGirat2F),
+            giratListen("Pujant i baixant per l'acord de do: do, girat, girat dues vegades, girat, i do.", giratPujant, [60, 64, 67, 72, 76]),
+            giratRhythm("Toca-ho.", giratPujant, [60, 64, 67, 72, 76]),
+            .look(text: "Per a què serveix girar-los? Per passar d'un acord a l'altre sense saltar. Des del do girat (mi, sol, do), el fa és a tocar: fa, la, do; el do de dalt no es mou. I el sol: re, sol, si; el sol no es mou. Els acords de l'esquerra que fas des del nivell 2 ja eren girats.",
+                  picture: .keyboard(giratKeys([62, 64, 65, 67, 69, 71, 72], [:]))),
+            giratListen("Do girat, fa, do girat i sol, quatre de cada. La mà gairebé no es mou.", giratTres, [62, 64, 65, 67, 69, 71, 72]),
+            giratRhythm("Toca-ho. Del do al fa, pugen dos dits; del do al sol, en baixen dos.", giratTres, [62, 64, 65, 67, 69, 71, 72]),
+            bothListen("Ara amb l'esquerra: el baix de cada acord, a cada cop. Do, fa, sol i do.", giratAmbBaix, fingers: noFingers),
+            bothRhythm("Toca-ho. Les dues mans toquen juntes, a cada cop.", giratAmbBaix, rounds: 1, fingers: noFingers),
+        ]
+    )
+
+    // 79 · «Amazing Grace» (himne; la melodia, «New Britain», és americana, del 1829), en sol major
+    private static let graceAnacrusi = mel("r:2 d4")
+    private static let graceMelA = mel("""
+        g4:2 b4:0.5 g4:0.5 | b4:2 a4 | g4:2 e4 | d4:2 d4 |
+        g4:2 b4:0.5 g4:0.5 | b4:2 a4 | d5:3 | d5:2 b4
+        """)
+    private static let graceMelB = mel("""
+        d5:2 b4:0.5 g4:0.5 | b4:2 a4 | g4:2 e4 | d4:2 d4 |
+        g4:2 b4:0.5 g4:0.5 | b4:2 a4 | g4:3
+        """)
+    private static let graceAcordsA = [gG, gG, gC, gG, gG, gG, leftD, gG]
+    private static let graceA = graceAnacrusi + song(graceMelA, play(graceAcordsA, .waltz), meter: 3)
+    private static let graceB = song(graceMelB, play([gG, gG, gC, gG, gG, leftD], .waltz) + [(gG, .held)], meter: 3)
+    private static let graceTot = graceA + graceB
+
+    static let amazingGrace = Lesson(
+        id: "16-grace", number: 79,
+        title: "Amazing Grace",
+        summary: "Un himne americà, de tres per quatre",
+        minutes: 15,
+        steps: [
+            .look(text: "Un dels himnes més cantats del món. La lletra és d'un capellà anglès, John Newton; la melodia, americana, de fa dos-cents anys. Va de tres per quatre i comença amb una nota sola, el re, al tercer cop. Està en sol, però la melodia no passa mai pel fa. L'esquerra fa de vals: sol, do i re. Toca-la de costat.",
+                  picture: .symbol("music.mic")),
+            bothListen("Escolta-la sencera.", graceTot, fingers: noFingers, meter: 3, bpm: 84),
+            canonNotes("Sense pols: les notes de la primera frase, amb la dreta. Comença al re.", mel("d4") + measures(graceMelA, 0..<4, meter: 3)),
+            bothRhythm("L'esquerra sola, de vals: sol, sol, do i sol.", song([], play([gG, gG, gC, gG], .waltz), meter: 3), fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La primera frase, amb les dues mans.", measures(graceA, 0..<5, meter: 3), fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la. L'esquerra entra amb el sol de la dreta.", measures(graceA, 0..<5, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La segona: puja fins al re de dalt, amb l'acord de re.", measures(graceA, 5..<9, meter: 3), fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la.", measures(graceA, 5..<9, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("La primera meitat sencera.", graceA, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            canonNotes("Sense pols: les notes de la segona meitat, amb la dreta. Comença dalt, al re, i acaba al sol.", graceMelB),
+            bothListen("La segona meitat, amb les dues mans.", graceB, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la.", graceB, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Tota sencera. Si s'encalla, no passa res: ja la saps a trossos.", graceTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", graceTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 88),
+        ],
+        isPiece: true
+    )
+
+    // 80 · Coral (peça pròpia)
+    /// Els acords de la dreta, tots a prop: el do girat, el fa, el sol girat, el la menor, el re menor i el mi.
+    private static let laMenorDalt = [64, 69, 72], reMenorDalt = [65, 69, 74], miDalt = [64, 68, 71]
+    private static let coralPartA: [([Int], Int, Double)] = [
+        (doGirat, 48, 1), (faDalt, 53, 1), (doGirat, 52, 1), (solGirat, 55, 1),
+        (doGirat, 48, 1), (laMenorDalt, 45, 1), (solGirat, 43, 2),
+        (doGirat, 52, 1), (faDalt, 53, 1), (solGirat, 55, 1), (laMenorDalt, 57, 1),
+        (faDalt, 53, 1), (solGirat, 55, 1), (doGirat, 48, 2),
+    ]
+    private static let coralPartB: [([Int], Int, Double)] = [
+        (laMenorDalt, 45, 1), (reMenorDalt, 50, 1), (miDalt, 52, 1), (laMenorDalt, 45, 1),
+        (faDalt, 53, 1), (reMenorDalt, 50, 1), (miDalt, 52, 2),
+        (doGirat, 48, 1), (faDalt, 53, 1), (doGirat, 52, 1), (solGirat, 55, 1),
+        (faDalt, 53, 1), (solGirat, 43, 1), (doGirat, 48, 2),
+    ]
+    private static func coralDues(_ part: [([Int], Int, Double)]) -> [Tone] { coral(part.map { ($0.0, $0.1, $0.2) }) }
+    private static func coralDreta(_ part: [([Int], Int, Double)]) -> [Tone] { coral(part.map { ($0.0, nil, $0.2) }) }
+    private static func coralBaix(_ part: [([Int], Int, Double)]) -> [Tone] { coral(part.map { (nil, $0.1, $0.2) }) }
+    private static let coralA = coralDues(coralPartA), coralB = coralDues(coralPartB)
+    private static let coralTot = coralA + coralB
+
+    static let coralPeca = Lesson(
+        id: "16-coral", number: 80,
+        title: "Coral",
+        summary: "La peça de l'etapa: quatre veus, com un cor",
+        minutes: 15,
+        steps: [
+            .look(text: "Un coral és una cançó per a cor: quatre veus que canten alhora, una nota cada una. Aquí, la dreta en fa tres, amb els acords girats, i l'esquerra fa la de baix. Aquest, fet per a Clau, té dues frases. La primera és en do; la segona passa pel la menor i el mi, que sonen més foscos, i torna al do. Toca-ho de costat.",
+                  picture: .symbol("music.note.list")),
+            bothListen("Escolta'l sencer.", coralTot, fingers: noFingers, bpm: 66),
+            bothRhythm("La primera frase, només la dreta: els acords, d'un en un. La mà gairebé no es mou.", coralDreta(coralPartA), rounds: 1, fingers: noFingers),
+            bothRhythm("El baix sol, amb l'esquerra.", coralBaix(coralPartA), fingers: noFingers),
+            bothListen("Els dos primers compassos, amb les dues mans.", measures(coralA, 0..<2), fingers: noFingers),
+            bothRhythm("Toca'ls. Quatre notes alhora, a cada cop.", measures(coralA, 0..<2), fingers: noFingers),
+            bothRhythm("Els dos següents.", measures(coralA, 2..<4), fingers: noFingers),
+            bothRhythm("La primera frase sencera.", coralA, rounds: 1, fingers: noFingers),
+            bothRhythm("La segona frase, només la dreta. Hi ha un acord nou, el mi, amb el sol sostingut.", coralDreta(coralPartB), rounds: 1, fingers: noFingers),
+            bothRhythm("El baix de la segona frase.", coralBaix(coralPartB), fingers: noFingers),
+            bothListen("La segona frase, amb les dues mans.", coralB, fingers: noFingers),
+            bothRhythm("Toca-la.", coralB, rounds: 1, fingers: noFingers),
+            bothRhythm("Tot sencer. Si s'encalla, no passa res: ja el saps a trossos.", coralTot, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", coralTot, rounds: 1, fingers: noFingers, bpm: 76),
         ],
         isPiece: true
     )
