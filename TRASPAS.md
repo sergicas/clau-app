@@ -286,7 +286,8 @@
   - L77 «Preludi en do» (Bach, «El clavecí ben temperat», 1722, domini públic): els onze primers compassos i un final en do. Cada dibuix una vegada per compàs, en corxeres (l'original, en semicorxeres i dues vegades). L'esquerra, una octava més avall que l'original (menys als compassos 10 i 11) perquè quedi a la clau de fa.
   - Les blanques seguides (tres o més) feien caure l'alumne principiant: el moviment contrari i el cànon van amb negres.
   - `prova.sh` (77 lliçons), `llico.sh 75/76/77`, `alumne.sh` (cap avís de les noves), `android.sh 75,76,77` (AlumneTest 598 voltes), compilació i instal·lació a l'iPhone: tot bé.
-- Etapa 16 «Acords girats» (nivell 4, 2026-12-17):
+- Nivell 5 «Mestre» (bronze, `brassDark`; trofeu: `trophy.fill` a l'iPhone, `Icons.Filled.EmojiEvents` a Android): en Sergi va veure que el nivell 4 tenia més etapes que els altres (2026-12-17). El nivell 4 acaba a l'etapa 15 (L77 diu que és l'última del nivell 4) i el 5 comença a la 16. Les etapes noves van al nivell 5.
+- Etapa 16 «Acords girats» (nivell 5, 2026-12-17):
   - Nou `coral(...)`: a cada moment, un acord a la dreta (`also` i `chord`) i el baix a l'esquerra (la nota principal). Amb el micròfon, doncs, se sent el baix.
   - L78 «Acords girats»: el do de la dreta girat i girat dues vegades, i do girat, fa i sol girat amb la mà quieta; al final, amb el baix a l'esquerra.
   - L79 «Amazing Grace» (himne; la melodia «New Britain», americana del 1829, domini públic) en sol: 3/4, anacrusi del re, vals a l'esquerra (sol, do i re). Les notes de la dreta sola es practiquen sense pols: amb pols, tantes blanques seguides feien caure l'alumne principiant.

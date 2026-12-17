@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -167,19 +168,20 @@ private fun ContinueCard(lesson: Lesson, first: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** El color de cada nivell: verd el fàcil, daurat el del mig, terra el difícil i negre el de concert. */
+/** El color de cada nivell: verd el fàcil, daurat el del mig, terra el difícil, negre el de concert i bronze el de mestre. */
 private fun levelColor(level: Level): Color = when (level.number) {
     1 -> Theme.sage
     2 -> Theme.brass
     3 -> Theme.terra
-    else -> Theme.ink
+    4 -> Theme.ink
+    else -> Theme.brassDark
 }
 
 @Composable
 private fun LevelIcon(level: Level, size: Int) {
     Box(Modifier.size(size.dp).background(levelColor(level), CircleShape), contentAlignment = Alignment.Center) {
         // L'agulla de l'indicador: com més nivell, més difícil.
-        Icon(if (level.number >= 4) Icons.Filled.Star else Icons.Filled.Speed, null, tint = Theme.card, modifier = Modifier.size((size * 0.55).dp))
+        Icon(when { level.number >= 5 -> Icons.Filled.EmojiEvents; level.number == 4 -> Icons.Filled.Star; else -> Icons.Filled.Speed }, null, tint = Theme.card, modifier = Modifier.size((size * 0.55).dp))
     }
 }
 

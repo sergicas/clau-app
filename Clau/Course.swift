@@ -185,7 +185,8 @@ struct Level: Identifiable {
         case 1: return "gauge.with.dots.needle.0percent"
         case 2: return "gauge.with.dots.needle.50percent"
         case 3: return "gauge.with.dots.needle.100percent"
-        default: return "star.fill"
+        case 4: return "star.fill"
+        default: return "trophy.fill"
         }
     }
 }
@@ -200,7 +201,8 @@ enum Course {
         Level(number: 1, title: "Inicial", summary: "Trobar les notes, tocar a temps i llegir-les", stages: 1...4),
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
-        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor, dues veus i acords girats", stages: 12...16),
+        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor i dues veus", stages: 12...15),
+        Level(number: 5, title: "Mestre", summary: "La dreta també fa acords: himnes, corals i peces a quatre veus", stages: 16...16),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -3277,7 +3279,7 @@ enum Course {
         summary: "Bach: un acord desplegat a cada compàs",
         minutes: 18,
         steps: [
-            .look(text: "Bach el va escriure el 1722, i és la primera peça d'un llibre famós, «El clavecí ben temperat». No té melodia: cada compàs és un acord desplegat, nota a nota. L'esquerra en toca dues i les aguanta; la dreta en fa tres, i les repeteix. Aquí en toques els onze primers compassos, més lents que l'original, i un final en do; la peça sencera en té trenta-cinc. Toca-ho de costat.",
+            .look(text: "L'última del nivell 4. Bach el va escriure el 1722, i és la primera peça d'un llibre famós, «El clavecí ben temperat». No té melodia: cada compàs és un acord desplegat, nota a nota. L'esquerra en toca dues i les aguanta; la dreta en fa tres, i les repeteix. Aquí en toques els onze primers compassos, més lents que l'original, i un final en do; la peça sencera en té trenta-cinc. Toca-ho de costat.",
                   picture: .symbol("music.quarternote.3")),
             bothListen("Escolta-ho.", preludiTot, fingers: noFingers, bpm: 72),
             bothRhythm("L'esquerra sola, els quatre primers compassos: una nota a l'u, una altra mig cop després, i totes dues s'aguanten.", preludiEsquerra, fingers: noFingers),
@@ -3296,7 +3298,7 @@ enum Course {
     )
 
 
-    // MARK: Etapa 16 · Nivell 4
+    // MARK: Etapa 16 · Nivell 5
 
     static let stage16 = Stage(
         id: 16,
@@ -3346,7 +3348,7 @@ enum Course {
         summary: "Les mateixes notes, amb una altra a baix",
         minutes: 10,
         steps: [
-            .look(text: "Un acord es pot girar: les mateixes tres notes, però amb una altra a baix. Do, mi i sol; mi, sol i do; sol, do i mi. Sempre és l'acord de do, però cada cop més amunt. Al nivell 4, la dreta també fa acords.",
+            .look(text: "Un acord es pot girar: les mateixes tres notes, però amb una altra a baix. Do, mi i sol; mi, sol i do; sol, do i mi. Sempre és l'acord de do, però cada cop més amunt. Al nivell 5, la dreta també fa acords.",
                   picture: .keyboard(giratKeys(doRoot, doRootF))),
             giratRhythm("L'acord de do, com sempre: do, mi i sol, amb els dits 1, 3 i 5. Quatre vegades.", four(doRoot), doRoot, doRootF),
             giratNotes("Sense pols: el do girat. El do passa a dalt: mi, sol i do, amb els dits 1, 2 i 5.", doGirat, doGiratF),
