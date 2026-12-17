@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Chair
+import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -693,6 +694,7 @@ private class LessonUi(
         "cloud.sun.fill" -> Icons.Filled.WbSunny
         "chair.fill" -> Icons.Filled.Chair
         "bell.fill" -> Icons.Filled.Notifications
+        "leaf.fill" -> Icons.Filled.Eco
         "4.circle.fill" -> Icons.Filled.Looks4
         else -> Icons.Filled.MusicNote
     }

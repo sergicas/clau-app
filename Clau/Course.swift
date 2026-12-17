@@ -193,14 +193,14 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
         Level(number: 1, title: "Inicial", summary: "Trobar les notes, tocar a temps i llegir-les", stages: 1...4),
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
-        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, i tonalitats noves", stages: 12...13),
+        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves i el menor", stages: 12...14),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -3011,6 +3011,154 @@ enum Course {
             bothRhythm("Toca-la.", measures(jacquesTot, 4..<8), fingers: noFingers),
             bothRhythm("Tota sencera. Si s'encalla, no passa res: ja la saps a trossos.", jacquesTot, rounds: 1, fingers: noFingers),
             bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", jacquesTot, rounds: 1, fingers: noFingers, bpm: 80),
+        ],
+        isPiece: true
+    )
+
+
+    // MARK: Etapa 14 · Nivell 4
+
+    static let stage14 = Stage(
+        id: 14,
+        title: "En menor",
+        summary: "L'escala de la menor, el sol sostingut i peces tristes",
+        lessons: [escalaLa, greensleeves, romansa]
+    )
+
+    // 72
+    /// L'escala de la menor amb la dreta, com la de do: 1, 2, 3, el polze per sota al re, i 1, 2, 3, 4, 5. A l'harmònica, el sol puja.
+    private static let laScale = [69, 71, 72, 74, 76, 77, 79, 81]
+    private static let laHarm = [69, 71, 72, 74, 76, 77, 80, 81]
+    private static let laFingersRight = [69: 1, 71: 2, 72: 3, 74: 1, 76: 2, 77: 3, 79: 4, 80: 4, 81: 5]
+    private static let laBaix = mel("a4 b4 c5 d5")
+    private static let laDalt = mel("d5 e5 f5 g5 a5:4")
+    private static let laAmunt = mel("a4 b4 c5 d5 e5 f5 g5 a5")
+    private static let laAnarTornar = laAmunt + mel("g5 f5 e5 d5 c5 b4 a4:2")
+    private static let laHarmonica = mel("a4 b4 c5 d5 e5 f5 g#5 a5 g#5 f5 e5 d5 c5 b4 a4:2")
+    private static func laKeys(_ marked: [Int], _ score: Score? = nil) -> Keyboard {
+        keyKeys(marked, fingers: laFingersRight, low: 69, high: 81, score)
+    }
+    private static func laRhythm(_ text: String, _ notes: [Tone], _ marked: [Int], names: Bool = false, rounds: Int = 2) -> Step {
+        .rhythm(text: text, tones: notes, bpm: 60, rounds: rounds, keyboard: laKeys(marked, bars(notes, names: names)))
+    }
+    private static func laListen(_ text: String, _ notes: [Tone], _ marked: [Int], names: Bool = false) -> Step {
+        .listen(text: text, tones: notes, bpm: 60, keyboard: laKeys(marked, bars(notes, names: names)), pulse: true)
+    }
+    /// El mi major amb l'esquerra, al costat del la menor: si, mi i sol♯. Del la menor, el dit 3 no es mou del mi.
+    private static let leftE = [47, lE, 56]
+    private static let laMiFingers = [47: 5, lC: 5, lE: 3, 56: 1, lA: 1]
+    private static let laMi = four(leftAm) + four(leftE) + four(leftAm) + four(leftE)
+    private static let laCancoMel = mel("e5 d5 c5 b4 | b4:2 g#4:2 | a4 c5 e5 c5 | a4:4")
+    private static let laCanco = song(laCancoMel, play([leftAm, leftE, leftAm], .alberti) + [(leftAm, .held)])
+
+    static let escalaLa = Lesson(
+        id: "14-escala-la", number: 72,
+        title: "L'escala de la menor",
+        summary: "Les tecles blanques, començant pel la",
+        minutes: 10,
+        steps: [
+            .look(text: "Una escala menor sona trista. La de la menor fa servir les mateixes tecles que la de do, totes blanques, però comença i acaba al la. Els dits, com a la de do: 1, 2, 3, el polze per sota cap al re, i 1, 2, 3, 4, 5.",
+                  picture: .keyboard(laKeys(laScale))),
+            laRhythm("La primera meitat: la, si, do, i el polze passa per sota cap al re.", laBaix, [69, 71, 72, 74], names: true),
+            laRhythm("La segona: del re al la de dalt. El dit 5 aguanta el la.", laDalt, [74, 76, 77, 79, 81], names: true),
+            laListen("L'escala sencera, pujant. Escolta com sona de trista, amb les mateixes tecles que la de do.", laAmunt, laScale, names: true),
+            laRhythm("Toca-la.", laAmunt, laScale, names: true),
+            laRhythm("Anar i tornar. De baixada, el dit 3 passa per sobre del polze, del re al do.", laAnarTornar, laScale, rounds: 1),
+            .look(text: "Moltes peces en menor pugen una nota: el sol es fa sol sostingut, la tecla negra just abans del la. Així l'escala té més ganes d'arribar a dalt. Es diu la menor harmònica, i sona d'un país llunyà.",
+                  picture: .keyboard(laKeys(laHarm))),
+            .play("Sense pols: busca el sol sostingut amb el dit 4, i després el la amb el 5.",
+                  [Goal(accept: .exact(80), label: "sol♯", key: 80), Goal(accept: .exact(81), label: "la", key: 81)],
+                  rounds: 3, keyboard: laKeys([77, 80, 81])),
+            laListen("La menor harmònica, anar i tornar.", laHarmonica, laHarm, names: true),
+            laRhythm("Toca-la. Del fa al sol sostingut hi ha un salt més gran: el dit 4 s'estira.", laHarmonica, laHarm, rounds: 1),
+            chordNotes("L'acord de mi major amb l'esquerra, d'una en una: si, mi i sol sostingut. És el que va amb el sol sostingut.", leftE, flat: false, fingers: laMiFingers),
+            chordRhythm("La menor i mi, quatre de cada, dues vegades. Al canvi, el dit 5 baixa del do al si i el polze del la al sol sostingut; el dit 3 no es mou.", laMi, [47, lC, lE, 56, lA], fingers: laMiFingers),
+            bothListen("Una melodia curta en la menor, amb el baix d'Alberti: la menor, mi i la menor.", laCanco, fingers: noFingers),
+            bothRhythm("Toca-la.", laCanco, fingers: noFingers),
+        ]
+    )
+
+    // 73 · «Greensleeves» (cançó popular anglesa, segle XVI)
+    /// L'esquerra, de vals: el baix a l'u, la resta al dos i al tres. La menor i mi amb el baix de debò, a sota.
+    private static let gAm = [45, 52, 57], gC = [48, 52, 55], gG = [43, 50, 55], gEm = [52, 55, 59], gE = [52, 56, 59]
+    /// La nota d'abans del primer compàs: dos cops de silenci i el la.
+    private static let greenAnacrusi = mel("r:2 a4")
+    private static let greenMelA = mel("""
+        c5:2 d5 | e5:1.5 f5:0.5 e5 | d5:2 b4 | g4:1.5 a4:0.5 b4 |
+        c5:2 a4 | a4:1.5 g#4:0.5 a4 | b4:2 g#4 | e4:2 a4
+        """)
+    private static let greenMelB = mel("""
+        c5:2 d5 | e5:1.5 f5:0.5 e5 | d5:2 b4 | g4:1.5 a4:0.5 b4 |
+        c5:1.5 b4:0.5 a4 | g#4:1.5 f#4:0.5 g#4 | a4:3
+        """)
+    private static let greenAcordsA = [gAm, gC, gG, gEm, gAm, gAm, gE, gE]
+    private static let greenAcordsB = [gAm, gC, gG, gEm, gAm, gE]
+    private static let greenA = greenAnacrusi + song(greenMelA, play(greenAcordsA, .waltz), meter: 3)
+    private static let greenB = song(greenMelB, play(greenAcordsB, .waltz) + [(gAm, .held)], meter: 3)
+    private static let greenTot = greenA + greenB
+    private static let greenPunt = mel("e5:1.5 f5:0.5 e5 | d5:2 b4 | g4:1.5 a4:0.5 b4 | c5:3")
+
+    static let greensleeves = Lesson(
+        id: "14-greensleeves", number: 73,
+        title: "Greensleeves",
+        summary: "Una cançó anglesa de fa quatre-cents anys",
+        minutes: 18,
+        steps: [
+            .look(text: "Una cançó anglesa de fa més de quatre-cents anys, en la menor i de tres per quatre. Comença amb una nota sola abans del primer compàs: el la, al tercer cop. Té notes amb punt: la negra amb punt dura un cop i mig, i la corxera que la segueix, mig cop. Hi surten el sol i el sol sostingut. L'esquerra fa de vals. Toca-la de costat.",
+                  picture: .symbol("leaf.fill")),
+            bothListen("Escolta-la sencera.", greenTot, fingers: noFingers, meter: 3, bpm: 80),
+            handRhythm("La negra amb punt, amb la dreta: un cop i mig, i la corxera, mig cop. Compta «u, dos-i, tres».", greenPunt, fingers: noFingers, meter: 3),
+            handRhythm("La primera frase, amb la dreta. Comença al tercer cop, amb el la.", greenAnacrusi + measures(greenMelA, 0..<4, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            handRhythm("La segona frase: hi surt el sol sostingut, i acaba al mi de sota.", measures(greenMelA, 4..<8, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("L'esquerra sola, de vals: la menor, do, sol i mi menor.", song([], play([gAm, gC, gG, gEm], .waltz), meter: 3), fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La primera frase, amb les dues mans.", measures(greenA, 0..<5, meter: 3), fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la. L'esquerra entra amb el do de la dreta.", measures(greenA, 0..<5, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La segona: la menor, i el mi amb el sol sostingut.", measures(greenA, 5..<9, meter: 3), fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la.", measures(greenA, 5..<9, meter: 3), rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("La primera meitat sencera.", greenA, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            handRhythm("La segona meitat, amb la dreta: comença igual, i al final baixa pel fa sostingut fins al la.", greenMelB, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothListen("La segona meitat, amb les dues mans.", greenB, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Toca-la.", greenB, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("Tota sencera. Si s'encalla, no passa res: ja la saps a trossos.", greenTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", greenTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 88),
+        ],
+        isPiece: true
+    )
+
+    // 74 · Romança en la menor (peça pròpia)
+    /// Re menor amb l'esquerra: re, fa i la, dits 5, 3 i 1.
+    private static let leftDm = [lD, lF, lA]
+    private static let romansaMelA = mel("a4 c5 e5 c5 | d5 f5:0.5 e5:0.5 d5:2 | b4 g#4 b4 d5 | c5:0.5 b4:0.5 a4:3")
+    private static let romansaMelB = mel("g4 c5 e5 c5 | d5 b4 g4 b4 | a4 c5 f5:2 | e5:2 d5:0.5 c5:0.5 b4")
+    private static let romansaAcordsA = [leftAm, leftDm, leftE, leftAm]
+    private static let romansaAcordsB = [leftC, leftG, leftF, leftE]
+    private static let romansaA = song(romansaMelA, play(romansaAcordsA, .alberti))
+    private static let romansaB = song(romansaMelB, play(romansaAcordsB, .alberti))
+    private static let romansaFi = song(romansaMelA, play(Array(romansaAcordsA.prefix(3)), .alberti) + [(leftAm, .held)])
+    private static let romansaTota = romansaA + romansaB + romansaFi
+
+    static let romansa = Lesson(
+        id: "14-romansa", number: 74,
+        title: "Romança en la menor",
+        summary: "La peça de l'etapa: una cançó sense paraules",
+        minutes: 16,
+        steps: [
+            .look(text: "Una romança és una cançó sense paraules, lenta i tranquil·la. Aquesta, feta per a Clau, té tres parts de quatre compassos. La primera, en la menor, és trista. La del mig s'aclareix: passa per do, sol i fa, i s'atura al mi. La tercera torna a ser la primera. L'esquerra fa el baix d'Alberti. Toca-la de costat.",
+                  picture: .symbol("cloud.sun.rain.fill")),
+            bothListen("Escolta-la sencera.", romansaTota, fingers: noFingers, bpm: 66),
+            chordNotes("Un acord nou per a l'esquerra, el re menor: re, fa i la, d'una en una.", leftDm, flat: false, fingers: [lD: 5, lF: 3, lA: 1]),
+            bothRhythm("L'esquerra sola, la primera part: la menor, re menor, mi i la menor.", song([], play(romansaAcordsA, .alberti)), fingers: noFingers),
+            handRhythm("La melodia de la primera part, amb la dreta.", romansaMelA, fingers: noFingers),
+            bothListen("La primera part, amb les dues mans.", romansaA, fingers: noFingers),
+            bothRhythm("Toca els dos primers compassos.", measures(romansaA, 0..<2), fingers: noFingers),
+            bothRhythm("Els dos següents: el sol sostingut, i acaba al la.", measures(romansaA, 2..<4), fingers: noFingers),
+            bothRhythm("La primera part sencera.", romansaA, rounds: 1, fingers: noFingers),
+            handRhythm("La part del mig, amb la dreta: puja fins al fa i baixa cap al si.", romansaMelB, fingers: noFingers),
+            bothRhythm("L'esquerra sola: do, sol, fa i mi.", song([], play(romansaAcordsB, .alberti)), fingers: noFingers),
+            bothListen("La part del mig, amb les dues mans.", romansaB, fingers: noFingers),
+            bothRhythm("Toca-la.", romansaB, rounds: 1, fingers: noFingers),
+            bothRhythm("Tota sencera: la primera part, la del mig i la primera un altre cop, que acaba a l'acord de la menor. Si s'encalla, no passa res: ja la saps a trossos.", romansaTota, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", romansaTota, rounds: 1, fingers: noFingers, bpm: 76),
         ],
         isPiece: true
     )

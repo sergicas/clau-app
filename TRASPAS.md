@@ -273,6 +273,12 @@
   - L70 «El cànon de Pachelbel» (cap al 1680): el baix de vuit notes, a cada cop (`canonCops`: una nota per cop; amb notes de dos cops seguides l'alumne simulat corria i no passava), i les dues primeres frases del violí. Les notes de la dreta es practiquen primer sense pols. El sisè re del baix va amunt perquè l'esquerra no baixi tant.
   - L71 «Frère Jacques» en fa major: l'escala amb el si♭ (polze per sota després del dit 4) i la cançó amb l'acord de fa en «um-pa» (`leftFRoot`).
   - `keyKeys`: teclat per a escales que no són de do. `prova.sh`, `llico.sh 69/70/71`, `alumne.sh` (cap avís de les noves) i `android.sh 69,70,71`: tot bé.
+- Etapa 14 «En menor» (nivell 4, 2026-12-17):
+  - L72 «L'escala de la menor»: la natural (com la de do, des del la) i l'harmònica amb el sol♯; acords de la menor i mi major (`leftE` = si, mi, sol♯) i una melodia curta amb el baix d'Alberti.
+  - L73 «Greensleeves» (popular anglesa, segle XVI, domini públic): 3/4 de vals, amb anacrusi (`greenAnacrusi`: dos cops de silenci i el la) i negres amb punt. Acords amb el baix de debò a sota (`gAm`, `gC`, `gG`, `gEm`, `gE`). És la més difícil de l'etapa per a l'alumne simulat (principiant ~45 % a la primera frase, molt lent), però sense avís.
+  - L74 «Romança en la menor» (peça pròpia): A (la menor, re menor, mi, la menor), B (do, sol, fa, mi), A; baix d'Alberti. Acord nou: re menor (`leftDm`).
+  - Android: el dibuix `leaf.fill` és `Icons.Filled.Eco`.
+  - `prova.sh` (74 lliçons), `llico.sh 72/73/74`, `alumne.sh` (cap avís de les noves), `android.sh 72,73,74` (AlumneTest 567 voltes) i la compilació de l'iPhone: tot bé. L'iPhone no estava connectat: no s'hi ha instal·lat.
 - Al Fold: Clau-0.3.apk (976cb63) al Drive d'en Sergi, instal·lada i funciona. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 
