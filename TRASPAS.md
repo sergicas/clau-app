@@ -278,7 +278,7 @@
   - L73 «Greensleeves» (popular anglesa, segle XVI, domini públic): 3/4 de vals, amb anacrusi (`greenAnacrusi`: dos cops de silenci i el la) i negres amb punt. Acords amb el baix de debò a sota (`gAm`, `gC`, `gG`, `gEm`, `gE`). És la més difícil de l'etapa per a l'alumne simulat (principiant ~45 % a la primera frase, molt lent), però sense avís.
   - L74 «Romança en la menor» (peça pròpia): A (la menor, re menor, mi, la menor), B (do, sol, fa, mi), A; baix d'Alberti. Acord nou: re menor (`leftDm`).
   - Android: el dibuix `leaf.fill` és `Icons.Filled.Eco`.
-  - `prova.sh` (74 lliçons), `llico.sh 72/73/74`, `alumne.sh` (cap avís de les noves), `android.sh 72,73,74` (AlumneTest 567 voltes) i la compilació de l'iPhone: tot bé. L'iPhone no estava connectat: no s'hi ha instal·lat.
+  - `prova.sh` (74 lliçons), `llico.sh 72/73/74`, `alumne.sh` (cap avís de les noves), `android.sh 72,73,74` (AlumneTest 567 voltes) i la compilació de l'iPhone: tot bé. Instal·lada a l'iPhone (Release, a45cb07).
 - Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Drive d'en Sergi hi ha Clau-0.4.apk (2ebac30, amb l'etapa 14), pendent d'instal·lar; la 0.3 és a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 
