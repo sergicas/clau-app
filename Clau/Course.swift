@@ -194,7 +194,7 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15, stage16]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15, stage16, stage17]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
@@ -202,7 +202,7 @@ enum Course {
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
         Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor i dues veus", stages: 12...15),
-        Level(number: 5, title: "Mestre", summary: "La dreta també fa acords: himnes, corals i peces a quatre veus", stages: 16...16),
+        Level(number: 5, title: "Mestre", summary: "La dreta també fa acords: himnes, corals i peces a quatre veus", stages: 16...17),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -3447,6 +3447,124 @@ enum Course {
             bothRhythm("Toca-la.", coralB, rounds: 1, fingers: noFingers),
             bothRhythm("Tot sencer. Si s'encalla, no passa res: ja el saps a trossos.", coralTot, rounds: 1, fingers: noFingers),
             bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", coralTot, rounds: 1, fingers: noFingers, bpm: 76),
+        ],
+        isPiece: true
+    )
+
+
+    // MARK: Etapa 17 · Nivell 5
+
+    static let stage17 = Stage(
+        id: 17,
+        title: "Escales i arpegis",
+        summary: "Les dues mans alhora, i acords que pugen per tot el teclat",
+        lessons: [escalaDuesMans, arpegis, estudi]
+    )
+
+    // 81
+    /// L'escala de do amb les dues mans, a una octava: la dreta passa el polze al fa; l'esquerra, el dit 3 per sobre al la.
+    private static let duesEscalaDits = [48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 3, 59: 2, 60: 1, 62: 2, 64: 3, 65: 1, 67: 2, 69: 3, 71: 4, 72: 5]
+    private static func ambDuesMans(_ right: String) -> [Tone] {
+        let notes = mel(right)
+        return duet(notes, notes.map { $0.rest ? $0 : Tone(midi: $0.midi - 12, beats: $0.beats) })
+    }
+    private static let duesBaix = ambDuesMans("c4 d4 e4 f4 | g4:4")
+    private static let duesDalt = ambDuesMans("g4 a4 b4 c5:2")
+    private static let duesAmunt = ambDuesMans("c4 d4 e4 f4 | g4 a4 b4 c5 | c5:4")
+    private static let duesAnarTornar = ambDuesMans("c4 d4 e4 f4 | g4 a4 b4 c5 | b4 a4 g4 f4 | e4 d4 c4:2")
+
+    static let escalaDuesMans = Lesson(
+        id: "17-escala", number: 81,
+        title: "L'escala amb les dues mans",
+        summary: "La mateixa escala, una octava de distància",
+        minutes: 10,
+        steps: [
+            .look(text: "Al nivell 5 comença la tècnica dels pianistes: escales i arpegis. L'escala de do ja la saps amb cada mà. Ara, amb les dues alhora, a una octava de distància. El difícil és que els dits no fan el mateix: la dreta passa el polze per sota al fa, i l'esquerra passa el dit 3 per sobre al la. Toca-ho de costat.",
+                  picture: .keyboard(bothKeys([48, 50, 52, 53, 55, 57, 59], [60, 62, 64, 65, 67, 69, 71, 72], fingers: duesEscalaDits))),
+            bothListen("La primera meitat, pujant: do, re, mi, fa i sol. Al fa, el polze de la dreta passa per sota; l'esquerra arriba al polze, al sol.", duesBaix, fingers: duesEscalaDits),
+            bothRhythm("Toca-ho.", duesBaix, fingers: duesEscalaDits),
+            bothRhythm("La segona meitat: sol, la, si i do. Ara és l'esquerra la que es mou: el dit 3 passa per sobre del polze, al la.", duesDalt, fingers: duesEscalaDits),
+            bothListen("L'escala sencera, pujant.", duesAmunt, fingers: duesEscalaDits),
+            bothRhythm("Toca-la. Les dues mans han de sonar com una de sola.", duesAmunt, fingers: duesEscalaDits),
+            bothRhythm("Anar i tornar. De baixada, cada mà fa el pas a l'altre lloc: la dreta, del fa al mi; l'esquerra, del la al sol.", duesAnarTornar, rounds: 1, fingers: duesEscalaDits),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", duesAnarTornar, rounds: 1, fingers: duesEscalaDits, bpm: 80),
+        ]
+    )
+
+    // 82
+    /// L'arpegi de do amb la dreta, dues octaves: 1, 2, 3, el polze per sota, 1, 2, 3 i el 5 a dalt.
+    private static let arpDreta = [60, 64, 67, 72, 76, 79, 84]
+    private static let arpDretaDits = [60: 1, 64: 2, 67: 3, 72: 1, 76: 2, 79: 3, 84: 5]
+    /// I amb l'esquerra, des del do greu: 5, 4, 2, el polze, i el 4 passa per sobre.
+    private static let arpEsquerra = [36, 40, 43, 48, 52, 55]
+    private static let arpEsquerraDits = [36: 5, 40: 4, 43: 2, 48: 1, 52: 4, 55: 2]
+    private static func arpKeys(_ marked: [Int], _ fingers: [Int: Int], left: Bool = false, _ score: Score? = nil) -> Keyboard {
+        keyKeys(marked, fingers: fingers, low: left ? 36 : 60, high: left ? 59 : 84, score)
+    }
+    private static func arpRhythm(_ text: String, _ notes: [Tone], _ marked: [Int], _ fingers: [Int: Int], left: Bool = false, rounds: Int = 2) -> Step {
+        .rhythm(text: text, tones: notes, bpm: 60, rounds: rounds,
+                keyboard: arpKeys(marked, fingers, left: left, Score(tones: notes, counts: true, bars: true, bass: left)))
+    }
+    private static func arpListen(_ text: String, _ notes: [Tone], _ marked: [Int], _ fingers: [Int: Int]) -> Step {
+        .listen(text: text, tones: notes, bpm: 60, keyboard: arpKeys(marked, fingers, Score(tones: notes, counts: true, bars: true)), pulse: true)
+    }
+    private static let arpUna = mel("c4 e4 g4 c5 | g4 e4 c4:2")
+    private static let arpDues = mel("c4 e4 g4 c5 | e5 g5 c6 g5 | e5 c5 g4 e4 | c4:4")
+    private static let arpGreu = mel("c2 e2 g2 c3 | e3 g3 e3 c3 | g2 e2 c2:2")
+    private static let arpAcords = duet(mel("c4 e4 g4 c5 | c4 f4 a4 c5 | d4 g4 b4 d5 | c4 e4 g4 c5"), mel("c3:4 | f3:4 | g3:4 | c3:4"))
+
+    static let arpegis = Lesson(
+        id: "17-arpegis", number: 82,
+        title: "Arpegis",
+        summary: "L'acord desplegat, de baix a dalt del teclat",
+        minutes: 10,
+        steps: [
+            .look(text: "Un arpegi és un acord desplegat que no s'atura: puja per tot el teclat. El de do: do, mi i sol, i el polze passa per sota cap al do següent, i torna a començar. Dits 1, 2, 3; 1, 2, 3; i el 5 al do de dalt de tot.",
+                  picture: .keyboard(arpKeys(arpDreta, arpDretaDits))),
+            .play("Sense pols: la primera octava. Do, mi, sol, i el polze passa per sota cap al do.",
+                  arpDreta.prefix(4).map { Goal(accept: .exact($0), label: Music.name($0), key: $0) }, rounds: 3, keyboard: arpKeys(Array(arpDreta.prefix(4)), arpDretaDits)),
+            arpRhythm("Una octava, anar i tornar. De baixada, el dit 3 passa per sobre del polze.", arpUna, Array(arpDreta.prefix(4)), arpDretaDits),
+            arpListen("Dues octaves, fins al do de dalt de tot, i tornar.", arpDues, arpDreta, arpDretaDits),
+            arpRhythm("Toca-ho. El braç acompanya la mà: no estiris els dits.", arpDues, arpDreta, arpDretaDits),
+            arpRhythm("Amb l'esquerra, des del do greu: dits 5, 4, 2 i el polze, i després el 4 passa per sobre del polze.", arpGreu, arpEsquerra, arpEsquerraDits, left: true),
+            bothListen("Arpegis de do, fa, sol i do amb la dreta, sobre el baix de l'esquerra.", arpAcords, fingers: noFingers),
+            bothRhythm("Toca-ho. Cada arpegi comença amb el polze; al de sol, el polze és al re.", arpAcords, fingers: noFingers),
+        ]
+    )
+
+    // 83 · Estudi en do (peça pròpia)
+    private static let estudiMelA = mel("""
+        c4:0.5 d4:0.5 e4:0.5 f4:0.5 g4:0.5 a4:0.5 b4:0.5 c5:0.5 | d5:0.5 c5:0.5 b4:0.5 a4:0.5 g4:2 |
+        a4:0.5 g4:0.5 f4:0.5 e4:0.5 f4 a4 | g4:0.5 f4:0.5 e4:0.5 d4:0.5 c4:2
+        """)
+    private static let estudiMelB = mel("""
+        c4:0.5 e4:0.5 g4:0.5 c5:0.5 e5:0.5 c5:0.5 g4:0.5 e4:0.5 | c4:0.5 f4:0.5 a4:0.5 c5:0.5 f5:0.5 c5:0.5 a4:0.5 f4:0.5 |
+        d4:0.5 g4:0.5 b4:0.5 d5:0.5 g5:0.5 d5:0.5 b4:0.5 g4:0.5 | b4:0.5 d5:0.5 f5:0.5 d5:0.5 b4 g4
+        """)
+    private static let estudiA = song(estudiMelA, play([leftC, leftG, leftF, leftC], .held))
+    private static let estudiB = song(estudiMelB, play([leftC, leftF, leftG, leftG], .held))
+    private static let estudiTot = estudiA + estudiB + estudiA
+
+    static let estudi = Lesson(
+        id: "17-estudi", number: 83,
+        title: "Estudi en do",
+        summary: "La peça de l'etapa: escales i arpegis seguits",
+        minutes: 15,
+        steps: [
+            .look(text: "Un estudi és una peça per practicar una cosa de la tècnica, com els que escrivia Czerny per als seus alumnes. Aquest, fet per a Clau, té tres parts de quatre compassos. A la primera, la dreta corre per l'escala; a la del mig, fa arpegis; i la tercera és com la primera. L'esquerra aguanta un acord a cada compàs. Toca-ho de costat.",
+                  picture: .symbol("metronome.fill")),
+            bothListen("Escolta'l sencer.", estudiTot, fingers: noFingers, bpm: 72),
+            handRhythm("La primera part, amb la dreta: una escala de corxeres, i baixa a poc a poc.", estudiMelA, fingers: noFingers),
+            bothRhythm("L'esquerra sola: do, sol, fa i do. Cada acord s'aguanta tot el compàs.", song([], play([leftC, leftG, leftF, leftC], .held)), fingers: noFingers),
+            bothListen("Els dos primers compassos, amb les dues mans.", measures(estudiA, 0..<2), fingers: noFingers),
+            bothRhythm("Toca'ls. L'acord de l'esquerra entra amb el primer do de la dreta.", measures(estudiA, 0..<2), fingers: noFingers),
+            bothRhythm("Els dos següents.", measures(estudiA, 2..<4), fingers: noFingers),
+            bothRhythm("La primera part sencera.", estudiA, rounds: 1, fingers: noFingers),
+            handRhythm("La part del mig, amb la dreta: arpegis de do, fa i sol, que pugen i tornen.", estudiMelB, fingers: noFingers),
+            bothListen("La part del mig, amb les dues mans.", estudiB, fingers: noFingers),
+            bothRhythm("Toca-la.", estudiB, rounds: 1, fingers: noFingers),
+            bothRhythm("Tot sencer: escala, arpegis i escala. Si s'encalla, no passa res: ja el saps a trossos.", estudiTot, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", estudiTot, rounds: 1, fingers: noFingers, bpm: 76),
         ],
         isPiece: true
     )
