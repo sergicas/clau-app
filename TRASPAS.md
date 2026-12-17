@@ -279,6 +279,13 @@
   - L74 «Romança en la menor» (peça pròpia): A (la menor, re menor, mi, la menor), B (do, sol, fa, mi), A; baix d'Alberti. Acord nou: re menor (`leftDm`).
   - Android: el dibuix `leaf.fill` és `Icons.Filled.Eco`.
   - `prova.sh` (74 lliçons), `llico.sh 72/73/74`, `alumne.sh` (cap avís de les noves), `android.sh 72,73,74` (AlumneTest 567 voltes) i la compilació de l'iPhone: tot bé. Instal·lada a l'iPhone (Release, a45cb07).
+- Etapa 15 «Dues veus» (nivell 4, 2026-12-17):
+  - Nou `duet(dreta, esquerra)`: cada mà amb les seves notes i silencis; `hold` a l'esquerra aguanta una nota mentre comença la següent. `song` i `duet` comparteixen `together` (el `curs.json` de les lliçons 1–74 no ha canviat).
+  - L75 «Dues veus»: notes llargues contra notes a cada cop, d'una mà i de l'altra, i moviment contrari.
+  - L76 «Cànon a dues veus» (peça pròpia): quatre trossos de dos compassos sobre do i sol; l'esquerra repeteix la dreta dues octaves més avall, dos compassos tard.
+  - L77 «Preludi en do» (Bach, «El clavecí ben temperat», 1722, domini públic): els onze primers compassos i un final en do. Cada dibuix una vegada per compàs, en corxeres (l'original, en semicorxeres i dues vegades). L'esquerra, una octava més avall que l'original (menys als compassos 10 i 11) perquè quedi a la clau de fa.
+  - Les blanques seguides (tres o més) feien caure l'alumne principiant: el moviment contrari i el cànon van amb negres.
+  - `prova.sh` (77 lliçons), `llico.sh 75/76/77`, `alumne.sh` (cap avís de les noves), `android.sh 75,76,77` (AlumneTest 598 voltes), compilació i instal·lació a l'iPhone: tot bé.
 - Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Drive d'en Sergi hi ha Clau-0.4.apk (2ebac30, amb l'etapa 14), pendent d'instal·lar; la 0.3 és a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 

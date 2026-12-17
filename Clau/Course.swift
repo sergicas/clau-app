@@ -193,14 +193,14 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
         Level(number: 1, title: "Inicial", summary: "Trobar les notes, tocar a temps i llegir-les", stages: 1...4),
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
-        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves i el menor", stages: 12...14),
+        Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor i dues veus", stages: 12...15),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -2160,13 +2160,8 @@ enum Course {
     /// Ajunta la melodia de la dreta amb l'esquerra, compàs per compàs. Quan una mà aguanta una nota mentre l'altra
     /// toca, la nota aguantada porta `hold`: sona i s'escriu llarga, però la següent comença abans.
     private static func song(_ melody: [Tone], _ harmony: [Harmony], meter: Double = 4) -> [Tone] {
-        var right: [Double: Tone] = [:], rests: Set<Double> = []
-        var end = 0.0
-        for tone in melody {
-            if tone.rest { rests.insert(end) } else { right[end] = tone }
-            end += tone.beats
-        }
         var left: [Double: (keys: [Int], length: Double)] = [:]
+        var end = 0.0
         for (bar, chord) in harmony.enumerated() {
             for hit in chord.comp.hits(chord.keys, meter: meter) {
                 let at = Double(bar) * meter + hit.at
@@ -2174,6 +2169,30 @@ enum Course {
                 end = max(end, at + hit.length)
             }
         }
+        return together(melody, left, end: end)
+    }
+
+    /// Dues veus: la dreta i l'esquerra, cadascuna amb les seves notes i els seus silencis. A l'esquerra, `hold` fa que una
+    /// nota s'aguanti mentre comença la següent.
+    private static func duet(_ melody: [Tone], _ bass: [Tone]) -> [Tone] {
+        var left: [Double: (keys: [Int], length: Double)] = [:]
+        var at = 0.0
+        for tone in bass {
+            if !tone.rest { left[at] = ([tone.midi], tone.hold ?? tone.beats) }
+            at += tone.beats
+        }
+        return together(melody, left, end: at)
+    }
+
+    /// La dreta, nota a nota, i el que toca l'esquerra a cada moment, en una sola línia de notes.
+    private static func together(_ melody: [Tone], _ left: [Double: (keys: [Int], length: Double)], end leftEnd: Double) -> [Tone] {
+        var right: [Double: Tone] = [:], rests: Set<Double> = []
+        var end = 0.0
+        for tone in melody {
+            if tone.rest { rests.insert(end) } else { right[end] = tone }
+            end += tone.beats
+        }
+        end = max(end, leftEnd)
         let starts = Set(right.keys).union(left.keys).union(rests).union([0]).sorted()
         var tones: [Tone] = []
         for (index, start) in starts.enumerated() {
@@ -3159,6 +3178,119 @@ enum Course {
             bothRhythm("Toca-la.", romansaB, rounds: 1, fingers: noFingers),
             bothRhythm("Tota sencera: la primera part, la del mig i la primera un altre cop, que acaba a l'acord de la menor. Si s'encalla, no passa res: ja la saps a trossos.", romansaTota, rounds: 1, fingers: noFingers),
             bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", romansaTota, rounds: 1, fingers: noFingers, bpm: 76),
+        ],
+        isPiece: true
+    )
+
+
+    // MARK: Etapa 15 · Nivell 4
+
+    static let stage15 = Stage(
+        id: 15,
+        title: "Dues veus",
+        summary: "Cada mà, la seva melodia: un cànon i Bach",
+        lessons: [duesVeus, canonDuesVeus, preludi]
+    )
+
+    // 75
+    private static let veusCamina = duet(mel("c5:4 | d5:4 | e5:4 | c5:4"), mel("c3 d3 e3 f3 | g3 f3 e3 d3 | c3 d3 e3 g3 | c3:4"))
+    private static let veusDalt = duet(mel("e4 f4 g4 a4 | g4 f4 e4 d4 | e4 d4 c4 d4 | c4:4"), mel("c3:4 | g2:4 | a2:4 | c3:4"))
+    private static let veusUnaDues = duet(mel("c5 d5 e5 c5 | d5 e5 f5 d5 | e5 d5 c5 b4 | c5:4"), mel("c3:2 e3:2 | b2:2 g2:2 | c3:2 g2:2 | c3:4"))
+    private static let veusContrari = duet(mel("c5 d5 e5 d5 | e5 f5 g5 e5 | d5 c5 b4 d5 | c5:4"), mel("c3 b2 a2 b2 | c3 a2 g2 c3 | b2 c3 d3 g2 | c3:4"))
+
+    static let duesVeus = Lesson(
+        id: "15-veus", number: 75,
+        title: "Dues veus",
+        summary: "La dreta i l'esquerra, cadascuna pel seu compte",
+        minutes: 10,
+        steps: [
+            .look(text: "Fins ara, l'esquerra acompanyava: acords, plens o desplegats. Ara les dues mans fan cadascuna una melodia, com dos cantants: són dues veus. La gràcia és que no es moguin igual: quan l'una s'aguanta, l'altra camina. Toca-ho de costat.",
+                  picture: .symbol("hand.raised.fingers.spread.fill")),
+            bothListen("La dreta aguanta notes llargues i l'esquerra camina, una nota a cada cop.", veusCamina, fingers: noFingers),
+            bothRhythm("Toca-ho. La dreta toca només a l'u; l'esquerra, a cada cop.", veusCamina, fingers: noFingers),
+            bothListen("Al revés: ara l'esquerra aguanta i la dreta camina.", veusDalt, fingers: noFingers),
+            bothRhythm("Toca-ho.", veusDalt, fingers: noFingers),
+            bothListen("La dreta a cada cop i l'esquerra cada dos cops.", veusUnaDues, fingers: noFingers),
+            bothRhythm("Toca-ho. Al cop dos i al quatre, només toca la dreta.", veusUnaDues, fingers: noFingers),
+            bothListen("Les dues mans es mouen al revés: quan la dreta puja, l'esquerra baixa, i quan la dreta baixa, l'esquerra puja.", veusContrari, fingers: noFingers),
+            bothRhythm("Toca-ho.", veusContrari, rounds: 1, fingers: noFingers),
+        ]
+    )
+
+    // 76 · Cànon a dues veus (peça pròpia)
+    /// Quatre trossos de dos compassos, tots sobre l'acord de do i el de sol: per això sonen bé l'un sobre l'altre.
+    private static let canonTrossos = ["c5 e5 c5 g4 | b4 d5 b4 g4", "g4 e4 g4 c5 | b4 d5 g4:2", "e5 g5 e5 c5 | d5 b4 g4 b4", "e5 c5 g4 c5 | b4 g4 d5:2"]
+    /// L'esquerra toca el mateix, dues octaves més avall.
+    private static func baixat(_ tones: [Tone]) -> [Tone] { tones.map { $0.rest ? $0 : Tone(midi: $0.midi - 24, beats: $0.beats) } }
+    private static let canonVeu = canonTrossos.flatMap { mel($0) }
+    private static let canonDreta = canonVeu + mel("e5:4 | d5:4 | c5:4")
+    private static let canonEsquerra = mel("r:8") + baixat(canonVeu) + mel("c3:4")
+    private static let canonDos = duet(canonDreta, canonEsquerra)
+
+    static let canonDuesVeus = Lesson(
+        id: "15-canon", number: 76,
+        title: "Cànon a dues veus",
+        summary: "L'esquerra repeteix la dreta, dos compassos més tard",
+        minutes: 14,
+        steps: [
+            .look(text: "Un cànon és una melodia que es persegueix a ella mateixa, com «Frère Jacques». En aquest, fet per a Clau, la dreta comença sola; dos compassos més tard, l'esquerra toca exactament el mateix, dues octaves més avall. Quan la dreta acaba, fa tres notes llargues mentre l'esquerra acaba. Toca-ho de costat.",
+                  picture: .symbol("music.note.list")),
+            bothListen("Escolta'l sencer.", canonDos, fingers: noFingers, bpm: 72),
+            handRhythm("La melodia, amb la dreta: la primera meitat.", Array(canonVeu.prefix(8)), fingers: noFingers),
+            handRhythm("La segona meitat. Puja fins al sol de dalt i torna.", Array(canonVeu.dropFirst(8)), fingers: noFingers),
+            bothRhythm("La mateixa melodia amb l'esquerra, dues octaves més avall.", baixat(canonVeu) + mel("c3:4"), rounds: 1, fingers: noFingers),
+            bothListen("Els quatre primers compassos: la dreta sola, i després entra l'esquerra.", measures(canonDos, 0..<4), fingers: noFingers),
+            bothRhythm("Toca'ls. Quan entra l'esquerra, fa el que la dreta acaba de fer.", measures(canonDos, 0..<4), fingers: noFingers),
+            bothListen("Els quatre següents.", measures(canonDos, 4..<8), fingers: noFingers),
+            bothRhythm("Toca'ls.", measures(canonDos, 4..<8), fingers: noFingers),
+            bothRhythm("El final: la dreta aguanta i l'esquerra acaba la melodia.", measures(canonDos, 8..<11), fingers: noFingers),
+            bothRhythm("Tot sencer. Si s'encalla, no passa res: ja el saps a trossos.", canonDos, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", canonDos, rounds: 1, fingers: noFingers, bpm: 80),
+        ],
+        isPiece: true
+    )
+
+    // 77 · Preludi en do (Johann Sebastian Bach, «El clavecí ben temperat», 1722): els onze primers compassos
+    /// Cada compàs, un acord desplegat: l'esquerra toca dues notes i les aguanta, i la dreta en fa tres, dues vegades.
+    /// L'esquerra va una octava més avall que a l'original perquè quedi a la clau de fa; als compassos 10 i 11 ja hi és.
+    private static func preludiCompas(_ left: [Int], _ right: [Int]) -> (right: [Tone], left: [Tone]) {
+        let up = right.map { Tone(midi: $0, beats: 0.5) }
+        return ([.rest(1)] + up + up, [Tone(midi: left[0], beats: 0.5, hold: 4), Tone(midi: left[1], beats: 3.5)])
+    }
+    private static let preludiAcords: [([Int], [Int])] = [
+        ([48, 52], [67, 72, 76]), ([48, 50], [69, 74, 77]), ([47, 50], [67, 74, 77]), ([48, 52], [67, 72, 76]),
+        ([48, 52], [69, 76, 81]), ([48, 50], [66, 69, 74]), ([47, 50], [67, 74, 79]), ([47, 48], [64, 67, 72]),
+        ([45, 48], [64, 67, 72]), ([50, 57], [62, 66, 72]), ([55, 59], [62, 67, 71]), ([48, 52], [67, 72, 76]),
+    ]
+    private static func preludiTros(_ range: Range<Int>) -> [Tone] {
+        let bars = preludiAcords[range].map { preludiCompas($0.0, $0.1) }
+        return duet(bars.flatMap(\.right), bars.flatMap(\.left))
+    }
+    private static let preludiFi = song(mel("c5:4"), [(leftC, .held)])
+    private static let preludiTot = preludiTros(0..<12) + preludiFi
+    private static let preludiDreta = preludiAcords[0..<4].flatMap { preludiCompas($0.0, $0.1).right }
+    private static let preludiEsquerra = duet([], preludiAcords[0..<4].flatMap { preludiCompas($0.0, $0.1).left })
+
+    static let preludi = Lesson(
+        id: "15-preludi", number: 77,
+        title: "Preludi en do",
+        summary: "Bach: un acord desplegat a cada compàs",
+        minutes: 18,
+        steps: [
+            .look(text: "Bach el va escriure el 1722, i és la primera peça d'un llibre famós, «El clavecí ben temperat». No té melodia: cada compàs és un acord desplegat, nota a nota. L'esquerra en toca dues i les aguanta; la dreta en fa tres, i les repeteix. Aquí en toques els onze primers compassos, més lents que l'original, i un final en do; la peça sencera en té trenta-cinc. Toca-ho de costat.",
+                  picture: .symbol("music.quarternote.3")),
+            bothListen("Escolta-ho.", preludiTot, fingers: noFingers, bpm: 72),
+            bothRhythm("L'esquerra sola, els quatre primers compassos: una nota a l'u, una altra mig cop després, i totes dues s'aguanten.", preludiEsquerra, fingers: noFingers),
+            handRhythm("La dreta sola: tres notes cap amunt, dues vegades. Comença al cop dos.", preludiDreta, fingers: noFingers),
+            bothListen("Els dos primers compassos, amb les dues mans: do, i re menor sobre el do.", preludiTros(0..<2), fingers: noFingers),
+            bothRhythm("Toca'ls. Les notes de l'esquerra no s'aixequen fins al compàs següent.", preludiTros(0..<2), fingers: noFingers),
+            bothRhythm("Els quatre primers compassos.", preludiTros(0..<4), rounds: 1, fingers: noFingers),
+            bothListen("Del compàs cinc al vuit. Al sisè hi ha un fa sostingut.", preludiTros(4..<8), fingers: noFingers),
+            bothRhythm("Toca'ls.", preludiTros(4..<8), rounds: 1, fingers: noFingers),
+            bothListen("Del nou a l'onze, i el do per acabar. L'esquerra puja cap al re i el sol.", preludiTros(8..<12) + preludiFi, fingers: noFingers),
+            bothRhythm("Toca'ls.", preludiTros(8..<12) + preludiFi, rounds: 1, fingers: noFingers),
+            bothRhythm("Tot seguit. Si s'encalla, no passa res: ja el saps a trossos.", preludiTot, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", preludiTot, rounds: 1, fingers: noFingers, bpm: 84),
         ],
         isPiece: true
     )
