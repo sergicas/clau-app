@@ -298,7 +298,7 @@
   - L82 «Arpegis»: el de do amb la dreta, una i dues octaves; amb l'esquerra des del do greu; i arpegis de do, fa i sol sobre el baix.
   - L83 «Estudi en do» (peça pròpia): A (escala de corxeres), B (arpegis), A; l'esquerra aguanta un acord per compàs. L'esquerra sola es practica amb un acord a cada cop (aguantats, l'alumne principiant no passava).
   - `prova.sh` (83 lliçons), `llico.sh 81/82/83`, `alumne.sh` (cap avís de les noves), `android.sh 81,82,83` i la compilació de l'iPhone: tot bé. L'iPhone no estava connectat: no s'hi ha instal·lat.
-- Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Drive d'en Sergi hi ha Clau-0.7.apk (3e98fc4, amb les etapes 14, 15 i 16 i el nivell 5), pendent d'instal·lar; les anteriors són a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
+- Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Drive d'en Sergi hi ha Clau-0.8.apk (a1e3ab4, amb les etapes 14 a 17 i el nivell 5), pendent d'instal·lar; les anteriors són a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 
 ## Clau per a Android (2026-12-14)
