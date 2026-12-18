@@ -304,7 +304,7 @@
   - L86 «Marxa turca» (Mozart, 1783), la peça de l'etapa: només la primera frase, amb les semicorxeres fetes corxeres; anacrusi «r:2 b4 a4 g#4 a4»; esquerra «um-pa» (tAm, tE, tG, tB, a sota de do central).
   - Al Fold obert i de costat, el darrer compàs de la Marxa turca queda sol en una línia (9 compassos); a les altres mides, bé.
   - `prova.sh` (86 lliçons), `llico.sh 84/85/86`, `alumne.sh` (cap avís), `android.sh 84,85,86`, compilació i instal·lació a l'iPhone: tot bé.
-- Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Fold: Clau-0.8.apk (a1e3ab4, amb les etapes 14 a 17 i el nivell 5), instal·lada per en Sergi des del Drive (2026-12-18). Al Drive: Clau-0.9.apk (f1ed119, amb l'etapa 18), encara no instal·lada al Fold; les anteriors són a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
+- Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Fold: Clau-0.8.apk (a1e3ab4, amb les etapes 14 a 17 i el nivell 5), instal·lada per en Sergi des del Drive (2026-12-18). Al Drive: Clau-0.10.apk (b31f45d, amb l'etapa 18 i els guionets que es poden tocar), encara no instal·lada al Fold; les anteriors són a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 
 ## Clau per a Android (2026-12-14)
