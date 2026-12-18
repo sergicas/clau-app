@@ -293,6 +293,11 @@
   - L79 «Amazing Grace» (himne; la melodia «New Britain», americana del 1829, domini públic) en sol: 3/4, anacrusi del re, vals a l'esquerra (sol, do i re). Les notes de la dreta sola es practiquen sense pols: amb pols, tantes blanques seguides feien caure l'alumne principiant.
   - L80 «Coral» (peça pròpia): dues frases de quatre compassos, acords a la dreta i baix a l'esquerra, a cada cop; la segona passa pel la menor, el re menor i el mi.
   - `prova.sh` (80 lliçons), `llico.sh 78/79/80`, `alumne.sh` (cap avís de les noves), `android.sh 78,79,80` (AlumneTest 629 voltes), compilació i instal·lació a l'iPhone: tot bé.
+- Etapa 17 «Escales i arpegis» (nivell 5, 2026-12-18):
+  - L81 «L'escala amb les dues mans»: la de do, a dues octaves de distància (`ambDuesMans`); a una sola octava, el do de dalt de l'esquerra s'escrivia a la clau de sol.
+  - L82 «Arpegis»: el de do amb la dreta, una i dues octaves; amb l'esquerra des del do greu; i arpegis de do, fa i sol sobre el baix.
+  - L83 «Estudi en do» (peça pròpia): A (escala de corxeres), B (arpegis), A; l'esquerra aguanta un acord per compàs. L'esquerra sola es practica amb un acord a cada cop (aguantats, l'alumne principiant no passava).
+  - `prova.sh` (83 lliçons), `llico.sh 81/82/83`, `alumne.sh` (cap avís de les noves), `android.sh 81,82,83` i la compilació de l'iPhone: tot bé. L'iPhone no estava connectat: no s'hi ha instal·lat.
 - Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Drive d'en Sergi hi ha Clau-0.7.apk (3e98fc4, amb les etapes 14, 15 i 16 i el nivell 5), pendent d'instal·lar; les anteriors són a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 

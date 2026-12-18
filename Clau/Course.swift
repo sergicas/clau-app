@@ -3462,28 +3462,29 @@ enum Course {
     )
 
     // 81
-    /// L'escala de do amb les dues mans, a una octava: la dreta passa el polze al fa; l'esquerra, el dit 3 per sobre al la.
-    private static let duesEscalaDits = [48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 3, 59: 2, 60: 1, 62: 2, 64: 3, 65: 1, 67: 2, 69: 3, 71: 4, 72: 5]
+    /// L'escala de do amb les dues mans, a dues octaves: la dreta passa el polze al fa; l'esquerra, el dit 3 per sobre al la.
+    /// A una sola octava, el do de dalt de l'esquerra quedaria escrit a la clau de sol.
+    private static let duesEscalaDits = [36: 5, 38: 4, 40: 3, 41: 2, 43: 1, 45: 3, 47: 2, 48: 1, 60: 1, 62: 2, 64: 3, 65: 1, 67: 2, 69: 3, 71: 4, 72: 5]
     private static func ambDuesMans(_ right: String) -> [Tone] {
         let notes = mel(right)
-        return duet(notes, notes.map { $0.rest ? $0 : Tone(midi: $0.midi - 12, beats: $0.beats) })
+        return duet(notes, notes.map { $0.rest ? $0 : Tone(midi: $0.midi - 24, beats: $0.beats) })
     }
     private static let duesBaix = ambDuesMans("c4 d4 e4 f4 | g4:4")
-    private static let duesDalt = ambDuesMans("g4 a4 b4 c5:2")
+    private static let duesDalt = ambDuesMans("g4 a4 b4 c5 | b4 a4 g4:2")
     private static let duesAmunt = ambDuesMans("c4 d4 e4 f4 | g4 a4 b4 c5 | c5:4")
     private static let duesAnarTornar = ambDuesMans("c4 d4 e4 f4 | g4 a4 b4 c5 | b4 a4 g4 f4 | e4 d4 c4:2")
 
     static let escalaDuesMans = Lesson(
         id: "17-escala", number: 81,
         title: "L'escala amb les dues mans",
-        summary: "La mateixa escala, una octava de distància",
+        summary: "La mateixa escala, a les dues mans alhora",
         minutes: 10,
         steps: [
-            .look(text: "Al nivell 5 comença la tècnica dels pianistes: escales i arpegis. L'escala de do ja la saps amb cada mà. Ara, amb les dues alhora, a una octava de distància. El difícil és que els dits no fan el mateix: la dreta passa el polze per sota al fa, i l'esquerra passa el dit 3 per sobre al la. Toca-ho de costat.",
-                  picture: .keyboard(bothKeys([48, 50, 52, 53, 55, 57, 59], [60, 62, 64, 65, 67, 69, 71, 72], fingers: duesEscalaDits))),
+            .look(text: "Al nivell 5 comença la tècnica dels pianistes: escales i arpegis. L'escala de do ja la saps amb cada mà. Ara, amb les dues alhora, a dues octaves de distància. El difícil és que els dits no fan el mateix: la dreta passa el polze per sota al fa, i l'esquerra passa el dit 3 per sobre al la. Toca-ho de costat.",
+                  picture: .keyboard(bothKeys([36, 38, 40, 41, 43, 45, 47, 48], [60, 62, 64, 65, 67, 69, 71, 72], fingers: duesEscalaDits))),
             bothListen("La primera meitat, pujant: do, re, mi, fa i sol. Al fa, el polze de la dreta passa per sota; l'esquerra arriba al polze, al sol.", duesBaix, fingers: duesEscalaDits),
             bothRhythm("Toca-ho.", duesBaix, fingers: duesEscalaDits),
-            bothRhythm("La segona meitat: sol, la, si i do. Ara és l'esquerra la que es mou: el dit 3 passa per sobre del polze, al la.", duesDalt, fingers: duesEscalaDits),
+            bothRhythm("La segona meitat: sol, la, si i do, i torna al sol. Ara és l'esquerra la que es mou: el dit 3 passa per sobre del polze, al la.", duesDalt, fingers: duesEscalaDits),
             bothListen("L'escala sencera, pujant.", duesAmunt, fingers: duesEscalaDits),
             bothRhythm("Toca-la. Les dues mans han de sonar com una de sola.", duesAmunt, fingers: duesEscalaDits),
             bothRhythm("Anar i tornar. De baixada, cada mà fa el pas a l'altre lloc: la dreta, del fa al mi; l'esquerra, del la al sol.", duesAnarTornar, rounds: 1, fingers: duesEscalaDits),
@@ -3555,7 +3556,7 @@ enum Course {
                   picture: .symbol("metronome.fill")),
             bothListen("Escolta'l sencer.", estudiTot, fingers: noFingers, bpm: 72),
             handRhythm("La primera part, amb la dreta: una escala de corxeres, i baixa a poc a poc.", estudiMelA, fingers: noFingers),
-            bothRhythm("L'esquerra sola: do, sol, fa i do. Cada acord s'aguanta tot el compàs.", song([], play([leftC, leftG, leftF, leftC], .held)), fingers: noFingers),
+            bothRhythm("L'esquerra sola, un acord a cada cop: do, sol, fa i do. A la peça, cada acord s'aguanta tot el compàs.", song([], play([leftC, leftG, leftF, leftC], .beats)), fingers: noFingers),
             bothListen("Els dos primers compassos, amb les dues mans.", measures(estudiA, 0..<2), fingers: noFingers),
             bothRhythm("Toca'ls. L'acord de l'esquerra entra amb el primer do de la dreta.", measures(estudiA, 0..<2), fingers: noFingers),
             bothRhythm("Els dos següents.", measures(estudiA, 2..<4), fingers: noFingers),
