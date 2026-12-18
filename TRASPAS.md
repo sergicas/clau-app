@@ -343,3 +343,4 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
   xcrun devicectl device install app --device 00008140-001154DA2EE3001C build/ddiphone/Build/Products/Release-iphoneos/Clau.app
   ```
 - Agent `provador-clau`: fa una revisió completa i n'escriu l'informe a `revisions/`.
+- Navegar dins d'una lliçó (2026-12-18): tocant un dels guionets de dalt es va directament a aquell pas, endavant o enrere (`runner.go(to:)` / `runner.goTo`), a l'iPhone i a l'Android. Cada guionet té 6 punts tocables a dalt i a baix; l'espai de la capçalera s'ha reduït perquè res no es mogui. Amb VoiceOver, els guionets es poden lliscar amunt i avall. El menú «Pas N de M ⌄» continua igual. Instal·lat a l'iPhone.

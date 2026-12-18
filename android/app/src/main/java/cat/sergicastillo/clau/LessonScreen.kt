@@ -187,21 +187,27 @@ private class LessonUi(
             }
         }
         val bar = @Composable { modifier: Modifier ->
-            Row(modifier.semantics { contentDescription = "Pas $number de ${runner.steps.size}" }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            // Tocant un guionet, es va a aquell pas, endavant o enrere. Cada guionet té 6 dp tocables a dalt i a baix.
+            Row(modifier.semantics { contentDescription = "Pas $number de ${runner.steps.size}. Toca un guionet per anar a aquell pas" }) {
                 for (index in runner.steps.indices) {
                     val color = if (index < runner.stepIndex || runner.finished) Theme.ink else if (index == runner.stepIndex) Theme.brass else Theme.line
-                    Box(Modifier.weight(1f).height(5.dp).background(color, CircleShape))
+                    Box(
+                        Modifier.weight(1f).clickable(interactionSource = null, indication = null) { runner.goTo(index) }
+                            .padding(horizontal = 2.5.dp, vertical = 6.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(5.dp).background(color, CircleShape))
+                    }
                 }
             }
         }
         val horizontal = if (inColumn) 0.dp else 14.dp
         if (rowForm) {
-            Row(Modifier.fillMaxWidth().padding(start = horizontal, end = horizontal, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = horizontal, end = horizontal, bottom = 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 top()
                 bar(Modifier.weight(1f))
             }
         } else {
-            Column(Modifier.fillMaxWidth().padding(start = horizontal, end = horizontal, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = horizontal, end = horizontal, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 top()
                 bar(Modifier.fillMaxWidth())
             }

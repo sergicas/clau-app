@@ -62,7 +62,8 @@ struct LessonView: View {
     // MARK: Capçalera
 
     private var header: some View {
-        let layout = compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 12))
+        // Els guionets tenen 6 punts tocables a dalt i a baix: l'espai entre files i el marge de sota ho compensen.
+        let layout = compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 6))
         return layout {
             HStack {
                 Button(action: onClose) {
@@ -83,18 +84,32 @@ struct LessonView: View {
                     Color.clear.frame(width: 44, height: 44)
                 }
             }
-            HStack(spacing: 5) {
+            // Tocant un guionet, es va a aquell pas, endavant o enrere.
+            HStack(spacing: 0) {
                 ForEach(runner.steps.indices, id: \.self) { index in
                     Capsule()
                         .fill(index < runner.stepIndex || runner.finished ? Theme.ink : (index == runner.stepIndex ? Theme.brass : Theme.line))
                         .frame(height: 5)
+                        .padding(.horizontal, 2.5)
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                        .onTapGesture { runner.go(to: index) }
                 }
             }
+            .padding(.horizontal, -2.5)
             .accessibilityElement()
             .accessibilityLabel("Pas \(min(runner.stepIndex + 1, runner.steps.count)) de \(runner.steps.count)")
+            .accessibilityHint("Llisca amunt o avall per canviar de pas")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: runner.go(to: runner.stepIndex + 1)
+                case .decrement: runner.go(to: runner.stepIndex - 1)
+                @unknown default: break
+                }
+            }
         }
         .padding(.horizontal, headerInColumn ? 0 : 14)
-        .padding(.bottom, compact ? 4 : 10)
+        .padding(.bottom, compact ? 0 : 4)
     }
 
     /// De costat, tocant a la pantalla, la capçalera només va damunt de la partitura: la columna dels botons comença
