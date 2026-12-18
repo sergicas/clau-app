@@ -297,7 +297,7 @@
   - L81 «L'escala amb les dues mans»: la de do, a dues octaves de distància (`ambDuesMans`); a una sola octava, el do de dalt de l'esquerra s'escrivia a la clau de sol.
   - L82 «Arpegis»: el de do amb la dreta, una i dues octaves; amb l'esquerra des del do greu; i arpegis de do, fa i sol sobre el baix.
   - L83 «Estudi en do» (peça pròpia): A (escala de corxeres), B (arpegis), A; l'esquerra aguanta un acord per compàs. L'esquerra sola es practica amb un acord a cada cop (aguantats, l'alumne principiant no passava).
-  - `prova.sh` (83 lliçons), `llico.sh 81/82/83`, `alumne.sh` (cap avís de les noves), `android.sh 81,82,83` i la compilació de l'iPhone: tot bé. Instal·lada a l'iPhone amb l'etapa 18.
+  - `prova.sh` (83 lliçons), `llico.sh 81/82/83`, `alumne.sh` (cap avís de les noves), `android.sh 81,82,83` i la compilació de l'iPhone: tot bé. Instal·lada a l'iPhone amb l'etapa 18; en Sergi hi veu les peces noves (2026-12-18).
 - Etapa 18 «Clàssics famosos» (nivell 5, 2026-12-18): tres peces de domini públic.
   - L84 «Petita serenata nocturna» (Mozart, 1787): quatre compassos en sol; dreta sola, després en octaves (l'esquerra −24, `duet`), després amb acords gG i leftD aguantats.
   - L85 «A la cova del rei de la muntanya» (Grieg, 1875): en la menor, corxeres; esquerra en negres (`reiBaix`); cada vegada més de pressa (72 → 76 → 92).
