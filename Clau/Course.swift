@@ -194,7 +194,7 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15, stage16, stage17]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15, stage16, stage17, stage18]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
@@ -202,7 +202,7 @@ enum Course {
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
         Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor i dues veus", stages: 12...15),
-        Level(number: 5, title: "Mestre", summary: "La dreta també fa acords: himnes, corals i peces a quatre veus", stages: 16...17),
+        Level(number: 5, title: "Mestre", summary: "La dreta també fa acords: himnes, corals i peces a quatre veus", stages: 16...18),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -3566,6 +3566,121 @@ enum Course {
             bothRhythm("Toca-la.", estudiB, rounds: 1, fingers: noFingers),
             bothRhythm("Tot sencer: escala, arpegis i escala. Si s'encalla, no passa res: ja el saps a trossos.", estudiTot, rounds: 1, fingers: noFingers),
             bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", estudiTot, rounds: 1, fingers: noFingers, bpm: 76),
+        ],
+        isPiece: true
+    )
+
+
+    // MARK: Etapa 18 · Nivell 5
+
+    static let stage18 = Stage(
+        id: 18,
+        title: "Clàssics famosos",
+        summary: "Mozart i Grieg: melodies que tothom coneix",
+        lessons: [serenata, reiMuntanya, marxaTurca]
+    )
+
+    // 84 · «Eine kleine Nachtmusik» (Wolfgang Amadeus Mozart, 1787): els quatre primers compassos, en sol
+    private static let serenataMel = mel("""
+        g4 r:0.5 d4:0.5 g4 r:0.5 d4:0.5 | g4:0.5 d4:0.5 g4:0.5 b4:0.5 d5:2 |
+        c5 r:0.5 a4:0.5 c5 r:0.5 a4:0.5 | c5:0.5 a4:0.5 f#4:0.5 a4:0.5 d4:2
+        """)
+    /// A l'original, tota l'orquestra toca el mateix: aquí, l'esquerra dues octaves més avall.
+    private static let serenataOctaves = duet(serenataMel, serenataMel.map { $0.rest ? $0 : Tone(midi: $0.midi - 24, beats: $0.beats) })
+    private static let serenataAcords = song(serenataMel, play([gG, gG, leftD, leftD], .held))
+
+    static let serenata = Lesson(
+        id: "18-serenata", number: 84,
+        title: "Petita serenata nocturna",
+        summary: "Mozart: el començament més conegut",
+        minutes: 10,
+        steps: [
+            .look(text: "Mozart la va escriure el 1787 per a una orquestra de corda, i es diu «Eine kleine Nachtmusik»: una petita serenata nocturna. Comença amb tota l'orquestra tocant el mateix: una nota, un silenci curt, una nota. Està en sol: el fa és sostingut. Aquí en toques els quatre primers compassos. Toca-ho de costat.",
+                  picture: .symbol("moon.stars.fill")),
+            bothListen("Escolta-ho, amb les dues mans en octaves, com l'orquestra.", serenataOctaves, fingers: noFingers, bpm: 80),
+            handRhythm("Els dos primers compassos, amb la dreta. Després de cada sol, un silenci de mig cop.", measures(serenataMel, 0..<2), fingers: noFingers),
+            handRhythm("Els dos següents: el mateix dibuix, amb do i la, i acaba al re de sota.", measures(serenataMel, 2..<4), fingers: noFingers),
+            handRhythm("Els quatre seguits.", serenataMel, rounds: 1, fingers: noFingers),
+            bothListen("Ara les dues mans fan el mateix, a dues octaves de distància.", serenataOctaves, fingers: noFingers),
+            bothRhythm("Toca-ho. Els silencis, les dues mans alhora.", serenataOctaves, rounds: 1, fingers: noFingers),
+            bothListen("I ara amb acords a l'esquerra: sol, i re.", serenataAcords, fingers: noFingers),
+            bothRhythm("Toca-ho. L'acord s'aguanta mentre la dreta fa els silencis.", serenataAcords, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa, com a l'original. Si va massa de pressa, tria «Lent».", serenataOctaves, rounds: 1, fingers: noFingers, bpm: 88),
+        ],
+        isPiece: true
+    )
+
+    // 85 · «A la cova del rei de la muntanya» (Edvard Grieg, «Peer Gynt», 1875), en la menor
+    private static let reiMel = mel("""
+        a4:0.5 b4:0.5 c5:0.5 d5:0.5 e5:0.5 c5:0.5 e5 | d#5:0.5 b4:0.5 d#5 d5:0.5 bb4:0.5 d5 |
+        a4:0.5 b4:0.5 c5:0.5 d5:0.5 e5:0.5 c5:0.5 e5:0.5 a5:0.5 | g5:0.5 e5:0.5 c5:0.5 e5:0.5 g5:2 |
+        a4:0.5 b4:0.5 c5:0.5 d5:0.5 e5:0.5 c5:0.5 e5 | d#5:0.5 b4:0.5 d#5 d5:0.5 bb4:0.5 d5 |
+        a4:0.5 b4:0.5 c5:0.5 d5:0.5 e5:0.5 c5:0.5 e5:0.5 a5:0.5 | a5:0.5 e5:0.5 c5:0.5 e5:0.5 a4:2
+        """)
+    /// L'esquerra, a cada cop: la i mi; si, i si bemoll; la i mi; do i sol.
+    private static let reiBaix = mel("""
+        a2 e3 a2 e3 | b2 b2 bb2 bb2 | a2 e3 a2 e3 | c3 g3 c3 g3 |
+        a2 e3 a2 e3 | b2 b2 bb2 bb2 | a2 e3 a2 e3 | a2 e3 a2:2
+        """)
+    private static let reiTot = duet(reiMel, reiBaix)
+
+    static let reiMuntanya = Lesson(
+        id: "18-rei", number: 85,
+        title: "A la cova del rei de la muntanya",
+        summary: "Grieg: cada vegada més de pressa",
+        minutes: 14,
+        steps: [
+            .look(text: "Edvard Grieg, un músic noruec, la va escriure el 1875 per a una obra de teatre, «Peer Gynt». Un noi entra a la cova dels trolls, que el persegueixen: la música comença baixet i lenta, i cada vegada va més de pressa. Està en la menor, amb dues tecles negres: el re sostingut i el si bemoll. Toca-ho de costat.",
+                  picture: .symbol("figure.walk")),
+            bothListen("Escolta-la: dues vegades la mateixa frase, i la segona acaba al la.", reiTot, fingers: noFingers, bpm: 72),
+            handRhythm("El primer compàs, amb la dreta: puja del la al mi, i torna al do i al mi.", measures(reiMel, 0..<1), fingers: noFingers),
+            handRhythm("El segon: re sostingut, si, re sostingut; i re, si bemoll, re. El dit no es mou gaire: només de tecla negra a blanca.", measures(reiMel, 1..<2), fingers: noFingers),
+            handRhythm("Els quatre primers compassos, amb la dreta.", measures(reiMel, 0..<4), rounds: 1, fingers: noFingers),
+            bothRhythm("L'esquerra sola, a cada cop: la i mi; si, i si bemoll; la i mi; do i sol.", measures(reiBaix, 0..<4), fingers: noFingers),
+            bothListen("Els dos primers compassos, amb les dues mans.", measures(reiTot, 0..<2), fingers: noFingers),
+            bothRhythm("Toca'ls.", measures(reiTot, 0..<2), fingers: noFingers),
+            bothRhythm("Els dos següents.", measures(reiTot, 2..<4), fingers: noFingers),
+            bothRhythm("La frase dues vegades, sencera.", reiTot, rounds: 1, fingers: noFingers),
+            bothRhythm("Com a l'original, més de pressa.", reiTot, rounds: 1, fingers: noFingers, bpm: 76),
+            bothRhythm("I encara més de pressa: els trolls t'empaiten. Si va massa de pressa, tria «Lent».", reiTot, rounds: 1, fingers: noFingers, bpm: 92),
+        ],
+        isPiece: true
+    )
+
+    // 86 · «Marxa turca» (Mozart, Sonata per a piano en la, 1783): la primera frase, a la meitat de velocitat
+    /// Les semicorxeres de l'original, aquí corxeres: cada compàs de dos per quatre fa un compàs de quatre.
+    private static let turcaAnacrusi = mel("r:2 b4:0.5 a4:0.5 g#4:0.5 a4:0.5")
+    private static let turcaMel = mel("""
+        c5 r d5:0.5 c5:0.5 b4:0.5 c5:0.5 | e5 r f5:0.5 e5:0.5 d#5:0.5 e5:0.5 |
+        b5:0.5 a5:0.5 g#5:0.5 a5:0.5 b5:0.5 a5:0.5 g#5:0.5 a5:0.5 | c6:2 a5 c6 |
+        b5 a5 g5 a5 | b5 a5 g5 a5 | b5 a5 g5 f#5 | e5:4
+        """)
+    /// La menor, mi, sol i si (amb el re sostingut i el fa sostingut), al registre greu.
+    private static let tAm = [45, 48, 52], tE = [40, 44, 47], tG = [43, 47, 50], tB = [47, 51, 54]
+    private static let turcaAcords = [tAm, tAm, tE, tAm, tG, tG, tB]
+    private static let turcaTot = turcaAnacrusi + song(turcaMel, play(turcaAcords, .oomPah) + [(tE, .held)])
+
+    static let marxaTurca = Lesson(
+        id: "18-turca", number: 86,
+        title: "Marxa turca",
+        summary: "La peça de l'etapa: Mozart, en la menor",
+        minutes: 16,
+        steps: [
+            .look(text: "Mozart va acabar una sonata per a piano amb aquesta marxa, el 1783. A Viena estaven de moda les bandes militars turques, amb tambors i plats. Aquí en toques la primera frase, a la meitat de la velocitat de l'original. Comença amb quatre notes que giren al voltant del la, amb el sol sostingut, abans del primer compàs. L'esquerra fa «um-pa». Toca-ho de costat.",
+                  picture: .symbol("music.quarternote.3")),
+            bothListen("Escolta-la.", turcaTot, fingers: noFingers, bpm: 72),
+            handRhythm("El començament, amb la dreta: si, la, sol sostingut, la, i do. Després, el mateix gir una nota més amunt, i un altre més.", turcaAnacrusi + measures(turcaMel, 0..<2), fingers: noFingers),
+            handRhythm("El gir de dalt dues vegades, i el do de dalt de tot.", measures(turcaMel, 2..<4), fingers: noFingers),
+            handRhythm("La baixada: si, la, sol, la, dues vegades, i si, la, sol, fa sostingut, mi.", measures(turcaMel, 4..<8), rounds: 1, fingers: noFingers),
+            bothRhythm("L'esquerra sola, «um-pa»: la menor, la menor, mi i la menor.", song([], play([tAm, tAm, tE, tAm], .oomPah)), fingers: noFingers),
+            bothListen("El començament, amb les dues mans. L'esquerra entra amb el do.", measures(turcaTot, 0..<3), fingers: noFingers),
+            bothRhythm("Toca'l.", measures(turcaTot, 0..<3), fingers: noFingers),
+            bothRhythm("Els dos següents: el gir de dalt i el do.", measures(turcaTot, 3..<5), fingers: noFingers),
+            bothRhythm("L'esquerra sola, la segona meitat: sol, sol, si i mi.", song([], play([tG, tG, tB], .oomPah) + [(tE, .held)]), fingers: noFingers),
+            bothListen("La segona meitat, amb les dues mans.", measures(turcaTot, 5..<9), fingers: noFingers),
+            bothRhythm("Toca-la.", measures(turcaTot, 5..<9), rounds: 1, fingers: noFingers),
+            bothRhythm("Tota la frase. Si s'encalla, no passa res: ja la saps a trossos.", turcaTot, rounds: 1, fingers: noFingers),
+            bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", turcaTot, rounds: 1, fingers: noFingers, bpm: 84),
         ],
         isPiece: true
     )

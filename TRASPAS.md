@@ -297,7 +297,13 @@
   - L81 «L'escala amb les dues mans»: la de do, a dues octaves de distància (`ambDuesMans`); a una sola octava, el do de dalt de l'esquerra s'escrivia a la clau de sol.
   - L82 «Arpegis»: el de do amb la dreta, una i dues octaves; amb l'esquerra des del do greu; i arpegis de do, fa i sol sobre el baix.
   - L83 «Estudi en do» (peça pròpia): A (escala de corxeres), B (arpegis), A; l'esquerra aguanta un acord per compàs. L'esquerra sola es practica amb un acord a cada cop (aguantats, l'alumne principiant no passava).
-  - `prova.sh` (83 lliçons), `llico.sh 81/82/83`, `alumne.sh` (cap avís de les noves), `android.sh 81,82,83` i la compilació de l'iPhone: tot bé. L'iPhone no estava connectat: no s'hi ha instal·lat.
+  - `prova.sh` (83 lliçons), `llico.sh 81/82/83`, `alumne.sh` (cap avís de les noves), `android.sh 81,82,83` i la compilació de l'iPhone: tot bé. Instal·lada a l'iPhone amb l'etapa 18.
+- Etapa 18 «Clàssics famosos» (nivell 5, 2026-12-18): tres peces de domini públic.
+  - L84 «Petita serenata nocturna» (Mozart, 1787): quatre compassos en sol; dreta sola, després en octaves (l'esquerra −24, `duet`), després amb acords gG i leftD aguantats.
+  - L85 «A la cova del rei de la muntanya» (Grieg, 1875): en la menor, corxeres; esquerra en negres (`reiBaix`); cada vegada més de pressa (72 → 76 → 92).
+  - L86 «Marxa turca» (Mozart, 1783), la peça de l'etapa: només la primera frase, amb les semicorxeres fetes corxeres; anacrusi «r:2 b4 a4 g#4 a4»; esquerra «um-pa» (tAm, tE, tG, tB, a sota de do central).
+  - Al Fold obert i de costat, el darrer compàs de la Marxa turca queda sol en una línia (9 compassos); a les altres mides, bé.
+  - `prova.sh` (86 lliçons), `llico.sh 84/85/86`, `alumne.sh` (cap avís), `android.sh 84,85,86`, compilació i instal·lació a l'iPhone: tot bé.
 - Al Fold: Clau-0.3.apk (976cb63) instal·lada i funciona. Al Fold: Clau-0.8.apk (a1e3ab4, amb les etapes 14 a 17 i el nivell 5), instal·lada per en Sergi des del Drive (2026-12-18); les anteriors són a la paperera. Per instal·lar un APK, cal apagar abans el Bloquejador automàtic de Samsung (es torna a encendre sol). Pendent: més etapes del nivell 4. A l'iPhone s'hi han vist els nivells en horitzontal (2026-12-16).
 - Xcode 27.3 al Mac diu «CoreSimulator is out of date» i no carrega el connector de dispositius (CoreDevice): compila, però per instal·lar a l'iPhone potser cal obrir Xcode una vegada perquè acabi d'instal·lar els components.
 
