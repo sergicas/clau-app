@@ -163,6 +163,42 @@ struct Lesson: Identifiable, Equatable {
     func steps(for instrument: Instrument) -> [Step] {
         instrument == .screen ? (screenSteps ?? steps) : steps
     }
+
+    /// Quant costa, comparada amb el que ja se sap en arribar-hi.
+    var effort: Effort { Effort(rawValue: Course.effort[number] ?? 2) ?? .some }
+}
+
+/// Quant costa una lliçó a qui ve de la d'abans: es diu a la llista del curs i en acabar la lliçó anterior.
+enum Effort: Int {
+    case little = 1, some, much
+
+    /// Per a la llista del curs.
+    var short: String { ["costa poc", "costa una mica", "costa força"][rawValue - 1] }
+    /// Per al final de la lliçó d'abans.
+    var ahead: String { ["Et costarà poc", "Et costarà una mica", "Et costarà força"][rawValue - 1] }
+}
+
+extension Course {
+    /// 1: costa poc (una cosa nova i petita, o repassar). 2: una mica (una cosa nova que cal practicar).
+    /// 3: força (una peça llarga, o una cosa nova i difícil, com les dues mans alhora o el pas del polze).
+    /// Les lliçons on el principiant de `alumne.sh` passa menys són de 3. Cada lliçó nova hi ha de ser: ho mira `prova.sh`.
+    static let effort: [Int: Int] = [
+        1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 2, 8: 2,
+        9: 1, 10: 1, 11: 1, 12: 2, 13: 2, 14: 2, 15: 3,
+        16: 1, 17: 1, 18: 1, 19: 2, 20: 2, 21: 2, 22: 1, 23: 2, 24: 3,
+        25: 1, 26: 2, 27: 2, 28: 2, 29: 2, 30: 2, 31: 2, 32: 2,
+        33: 2, 34: 2, 35: 3, 36: 3, 37: 3, 38: 2,
+        39: 1, 40: 1, 41: 2, 42: 3,
+        43: 3, 44: 2, 45: 2, 46: 3, 47: 3,
+        48: 2, 49: 2, 50: 1, 51: 3, 52: 3,
+        53: 2, 54: 2, 55: 3, 56: 3, 57: 1, 58: 3, 59: 3, 60: 3, 61: 2,
+        62: 2, 63: 3, 64: 3, 65: 3, 66: 2, 67: 2, 68: 3,
+        69: 2, 70: 2, 71: 2, 72: 1, 73: 3, 74: 2,
+        75: 2, 76: 3, 77: 3,
+        78: 2, 79: 2, 80: 3,
+        81: 2, 82: 2, 83: 3,
+        84: 2, 85: 2, 86: 3,
+    ]
 }
 
 struct Stage: Identifiable, Equatable {

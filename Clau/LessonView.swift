@@ -1007,34 +1007,44 @@ struct LessonView: View {
     }
 
     private var finishedView: some View {
-        VStack(spacing: compact ? 10 : 22) {
+        let next = Course.lesson(after: lesson)
+        return VStack(spacing: compact ? 10 : 22) {
             Spacer()
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: compact ? 48 : 76))
-                .foregroundStyle(Theme.sage)
-                .accessibilityHidden(true)
-            Text(finishedTitle)
-                .font(Theme.serif(compact ? .title : .largeTitle, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-            Text(lesson.title)
-                .font(Theme.serif(.title3))
-                .foregroundStyle(Theme.soft)
-            if runner.skipped > 0 {
-                Text(runner.skipped == 1
-                     ? "Un pas l'has saltat sense comprovar. Quan puguis, torna-hi."
-                     : "\(runner.skipped) passos els has saltat sense comprovar. Quan puguis, torna-hi.")
-                    .font(.body)
-                    .foregroundStyle(Theme.soft)
-                    .multilineTextAlignment(.center)
+            // Apaïsat, la lliçó que ve va al costat: a sota no hi cabria.
+            let parts = compact ? AnyLayout(HStackLayout(spacing: 28)) : AnyLayout(VStackLayout(spacing: 22))
+            parts {
+                VStack(spacing: compact ? 8 : 22) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: compact ? 40 : 76))
+                        .foregroundStyle(Theme.sage)
+                        .accessibilityHidden(true)
+                    Text(finishedTitle)
+                        .font(Theme.serif(compact ? .title2 : .largeTitle, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                    Text(lesson.title)
+                        .font(Theme.serif(.title3))
+                        .foregroundStyle(Theme.soft)
+                        .multilineTextAlignment(.center)
+                    if runner.skipped > 0 {
+                        Text(runner.skipped == 1
+                             ? "Un pas l'has saltat sense comprovar. Quan puguis, torna-hi."
+                             : "\(runner.skipped) passos els has saltat sense comprovar. Quan puguis, torna-hi.")
+                            .font(compact ? .subheadline : .body)
+                            .foregroundStyle(Theme.soft)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                if let next { nextCard(next) }
             }
             Spacer()
             let layout = compact ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 10))
             layout {
-                if let next = Course.lesson(after: lesson) {
+                if let next {
                     Button("Torna al curs", action: onClose)
                         .buttonStyle(SecondaryButton())
-                    Button("Següent: \(next.title)") { onNext(next) }
+                    Button("Comença la següent") { onNext(next) }
                         .buttonStyle(PrimaryButton())
                 } else {
                     Button("Torna al curs", action: onClose)
@@ -1046,6 +1056,51 @@ struct LessonView: View {
         .padding(.bottom, 14)
         .frame(maxWidth: compact ? 900 : 640)
         .frame(maxWidth: .infinity)
+    }
+
+    /// La lliçó que ve: què s'hi aprèn i quant costarà, perquè se sàpiga abans de començar-la.
+    private func nextCard(_ next: Lesson) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 4 : 6) {
+            Text("LA SEGÜENT · LLIÇÓ \(next.number)")
+                .font(.caption.weight(.bold))
+                .tracking(0.8)
+                .foregroundStyle(Theme.brassDark)
+            Text(next.title)
+                .font(Theme.serif(.title3, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+            Text(next.summary)
+                .font(compact ? .subheadline : .body)
+                .foregroundStyle(Theme.soft)
+            HStack(spacing: 8) {
+                EffortDots(effort: next.effort)
+                Text("\(next.effort.ahead) · uns \(next.minutes) minuts")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+            }
+            .padding(.top, 2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(compact ? 14 : 18)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("seguent")
+    }
+}
+
+/// Quant costa una lliçó, amb tres punts: un, dos o tres de plens.
+struct EffortDots: View {
+    let effort: Effort
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(1...3, id: \.self) { dot in
+                Circle()
+                    .fill(dot <= effort.rawValue ? Theme.brass : Theme.line)
+                    .frame(width: 9, height: 9)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

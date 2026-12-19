@@ -341,7 +341,8 @@ private fun StageSection(stage: Stage, progress: LessonProgress, toIndex: () -> 
 private fun LessonRow(lesson: Lesson, done: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "Lliçó ${lesson.number}, ${lesson.title}" + if (done) ", feta" else "" },
+            .semantics(mergeDescendants = true) { contentDescription = "Lliçó ${lesson.number}, ${lesson.title}" + (if (done) ", feta" else "") +
+                ". ${lesson.summary}, ${lesson.minutes} minuts, ${effortShort(lesson.effort)}" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
@@ -356,7 +357,7 @@ private fun LessonRow(lesson: Lesson, done: Boolean, onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(lesson.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
-            Text("${lesson.summary} · ${lesson.minutes} min", fontSize = 15.sp, color = Theme.soft)
+            Text("${lesson.summary} · ${lesson.minutes} min · ${effortShort(lesson.effort)}", fontSize = 15.sp, color = Theme.soft)
         }
     }
 }

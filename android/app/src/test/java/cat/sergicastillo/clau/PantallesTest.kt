@@ -80,6 +80,10 @@ class PantallesTest {
                         compose.waitForIdle()
                         compose.onRoot().captureRoboImage("build/captures/llicons/$name/l%02d-p%02d.png".format(number, index + 1))
                     }
+                    // El final, amb la lliçó que ve (saltant l'últim pas, perquè surti també l'avís dels passos saltats).
+                    compose.runOnUiThread { runner.skip() }
+                    compose.waitForIdle()
+                    compose.onRoot().captureRoboImage("build/captures/llicons/$name/l%02d-p%02d.png".format(number, runner.steps.size + 1))
                 }
             }
         }

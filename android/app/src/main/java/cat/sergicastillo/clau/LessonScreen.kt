@@ -971,21 +971,34 @@ private class LessonUi(
             verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 22.dp),
         ) {
             Spacer(Modifier.weight(1f))
-            Icon(Icons.Filled.CheckCircle, null, tint = Theme.sage, modifier = Modifier.size(if (compact) 48.dp else 76.dp))
-            Text(title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 28.sp else 34.sp, color = Theme.ink, textAlign = TextAlign.Center)
-            Text(lesson.title, fontFamily = Theme.serif, fontSize = 20.sp, color = Theme.soft, textAlign = TextAlign.Center)
-            if (runner.skipped > 0) {
-                Text(
-                    if (runner.skipped == 1) "Un pas l'has saltat sense comprovar. Quan puguis, torna-hi."
-                    else "${runner.skipped} passos els has saltat sense comprovar. Quan puguis, torna-hi.",
-                    fontSize = 17.sp, color = Theme.soft, textAlign = TextAlign.Center,
-                )
+            val done = @Composable { modifier: Modifier ->
+                Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 22.dp)) {
+                    Icon(Icons.Filled.CheckCircle, null, tint = Theme.sage, modifier = Modifier.size(if (compact) 40.dp else 76.dp))
+                    Text(title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 24.sp else 34.sp, color = Theme.ink, textAlign = TextAlign.Center)
+                    Text(lesson.title, fontFamily = Theme.serif, fontSize = 20.sp, color = Theme.soft, textAlign = TextAlign.Center)
+                    if (runner.skipped > 0) {
+                        Text(
+                            if (runner.skipped == 1) "Un pas l'has saltat sense comprovar. Quan puguis, torna-hi."
+                            else "${runner.skipped} passos els has saltat sense comprovar. Quan puguis, torna-hi.",
+                            fontSize = if (compact) 15.sp else 17.sp, color = Theme.soft, textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+            // Apaïsat, la lliçó que ve va al costat: a sota no hi cabria.
+            if (compact) Row(Modifier.widthIn(max = 900.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                done(Modifier.weight(1f))
+                if (next != null) NextCard(next, Modifier.weight(1f))
+            }
+            else Column(Modifier.widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                done(Modifier.fillMaxWidth())
+                if (next != null) NextCard(next, Modifier.fillMaxWidth())
             }
             Spacer(Modifier.weight(1f))
             val buttons = @Composable {
                 if (next != null) {
                     SecondaryButton("Torna al curs", false, onClick = onClose)
-                    PrimaryButton("Següent: ${next.title}", false) { onNext(next) }
+                    PrimaryButton("Comença la següent", false) { onNext(next) }
                 } else {
                     PrimaryButton("Torna al curs", false, onClick = onClose)
                 }
@@ -995,6 +1008,32 @@ private class LessonUi(
             }
             else Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { buttons() }
         }
+    }
+
+    /** La lliçó que ve: què s'hi aprèn i quant costarà, perquè se sàpiga abans de començar-la. */
+    @Composable
+    fun NextCard(next: Lesson, modifier: Modifier) {
+        Column(
+            modifier.background(Theme.card, RoundedCornerShape(16.dp)).padding(if (compact) 14.dp else 18.dp)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        ) {
+            Text("LA SEGÜENT · LLIÇÓ ${next.number}", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Theme.brassDark)
+            Text(next.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
+            Text(next.summary, fontSize = if (compact) 15.sp else 17.sp, color = Theme.soft)
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EffortDots(next.effort)
+                Text("${effortAhead(next.effort)} · uns ${next.minutes} minuts", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+            }
+        }
+    }
+}
+
+/** Quant costa una lliçó, amb tres punts: un, dos o tres de plens. */
+@Composable
+fun EffortDots(effort: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (dot in 1..3) Box(Modifier.size(9.dp).background(if (dot <= effort) Theme.brass else Theme.line, CircleShape))
     }
 }
 

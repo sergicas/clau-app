@@ -340,7 +340,7 @@ struct CourseView: View {
                         .font(Theme.serif(.title3, weight: .semibold))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.leading)
-                    Text("\(lesson.summary) · \(lesson.minutes) min")
+                    Text("\(lesson.summary) · \(lesson.minutes) min · \(lesson.effort.short)")
                         .font(.subheadline)
                         .foregroundStyle(Theme.soft)
                         .multilineTextAlignment(.leading)
@@ -352,7 +352,7 @@ struct CourseView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : "")")
+        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : ""). \(lesson.summary), \(lesson.minutes) minuts, \(lesson.effort.short)")
     }
 
     private var upcomingSection: some View {
