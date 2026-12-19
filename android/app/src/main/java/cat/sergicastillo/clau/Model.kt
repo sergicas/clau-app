@@ -120,10 +120,10 @@ data class Lesson(
 }
 
 /** Per a la llista del curs. */
-fun effortShort(effort: Int) = listOf("costa poc", "costa una mica", "costa força")[effort - 1]
+fun effortShort(effort: Int) = "esforç ${effortWord(effort)}"
 
-/** Per al final de la lliçó d'abans. */
-fun effortAhead(effort: Int) = listOf("Et costarà poc", "Et costarà una mica", "Et costarà força")[effort - 1]
+/** Per al final de la lliçó d'abans, després d'«Esforç:». */
+fun effortWord(effort: Int) = listOf("petit", "mitjà", "gran")[effort - 1]
 
 data class Stage(val id: Int, val title: String, val summary: String, val lessons: List<Lesson>)
 

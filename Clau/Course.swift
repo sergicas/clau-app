@@ -173,9 +173,9 @@ enum Effort: Int {
     case little = 1, some, much
 
     /// Per a la llista del curs.
-    var short: String { ["costa poc", "costa una mica", "costa força"][rawValue - 1] }
-    /// Per al final de la lliçó d'abans.
-    var ahead: String { ["Et costarà poc", "Et costarà una mica", "Et costarà força"][rawValue - 1] }
+    var short: String { "esforç \(word)" }
+    /// Per al final de la lliçó d'abans, després d'«Esforç:».
+    var word: String { ["petit", "mitjà", "gran"][rawValue - 1] }
 }
 
 extension Course {

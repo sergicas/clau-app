@@ -1068,16 +1068,17 @@ struct LessonView: View {
             Text(next.title)
                 .font(Theme.serif(.title3, weight: .semibold))
                 .foregroundStyle(Theme.ink)
-            Text(next.summary)
+            (Text("Objectiu: ").fontWeight(.semibold).foregroundColor(Theme.ink) + Text(next.summary).foregroundColor(Theme.soft))
                 .font(compact ? .subheadline : .body)
-                .foregroundStyle(Theme.soft)
             HStack(spacing: 8) {
-                EffortDots(effort: next.effort)
-                Text("\(next.effort.ahead) · uns \(next.minutes) minuts")
-                    .font(.subheadline.weight(.semibold))
+                Text("Esforç:")
+                    .fontWeight(.semibold)
                     .foregroundStyle(Theme.ink)
+                EffortDots(effort: next.effort)
+                Text("\(next.effort.word) · uns \(next.minutes) minuts")
+                    .foregroundStyle(Theme.soft)
             }
-            .padding(.top, 2)
+            .font(compact ? .subheadline : .body)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)

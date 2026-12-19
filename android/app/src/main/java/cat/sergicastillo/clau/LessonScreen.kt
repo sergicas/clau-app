@@ -1020,10 +1020,18 @@ private class LessonUi(
         ) {
             Text("LA SEGÜENT · LLIÇÓ ${next.number}", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Theme.brassDark)
             Text(next.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
-            Text(next.summary, fontSize = if (compact) 15.sp else 17.sp, color = Theme.soft)
-            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val size = if (compact) 15.sp else 17.sp
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = Theme.ink)); append("Objectiu: "); pop()
+                    append(next.summary)
+                },
+                fontSize = size, color = Theme.soft,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Esforç:", fontSize = size, fontWeight = FontWeight.SemiBold, color = Theme.ink)
                 EffortDots(next.effort)
-                Text("${effortAhead(next.effort)} · uns ${next.minutes} minuts", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+                Text("${effortWord(next.effort)} · uns ${next.minutes} minuts", fontSize = size, color = Theme.soft)
             }
         }
     }
