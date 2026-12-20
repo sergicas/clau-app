@@ -112,9 +112,14 @@ fun LessonScreen(
     onClose: () -> Unit,
     onNext: (Lesson) -> Unit,
     onFinished: () -> Unit,
+    /** Abans del primer pas, una pantalla amb l'objectiu i l'esforç. Les proves que obren un pas concret se la salten. */
+    intro: Boolean = true,
 ) {
     val view = LocalView.current
-    DisposableEffect(runner) {
+    // La lliçó no comença (ni sona ni escolta) fins que es toca «Comença».
+    var started by remember(runner) { mutableStateOf(!intro) }
+    DisposableEffect(runner, started) {
+        if (!started) return@DisposableEffect onDispose {}
         view.keepScreenOn = true
         runner.begin(audio, midi)
         onDispose {
@@ -123,7 +128,7 @@ fun LessonScreen(
         }
     }
     LaunchedEffect(runner.finished) { if (runner.finished) onFinished() }
-    LaunchedEffect(midi.connected) { runner.cableChanged(midi.connected) }
+    LaunchedEffect(midi.connected, started) { if (started) runner.cableChanged(midi.connected) }
     BackHandler(onBack = onClose)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Theme.paper).safeDrawingPadding()) {
@@ -141,6 +146,7 @@ fun LessonScreen(
         Column(Modifier.fillMaxSize()) {
             with(ui) {
                 when {
+                    !started -> Intro { started = true }
                     runner.finished -> { Header(inColumn = false); Finished() }
                     runner.instrument == Instrument.SCREEN -> ScreenLayout()
                     else -> { Header(inColumn = false); RealLayout() }
@@ -1012,27 +1018,87 @@ private class LessonUi(
 
     /** La lliçó que ve: què s'hi aprèn i quant costarà, perquè se sàpiga abans de començar-la. */
     @Composable
-    fun NextCard(next: Lesson, modifier: Modifier) {
+    fun NextCard(next: Lesson, modifier: Modifier) = GoalCard(next, modifier, heading = "LA SEGÜENT · LLIÇÓ ${next.number}")
+
+    // Inici.
+
+    /** Abans del primer pas: què s'hi aprèn i quant costarà, perquè se sàpiga a què s'enfronta des del principi. */
+    @Composable
+    fun ColumnScope.Intro(onStart: () -> Unit) {
+        Box(
+            Modifier.padding(horizontal = 14.dp).size(44.dp, if (compact) 36.dp else 44.dp).clickable(onClick = onClose)
+                .semantics { contentDescription = "Tanca la lliçó" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Close, null, tint = Theme.ink)
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 22.dp),
+        ) {
+            Spacer(Modifier.weight(1f))
+            val stage = course.stages.firstOrNull { s -> s.lessons.any { it.id == lesson.id } }
+            val titles = @Composable { modifier: Modifier ->
+                Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+                    Text(if (lesson.isPiece) "LLIÇÓ ${lesson.number} · PEÇA" else "LLIÇÓ ${lesson.number}", fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Theme.brassDark)
+                    Text(lesson.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 28.sp else 34.sp, color = Theme.ink, textAlign = TextAlign.Center)
+                    if (stage != null) Text("Etapa ${stage.id} · ${stage.title}", fontFamily = Theme.serif, fontSize = 18.sp, color = Theme.soft, textAlign = TextAlign.Center)
+                }
+            }
+            // Apaïsat, l'objectiu i l'esforç van al costat.
+            if (compact) Row(Modifier.widthIn(max = 900.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                titles(Modifier.weight(1f))
+                GoalCard(lesson, Modifier.weight(1f))
+            }
+            else Column(Modifier.widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                titles(Modifier.fillMaxWidth())
+                GoalCard(lesson, Modifier.fillMaxWidth())
+            }
+            Spacer(Modifier.weight(1f))
+            val buttons = @Composable {
+                SecondaryButton("Torna al curs", false, onClick = onClose)
+                PrimaryButton("Comença", false, onClick = onStart)
+            }
+            if (compact) Row(Modifier.widthIn(max = 900.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CompositionLocalProvider(LocalButtonFill provides Modifier.weight(1f)) { buttons() }
+            }
+            else Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { buttons() }
+        }
+    }
+
+    /** L'objectiu i l'esforç d'una lliçó: a l'inici d'aquesta i, de la següent, al final. */
+    @Composable
+    fun GoalCard(l: Lesson, modifier: Modifier, heading: String? = null) {
         Column(
             modifier.background(Theme.card, RoundedCornerShape(16.dp)).padding(if (compact) 14.dp else 18.dp)
                 .semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
         ) {
-            Text("LA SEGÜENT · LLIÇÓ ${next.number}", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Theme.brassDark)
-            Text(next.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
+            if (heading != null) {
+                Text(heading, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Theme.brassDark)
+                Text(l.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
+            }
             val size = if (compact) 15.sp else 17.sp
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = Theme.ink)); append("Objectiu: "); pop()
-                    append(next.summary)
+                    append(l.summary)
                 },
                 fontSize = size, color = Theme.soft,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Esforç:", fontSize = size, fontWeight = FontWeight.SemiBold, color = Theme.ink)
-                EffortDots(next.effort)
-                Text("${effortWord(next.effort)} · uns ${next.minutes} minuts", fontSize = size, color = Theme.soft)
+                EffortDots(l.effort)
+                Text(effortWord(l.effort), fontSize = size, color = Theme.soft)
             }
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = Theme.ink)); append("Durada: "); pop()
+                    append("${l.steps(runner.instrument).size} passos · uns ${l.minutes} minuts")
+                },
+                fontSize = size, color = Theme.soft,
+            )
         }
     }
 }

@@ -48,6 +48,8 @@ class MainActivity : ComponentActivity() {
         val startLesson = intent.getIntExtra("llico", 0).let { number -> course.allLessons.firstOrNull { it.number == number } }
         intent.getStringExtra("instrument")?.let { prefs.edit().putString(INSTRUMENT, if (it == "piano") Instrument.REAL.name else Instrument.SCREEN.name).apply() }
         val startStep = intent.getIntExtra("pas", 0)
+        // Només a les proves: obrir la lliçó per la pantalla d'inici, per fer-ne la captura.
+        val showIntro = intent.getBooleanExtra("inici", false)
         // Només per a l'agent provador-android: l'app recorre sola la lliçó (vegeu Provador.kt).
         val autoplay = intent.getStringExtra("toca")?.takeIf { test }
 
@@ -90,6 +92,8 @@ class MainActivity : ComponentActivity() {
                             onClose = { open = null },
                             onNext = { open = it },
                             onFinished = { progress.complete(lesson) },
+                            // Les proves obren la lliçó directament al pas que volen, sense l'inici (si no demanen «inici»).
+                            intro = !(test && lesson == startLesson) || showIntro,
                         )
                     }
                 }

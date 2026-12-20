@@ -70,6 +70,13 @@ class PantallesTest {
         for ((name, qualifiers) in sizes) {
             RuntimeEnvironment.setQualifiers(qualifiers)
             for (number in numbers) {
+                // L'inici de la lliçó, amb l'objectiu i l'esforç.
+                val start = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                    .putExtra("prova", true).putExtra("mut", true).putExtra("llico", number).putExtra("instrument", "pantalla").putExtra("inici", true)
+                ActivityScenario.launch<MainActivity>(start).use {
+                    compose.waitForIdle()
+                    compose.onRoot().captureRoboImage("build/captures/llicons/$name/l%02d-p00.png".format(number))
+                }
                 val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
                     .putExtra("prova", true).putExtra("mut", true).putExtra("llico", number).putExtra("instrument", "pantalla")
                 ActivityScenario.launch<MainActivity>(intent).use {

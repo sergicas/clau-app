@@ -11,6 +11,9 @@ struct LessonView: View {
     @EnvironmentObject private var progress: LessonProgress
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @StateObject private var runner: LessonRunner
+    /// Abans del primer pas surt una pantalla amb l'objectiu i l'esforç: la lliçó no sona ni escolta fins a «Comença».
+    /// Les proves la salten.
+    @State private var started = ClauApp.isTest
 
     init(lesson: Lesson, instrument: Instrument, onClose: @escaping () -> Void, onNext: @escaping (Lesson) -> Void) {
         self.lesson = lesson
@@ -19,19 +22,28 @@ struct LessonView: View {
         _runner = StateObject(wrappedValue: LessonRunner(lesson: lesson, instrument: instrument))
     }
 
+    private func start() {
+        started = true
+        runner.begin(audio: audio, midi: midi)
+    }
+
     /// Telèfon apaïsat: hi ha poca alçada.
     private var compact: Bool { verticalSizeClass == .compact }
     private var onScreen: Bool { runner.instrument == .screen }
 
     var body: some View {
         VStack(spacing: 0) {
-            if !headerInColumn { header }
-            if runner.finished {
-                finishedView
-            } else if onScreen {
-                screenLayout
+            if !started {
+                introView
             } else {
-                realLayout
+                if !headerInColumn { header }
+                if runner.finished {
+                    finishedView
+                } else if onScreen {
+                    screenLayout
+                } else {
+                    realLayout
+                }
             }
         }
         .background(Theme.paper.ignoresSafeArea())
@@ -48,7 +60,7 @@ struct LessonView: View {
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
-            runner.begin(audio: audio, midi: midi)
+            if started { runner.begin(audio: audio, midi: midi) }
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
@@ -1060,32 +1072,98 @@ struct LessonView: View {
 
     /// La lliçó que ve: què s'hi aprèn i quant costarà, perquè se sàpiga abans de començar-la.
     private func nextCard(_ next: Lesson) -> some View {
+        goalCard(next, heading: "LA SEGÜENT · LLIÇÓ \(next.number)")
+            .accessibilityIdentifier("seguent")
+    }
+
+    /// L'objectiu, l'esforç i la durada d'una lliçó: a l'inici d'aquesta i, de la següent, al final.
+    private func goalCard(_ l: Lesson, heading: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: compact ? 4 : 6) {
-            Text("LA SEGÜENT · LLIÇÓ \(next.number)")
-                .font(.caption.weight(.bold))
-                .tracking(0.8)
-                .foregroundStyle(Theme.brassDark)
-            Text(next.title)
-                .font(Theme.serif(.title3, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-            (Text("Objectiu: ").fontWeight(.semibold).foregroundColor(Theme.ink) + Text(next.summary).foregroundColor(Theme.soft))
-                .font(compact ? .subheadline : .body)
+            if let heading {
+                Text(heading)
+                    .font(.caption.weight(.bold))
+                    .tracking(0.8)
+                    .foregroundStyle(Theme.brassDark)
+                Text(l.title)
+                    .font(Theme.serif(.title3, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
+            }
+            (Text("Objectiu: ").fontWeight(.semibold).foregroundColor(Theme.ink) + Text(l.summary).foregroundColor(Theme.soft))
             HStack(spacing: 8) {
                 Text("Esforç:")
                     .fontWeight(.semibold)
                     .foregroundStyle(Theme.ink)
-                EffortDots(effort: next.effort)
-                Text("\(next.effort.word) · uns \(next.minutes) minuts")
+                EffortDots(effort: l.effort)
+                Text(l.effort.word)
                     .foregroundStyle(Theme.soft)
             }
-            .font(compact ? .subheadline : .body)
+            (Text("Durada: ").fontWeight(.semibold).foregroundColor(Theme.ink)
+             + Text("\(l.steps(for: runner.instrument).count) passos · uns \(l.minutes) minuts").foregroundColor(Theme.soft))
         }
+        .font(compact ? .subheadline : .body)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(compact ? 14 : 18)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("seguent")
+    }
+
+    // MARK: Inici
+
+    /// Abans del primer pas: què s'hi aprèn i quant costarà, perquè se sàpiga a què s'enfronta des del principi.
+    private var introView: some View {
+        let stage = Course.stages.first { $0.lessons.contains { $0.id == lesson.id } }
+        return VStack(spacing: 0) {
+            HStack {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 44, height: compact ? 36 : 44)
+                }
+                .accessibilityLabel("Tanca la lliçó")
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            VStack(spacing: compact ? 10 : 22) {
+                Spacer()
+                // Apaïsat, l'objectiu i l'esforç van al costat.
+                let parts = compact ? AnyLayout(HStackLayout(spacing: 28)) : AnyLayout(VStackLayout(spacing: 22))
+                parts {
+                    VStack(spacing: compact ? 6 : 10) {
+                        Text(lesson.isPiece ? "LLIÇÓ \(lesson.number) · PEÇA" : "LLIÇÓ \(lesson.number)")
+                            .font(.footnote.weight(.bold))
+                            .tracking(0.8)
+                            .foregroundStyle(Theme.brassDark)
+                        Text(lesson.title)
+                            .font(Theme.serif(compact ? .title : .largeTitle, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.center)
+                        if let stage {
+                            Text("Etapa \(stage.id) · \(stage.title)")
+                                .font(Theme.serif(.title3))
+                                .foregroundStyle(Theme.soft)
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    goalCard(lesson)
+                        .accessibilityIdentifier("inici")
+                }
+                Spacer()
+                let layout = compact ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 10))
+                layout {
+                    Button("Torna al curs", action: onClose)
+                        .buttonStyle(SecondaryButton())
+                    Button("Comença", action: start)
+                        .buttonStyle(PrimaryButton())
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.bottom, 14)
+            .frame(maxWidth: compact ? 900 : 640)
+            .frame(maxWidth: .infinity)
+        }
     }
 }
 
