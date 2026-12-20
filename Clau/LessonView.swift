@@ -1088,7 +1088,7 @@ struct LessonView: View {
                     .font(Theme.serif(.title3, weight: .semibold))
                     .foregroundStyle(Theme.ink)
             }
-            (Text("Objectiu: ").fontWeight(.semibold).foregroundColor(Theme.ink) + Text(l.summary).foregroundColor(Theme.soft))
+            (Text("Objectiu: ").fontWeight(.semibold).foregroundColor(Theme.ink) + Text(l.goal).foregroundColor(Theme.soft))
             HStack(spacing: 8) {
                 Text("Esforç:")
                     .fontWeight(.semibold)

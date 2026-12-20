@@ -67,7 +67,7 @@ func step(_ s: Step) -> [String: Any] {
 
 func lesson(_ l: Lesson) -> [String: Any] {
     var d: [String: Any] = ["id": l.id, "number": l.number, "title": l.title, "summary": l.summary, "minutes": l.minutes,
-                            "effort": l.effort.rawValue, "steps": l.steps.map(step), "isPiece": l.isPiece]
+                            "effort": l.effort.rawValue, "goal": l.goal, "steps": l.steps.map(step), "isPiece": l.isPiece]
     if let screen = l.screenSteps { d["screenSteps"] = screen.map(step) }
     return d
 }

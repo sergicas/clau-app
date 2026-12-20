@@ -342,7 +342,7 @@ private fun LessonRow(lesson: Lesson, done: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Lliçó ${lesson.number}, ${lesson.title}" + (if (done) ", feta" else "") +
-                ". ${lesson.summary}, ${lesson.minutes} minuts, ${effortShort(lesson.effort)}" },
+                ". Objectiu: ${lesson.goal} Esforç ${effortWord(lesson.effort)}, ${lesson.minutes} minuts" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
@@ -357,7 +357,18 @@ private fun LessonRow(lesson: Lesson, done: Boolean, onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(lesson.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
-            Text("${lesson.summary} · ${lesson.minutes} min · ${effortShort(lesson.effort)}", fontSize = 15.sp, color = Theme.soft)
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = Theme.ink)); append("Objectiu: "); pop()
+                    append(lesson.goal)
+                },
+                fontSize = 15.sp, color = Theme.soft,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Esforç:", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+                EffortDots(lesson.effort)
+                Text("${effortWord(lesson.effort)} · ${lesson.minutes} min", fontSize = 15.sp, color = Theme.soft)
+            }
         }
     }
 }

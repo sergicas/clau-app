@@ -1083,7 +1083,7 @@ private class LessonUi(
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = Theme.ink)); append("Objectiu: "); pop()
-                    append(l.summary)
+                    append(l.goal)
                 },
                 fontSize = size, color = Theme.soft,
             )

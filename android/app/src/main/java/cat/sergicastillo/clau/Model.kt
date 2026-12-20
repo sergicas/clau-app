@@ -112,6 +112,8 @@ data class Lesson(
     val minutes: Int,
     /** Quant costa, comparada amb el que ja se sap en arribar-hi: 1 poc, 2 una mica, 3 força. */
     val effort: Int,
+    /** Què se sabrà fer en acabar-la: a la llista del curs, a l'inici de la lliçó i, de la següent, al final. */
+    val goal: String,
     val steps: List<Step>,
     val isPiece: Boolean,
     val screenSteps: List<Step>?,
@@ -120,8 +122,6 @@ data class Lesson(
 }
 
 /** Per a la llista del curs. */
-fun effortShort(effort: Int) = "esforç ${effortWord(effort)}"
-
 /** Per al final de la lliçó d'abans, després d'«Esforç:». */
 fun effortWord(effort: Int) = listOf("petit", "mitjà", "gran")[effort - 1]
 
@@ -160,7 +160,8 @@ class Course(val stages: List<Stage>, val levels: List<Level>) {
 
         private fun lesson(o: JSONObject) = Lesson(
             id = o.getString("id"), number = o.getInt("number"), title = o.getString("title"), summary = o.getString("summary"),
-            minutes = o.getInt("minutes"), effort = o.optInt("effort", 2).coerceIn(1, 3), steps =o.getJSONArray("steps").objects().map(::step), isPiece = o.optBoolean("isPiece"),
+            minutes = o.getInt("minutes"), effort = o.optInt("effort", 2).coerceIn(1, 3),
+            goal = o.optString("goal").ifBlank { o.getString("summary") }, steps = o.getJSONArray("steps").objects().map(::step), isPiece = o.optBoolean("isPiece"),
             screenSteps = o.optJSONArray("screenSteps")?.objects()?.map(::step),
         )
 

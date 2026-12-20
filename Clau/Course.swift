@@ -166,14 +166,14 @@ struct Lesson: Identifiable, Equatable {
 
     /// Quant costa, comparada amb el que ja se sap en arribar-hi.
     var effort: Effort { Effort(rawValue: Course.effort[number] ?? 2) ?? .some }
+    /// Què se sabrà fer en acabar-la: surt a l'inici de la lliçó i, de la següent, al final.
+    var goal: String { Course.goals[number] ?? summary }
 }
 
 /// Quant costa una lliçó a qui ve de la d'abans: es diu a la llista del curs i en acabar la lliçó anterior.
 enum Effort: Int {
     case little = 1, some, much
 
-    /// Per a la llista del curs.
-    var short: String { "esforç \(word)" }
     /// Per al final de la lliçó d'abans, després d'«Esforç:».
     var word: String { ["petit", "mitjà", "gran"][rawValue - 1] }
 }
@@ -198,6 +198,102 @@ extension Course {
         78: 2, 79: 2, 80: 3,
         81: 2, 82: 2, 83: 3,
         84: 2, 85: 2, 86: 3,
+    ]
+
+    /// L'objectiu de cada lliçó: què se sabrà fer en acabar-la, en una o dues frases. Comença amb un verb.
+    /// Cada lliçó nova hi ha de ser: ho mira `prova.sh`.
+    static let goals: [Int: String] = [
+        // Nivell 1
+        1: "Seure ben col·locat davant del piano i trobar la forma de la mà: arrodonida, com si agafés una taronja, i deixant-la caure sobre la tecla sense empènyer.",
+        2: "Orientar-te pel teclat gràcies a les tecles negres: reconèixer els grups de dues i de tres, que es repeteixen d'una punta a l'altra.",
+        3: "Trobar el do, la tecla blanca just a l'esquerra de les dues negres, en qualsevol lloc del teclat.",
+        4: "Trobar tots els dos del teclat, del més greu al més agut, i saber quin és el do del mig, d'on surt gairebé tot.",
+        5: "Saber el número de cada dit, del polze (1) al petit (5), i col·locar la mà dreta amb el polze sobre el do del mig.",
+        6: "Tocar do, re i mi amb els dits 1, 2 i 3, un dit per tecla, sense moure la mà de lloc.",
+        7: "Tocar les cinc notes de do a sol amb els cinc dits, pujant i baixant, amb la mà quieta.",
+        8: "Tocar la teva primera melodia, l'Oda a l'alegria de Beethoven, amb la mà dreta i les cinc notes que ja saps.",
+        9: "Seguir el pols, els cops iguals de la música: entrar al moment just i tocar un do a cada cop.",
+        10: "Distingir notes curtes i llargues: tocar notes d'un cop i de dos, i aguantar la tecla fins que s'acaben.",
+        11: "Comptar els cops de quatre en quatre i aguantar una nota fins al quart cop sense perdre el compte.",
+        12: "Fer silencis: aixecar el dit, callar un cop sense perdre el pols i tornar a entrar a temps.",
+        13: "Tocar dues notes en un sol cop, de mig cop cadascuna, comptant «u i, dos i».",
+        14: "Tocar la mateixa melodia lenta, normal i ràpida, sense córrer i sense encallar-te.",
+        15: "Tocar una cançó sencera amb el seu ritme, Jingle Bells, que barreja notes de mig cop, d'un, de dos i de quatre.",
+        16: "Entendre on s'escriu la música: les cinc ratlles, les notes sobre una ratlla o en un espai, i que com més amunt, més aguda.",
+        17: "Reconèixer la clau de sol i trobar el sol, escrit a la segona ratlla i al teclat.",
+        18: "Llegir do, re i mi a la partitura i tocar-los mirant les notes escrites, no les tecles.",
+        19: "Llegir les cinc notes, de do a sol, a la partitura i tocar-les llegint.",
+        20: "Llegir pel dibuix de les notes: veure si pugen, baixen, es repeteixen o salten, sense haver de dir-ne el nom.",
+        21: "Saber quant dura cada nota per la seva forma: la negra, un cop; la blanca, dos; la rodona, quatre.",
+        22: "Entendre el compàs: les ratlles verticals i el quatre per quatre del començament, i comptar u, dos, tres, quatre a cada compàs.",
+        23: "Tocar una melodia que no has sentit mai, només llegint-la: primer les notes, després amb el pols.",
+        24: "Tocar una peça sense haver-la escoltat abans: el començament d'Au clair de la lune, llegit a trossos.",
+        25: "Col·locar la mà esquerra, amb el petit (dit 5) sobre el do greu, i saber que els seus dits van al revés que els de la dreta.",
+        26: "Pujar i baixar de do a sol amb la mà esquerra, amb els dits 5, 4, 3, 2 i 1.",
+        27: "Reconèixer la clau de fa, la de la mà esquerra, i llegir-hi les cinc notes de do a sol.",
+        28: "Tocar notes llargues amb la mà esquerra, de quatre cops, que fan de base, comptant fins al final de cadascuna.",
+        29: "Tocar l'Oda a l'alegria amb la mà esquerra, una octava més greu, llegint-la en clau de fa.",
+        30: "Passar la melodia d'una mà a l'altra: la dreta llegeix la clau de sol i l'esquerra, la clau de fa.",
+        31: "Llegir les dues claus alhora i saber quina mà toca cada nota, amb el do del mig de pont entre totes dues.",
+        32: "Tocar l'Oda a l'alegria repartida entre les dues mans, una frase cadascuna, sense aturar-te quan canvies de mà.",
+        // Nivell 2
+        33: "Tocar per primer cop amb les dues mans juntes: l'esquerra aguanta una nota llarga i la dreta fa la melodia a sobre.",
+        34: "Canviar la nota de l'esquerra a mig compàs mentre la dreta continua, alternant les mans sense perdre el pols.",
+        35: "Tocar amb les dues mans exactament alhora, la mateixa nota a dues altures, perquè sonin com una sola.",
+        36: "Moure les mans en direccions contràries, la dreta pujant i l'esquerra baixant, amb el mateix dit a cada mà.",
+        37: "Tocar la peça de l'etapa: l'Oda a l'alegria amb la melodia a la dreta i el do i el sol a l'esquerra, les dues mans juntes.",
+        38: "Comptar i tocar en compàs de tres, u, dos, tres: el compàs dels valsos.",
+        39: "Conèixer el sostingut (♯): trobar el fa sostingut, la tecla negra just a la dreta del fa, i llegir-lo a la partitura.",
+        40: "Conèixer el bemoll (♭): trobar el mi bemoll, la tecla negra just a l'esquerra del mi, i sentir com torna més trista una melodia.",
+        41: "Conèixer el becaire (♮), que anul·la un sostingut o un bemoll, i saber que aquests signes valen fins a la ratlla de compàs.",
+        42: "Tocar la peça de l'etapa, un vals amb les dues mans que ho ajunta tot: el compàs de tres, el sostingut, el bemoll i el becaire.",
+        43: "Fer el pas del polze: passar-lo per sota de la mà per arribar més enllà del sol sense que la mà salti.",
+        44: "Pujar l'escala de do, de do a do agut, passant el polze sense que el so es trenqui.",
+        45: "Baixar l'escala de do, amb el dit 3 que passa per sobre del polze, i fer-la seguida, pujant i baixant.",
+        46: "Fer l'escala de do amb la mà esquerra, pujant i baixant, amb els dits al revés que a la dreta.",
+        47: "Tocar la peça de l'etapa, una melodia que puja per l'escala fins al do agut i torna a baixar, passant el polze moltes vegades.",
+        48: "Tocar l'acord de do (do, mi i sol, amb els dits 1, 3 i 5): primer nota a nota, després les tres alhora, i reconèixer-lo escrit.",
+        49: "Tocar els acords de fa i de sol i passar d'un acord a l'altre movent la mà el mínim, amb el do a sota.",
+        50: "Convertir un acord major en menor baixant la nota del mig, i sentir-ne la diferència: el menor sona més fosc.",
+        51: "Acompanyar una melodia: la dreta canta i l'esquerra toca un acord a cada compàs i l'aguanta.",
+        52: "Tocar la peça de l'etapa, una melodia amb acords a l'esquerra en tres parts: clara, amb núvols (do menor) i clara un altre cop.",
+        // Nivell 3
+        53: "Tocar una cançó popular sencera amb les dues mans, El xai de la Maria, amb el do i el sol a l'esquerra.",
+        54: "Tocar la frase d'Au clair de la lune dues vegades, cada vegada amb un acompanyament diferent a l'esquerra.",
+        55: "Fer l'acompanyament «um-pa» a l'esquerra (la nota de baix sola i després les altres dues juntes) en una cançó alemanya.",
+        56: "Tocar la tornada de Jingle Bells amb el seu ritme a la dreta i els acords de do, fa i sol en «um-pa» a l'esquerra.",
+        57: "Tocar l'acord de la menor (la, do i mi), el quart acord del pop, i passar-hi des de l'acord de do.",
+        58: "Tocar una cançó llarga, Oh, Susanna, de quatre estrofes, amb acords a l'esquerra i sense perdre el fil.",
+        59: "Tocar When the Saints, on cada frase comença amb l'esquerra sola i la dreta entra al segon cop.",
+        60: "Tocar una cançó pop sencera amb els quatre acords (do, sol, la menor i fa): estrofa, tornada i final.",
+        61: "Tocar una balada lenta que comença en la menor, amb l'esquerra que aguanta el baix i fa pujar i baixar les altres notes de l'acord.",
+        62: "Tocar l'acord de re major (re, fa sostingut i la), el primer amb una tecla negra, per poder tocar en sol.",
+        63: "Tocar el Minuet en sol de Bach, una dansa de tres per quatre en dues parts, amb les dues mans.",
+        64: "Tocar Per a Elisa de Beethoven, amb el balanceig entre el mi i el re sostingut i les dues mans que s'alternen.",
+        65: "Tocar síncopes, notes que cauen entre dos cops, en una cançó pop amb les dues mans.",
+        // Nivell 4
+        66: "Desplegar un acord a l'esquerra amb el baix d'Alberti (baix, dalt, mig, dalt), de mig en mig cop.",
+        67: "Tocar la cançó de les variacions de Mozart (la melodia d'Estrelleta) amb el baix d'Alberti a l'esquerra.",
+        68: "Tocar la peça de l'etapa, una sonatina en tres parts: la dreta canta i l'esquerra desplega els acords.",
+        69: "Tocar l'escala de re major, amb el fa sostingut i el do sostingut, i entendre per què calen aquestes dues tecles negres.",
+        70: "Tocar el començament del Cànon de Pachelbel: el baix de vuit notes que es repeteix sempre a l'esquerra, i la melodia a la dreta.",
+        71: "Tocar l'escala de fa major, amb el si bemoll i el polze que passa després del dit 4, i Frère Jacques en fa.",
+        72: "Tocar l'escala de la menor, de la a la per les tecles blanques, i sentir com sona de trista.",
+        73: "Tocar Greensleeves, una cançó en la menor de tres per quatre que comença amb una nota abans del primer compàs.",
+        74: "Tocar la peça de l'etapa, una cançó sense paraules en la menor amb el baix d'Alberti, que s'aclareix al mig i torna al començament.",
+        75: "Tocar a dues veus: cada mà fa la seva melodia, l'una aguanta mentre l'altra camina, sense moure's juntes.",
+        76: "Tocar un cànon a dues veus: l'esquerra repeteix la melodia de la dreta dos compassos més tard.",
+        77: "Tocar el Preludi en do de Bach, on cada compàs és un acord desplegat que passa d'una mà a l'altra.",
+        // Nivell 5
+        78: "Girar acords: tocar el do amb una altra nota a baix (mi, sol, do; sol, do, mi), per passar d'un acord a l'altre movent poc la mà.",
+        79: "Tocar Amazing Grace, un himne de tres per quatre, amb la melodia a la dreta i els acords a l'esquerra.",
+        80: "Tocar la peça de l'etapa, un coral a quatre veus: tres notes a la dreta, amb acords girats, i la de baix a l'esquerra.",
+        81: "Tocar l'escala de do amb les dues mans alhora, a dues octaves, encara que cada polze passi en un moment diferent.",
+        82: "Tocar l'arpegi de do (do, mi, sol, do) per dues octaves, amb el polze que passa per sota sense que es noti.",
+        83: "Tocar la peça de l'etapa, un estudi en do que encadena escales i arpegis amb les dues mans.",
+        84: "Tocar el començament de la Petita serenata nocturna de Mozart, primer amb les dues mans en octaves i després amb acords.",
+        85: "Tocar A la cova del rei de la muntanya de Grieg, en la menor, cada vegada més de pressa sense perdre el pols.",
+        86: "Tocar la primera frase de la Marxa turca de Mozart, amb els girs de la dreta al voltant de cada nota i l'esquerra en «um-pa».",
     ]
 }
 

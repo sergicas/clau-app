@@ -340,10 +340,15 @@ struct CourseView: View {
                         .font(Theme.serif(.title3, weight: .semibold))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.leading)
-                    Text("\(lesson.summary) · \(lesson.minutes) min · \(lesson.effort.short)")
+                    (Text("Objectiu: ").fontWeight(.semibold).foregroundColor(Theme.ink) + Text(lesson.goal).foregroundColor(Theme.soft))
                         .font(.subheadline)
-                        .foregroundStyle(Theme.soft)
                         .multilineTextAlignment(.leading)
+                    HStack(spacing: 6) {
+                        Text("Esforç:").fontWeight(.semibold).foregroundStyle(Theme.ink)
+                        EffortDots(effort: lesson.effort)
+                        Text("\(lesson.effort.word) · \(lesson.minutes) min").foregroundStyle(Theme.soft)
+                    }
+                    .font(.subheadline)
                 }
                 Spacer(minLength: 0)
             }
@@ -352,7 +357,7 @@ struct CourseView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : ""). \(lesson.summary), \(lesson.minutes) minuts, \(lesson.effort.short)")
+        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : ""). Objectiu: \(lesson.goal) Esforç \(lesson.effort.word), \(lesson.minutes) minuts")
     }
 
     private var upcomingSection: some View {
