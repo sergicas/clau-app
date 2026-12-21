@@ -198,6 +198,7 @@ extension Course {
         78: 2, 79: 2, 80: 3,
         81: 2, 82: 2, 83: 3,
         84: 2, 85: 2, 86: 3,
+        87: 2, 88: 2, 89: 3,
     ]
 
     /// L'objectiu de cada lliçó: què se sabrà fer en acabar-la, en una o dues frases. Comença amb un verb.
@@ -294,6 +295,9 @@ extension Course {
         84: "Tocar el començament de la Petita serenata nocturna de Mozart, primer amb les dues mans en octaves i després amb acords.",
         85: "Tocar A la cova del rei de la muntanya de Grieg, en la menor, cada vegada més de pressa sense perdre el pols.",
         86: "Tocar la primera frase de la Marxa turca de Mozart, amb els girs de la dreta al voltant de cada nota i l'esquerra en «um-pa».",
+        87: "Tocar la primera meitat de la Cançó de bressol de Brahms, de tres per quatre: les dues notes curtes del començament i l'esquerra de vals.",
+        88: "Tocar el començament de la Gimnopèdia de Satie, molt lenta: l'esquerra salta del baix greu a un acord de tres notes i la dreta canta per sobre.",
+        89: "Tocar un vals amb terceres a la dreta, dues notes sempre juntes, mentre l'esquerra fa una nota a cada cop: el baix i dues més de l'acord.",
     ]
 }
 
@@ -326,7 +330,7 @@ struct Level: Identifiable {
 // MARK: - Contingut
 
 enum Course {
-    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15, stage16, stage17, stage18]
+    static let stages: [Stage] = [stage1, stage2, stage3, stage4, stage5, stage6, stage7, stage8, stage9, stage10, stage11, stage12, stage13, stage14, stage15, stage16, stage17, stage18, stage19]
 
     /// Els graus de dificultat, per a l'índex de la pantalla del curs: cada nivell agrupa unes quantes etapes seguides.
     static let levels: [Level] = [
@@ -334,7 +338,7 @@ enum Course {
         Level(number: 2, title: "Mitjà", summary: "Les dues mans, les tecles negres, l'escala i els acords", stages: 5...8),
         Level(number: 3, title: "Avançat", summary: "Cançons i peces senceres amb les dues mans", stages: 9...11),
         Level(number: 4, title: "Concert", summary: "L'esquerra desplega els acords, tonalitats noves, el menor i dues veus", stages: 12...15),
-        Level(number: 5, title: "Mestre", summary: "La dreta també fa acords: himnes, corals i peces a quatre veus", stages: 16...18),
+        Level(number: 5, title: "Mestre", summary: "La dreta també fa acords: himnes, corals i peces a quatre veus", stages: 16...19),
     ]
 
     /// Etapes que encara no hi són, per ensenyar el camí.
@@ -3813,6 +3817,134 @@ enum Course {
             bothRhythm("Toca-la.", measures(turcaTot, 5..<9), rounds: 1, fingers: noFingers),
             bothRhythm("Tota la frase. Si s'encalla, no passa res: ja la saps a trossos.", turcaTot, rounds: 1, fingers: noFingers),
             bothRhythm("I ara més de pressa. Si va massa de pressa, tria «Lent».", turcaTot, rounds: 1, fingers: noFingers, bpm: 84),
+        ],
+        isPiece: true
+    )
+
+    // MARK: Etapa 19 · Nivell 5
+
+    static let stage19 = Stage(
+        id: 19,
+        title: "Música tranquil·la",
+        summary: "Brahms, Satie i un vals amb terceres a la dreta",
+        lessons: [bressol, gimnopedia, valsTerceres]
+    )
+
+    // 87 · «Cançó de bressol» (Johannes Brahms, «Wiegenlied», 1868): la primera meitat, en do
+    private static let bressolAnacrusi = mel("r:2 e4:0.5 e4:0.5")
+    private static let bressolMel = mel("""
+        g4:2 e4:0.5 e4:0.5 | g4:2 e4:0.5 g4:0.5 | c5 b4:1.5 a4:0.5 | a4 g4 d4:0.5 e4:0.5 |
+        f4 d4 d4:0.5 e4:0.5 | f4:2 d4:0.5 f4:0.5 | b4:0.5 a4:0.5 g4 b4 | c5:3
+        """)
+    /// L'acord de sol amb el fa: sol greu, fa i si.
+    private static let gG7 = [43, 53, 59]
+    private static let bressolTot = bressolAnacrusi
+        + song(bressolMel, play([gC, gC, gG7, gG7, gG7, gG7, gG7], .waltz) + [(gC, .held)], meter: 3)
+
+    static let bressol = Lesson(
+        id: "19-bressol", number: 87,
+        title: "Cançó de bressol",
+        summary: "Brahms: per adormir un nen",
+        minutes: 12,
+        steps: [
+            .look(text: "Johannes Brahms la va escriure el 1868 per al fill d'una amiga, i des de llavors s'ha cantat a tots els bressols. Va de tres per quatre i comença amb dues notes curtes, dos mis, abans del primer compàs. L'esquerra fa de vals: l'acord de do i l'acord de sol amb el fa. Aquí en toques la primera meitat. Toca-ho de costat.",
+                  picture: .symbol("moon.haze.fill")),
+            bothListen("Escolta-la.", bressolTot, fingers: noFingers, meter: 3, bpm: 72),
+            handRhythm("La primera frase, amb la dreta: mi, mi, sol; mi, mi, sol; i puja fins al do.", bressolAnacrusi + measures(bressolMel, 0..<4, meter: 3), fingers: noFingers, meter: 3),
+            handRhythm("La segona: fa, re, re, mi, i torna a pujar fins al do.", measures(bressolMel, 4..<8, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("L'esquerra sola, de vals: do, do, sol i sol. A l'acord de sol hi ha el fa: sol, fa i si.", song([], play([gC, gC, gG7, gG7], .waltz), meter: 3), fingers: noFingers, meter: 3),
+            bothListen("La primera frase, amb les dues mans.", measures(bressolTot, 0..<5, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("Toca-la. L'esquerra entra amb el sol de la dreta.", measures(bressolTot, 0..<5, meter: 3), rounds: 1, fingers: noFingers, meter: 3),
+            bothListen("La segona frase, sempre amb l'acord de sol fins al do del final.", measures(bressolTot, 5..<9, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("Toca-la.", measures(bressolTot, 5..<9, meter: 3), rounds: 1, fingers: noFingers, meter: 3),
+            bothRhythm("Tota sencera. Si s'encalla, no passa res: ja la saps a trossos.", bressolTot, rounds: 1, fingers: noFingers, meter: 3),
+            bothRhythm("I ara a la seva velocitat, ben suau. Si va massa de pressa, tria «Lent».", bressolTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 72),
+        ],
+        isPiece: true
+    )
+
+    // 88 · «Gimnopèdia número 1» (Erik Satie, 1888): el començament
+    /// Sol i re, amb la setena major: el baix greu, i a sobre re, fa sostingut i si; do sostingut, fa sostingut i la.
+    private static let gymnoSol = [43, 50, 54, 59], gymnoRe = [38, 49, 54, 57]
+    private static let gymnoMel = mel("""
+        r:3 | r:3 | r:3 | r:3 | r f#5 a5 | g5 f#5 c#5 | b4 c#5 d5 | a4:3 | f#4:3 | r:3
+        """)
+    private static let gymnoAcords = (0..<5).flatMap { _ in [gymnoSol, gymnoRe] }
+    private static let gymnoTot = song(gymnoMel, play(gymnoAcords, .bassFirst), meter: 3)
+
+    static let gimnopedia = Lesson(
+        id: "19-gimnopedia", number: 88,
+        title: "Gimnopèdia",
+        summary: "Satie: lenta i tranquil·la",
+        minutes: 12,
+        steps: [
+            .look(text: "Erik Satie la va escriure a París el 1888, i és de les peces de piano més tranquil·les que hi ha. L'esquerra fa tota l'estona el mateix: un baix greu a l'u i, al dos, un acord que s'aguanta; primer sobre el sol i després sobre el re. Comença amb quatre compassos de l'esquerra sola, i la dreta hi canta per sobre. Està en re: el fa i el do són sostinguts. Toca-ho de costat.",
+                  picture: .symbol("leaf.fill")),
+            bothListen("Escolta-la.", gymnoTot, fingers: noFingers, meter: 3, bpm: 66),
+            bothRhythm("L'esquerra sola. El sol greu a l'u i, al dos, re, fa sostingut i si. Després, el re greu, i do sostingut, fa sostingut i la. La mà salta: no corris.", song([], play([gymnoSol, gymnoRe, gymnoSol, gymnoRe], .bassFirst), meter: 3), fingers: noFingers, meter: 3),
+            handRhythm("La melodia, amb la dreta. Comença al segon cop, dalt de tot: fa sostingut, la; sol, fa sostingut, do sostingut; si, do sostingut, re.", measures(gymnoMel, 4..<7, meter: 3), fingers: noFingers, meter: 3),
+            handRhythm("Tota la melodia: després del re, un la i un fa sostingut llargs.", measures(gymnoMel, 4..<9, meter: 3), rounds: 1, fingers: noFingers, meter: 3),
+            bothListen("Les dues mans: dos compassos de l'esquerra sola, i entra la melodia.", measures(gymnoTot, 2..<7, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("Toca-ho. La dreta entra al segon cop, alhora que l'acord de l'esquerra.", measures(gymnoTot, 2..<7, meter: 3), rounds: 1, fingers: noFingers, meter: 3),
+            bothRhythm("El final: el la i el fa sostingut s'aguanten tot el compàs, i l'esquerra continua.", measures(gymnoTot, 6..<10, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("Tota sencera, amb els quatre compassos de l'esquerra sola al començament.", gymnoTot, rounds: 1, fingers: noFingers, meter: 3),
+            bothRhythm("I ara a la seva velocitat. Lenta, però sense aturar-se.", gymnoTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 66),
+        ],
+        isPiece: true
+    )
+
+    // 89 · Vals de les terceres (peça pròpia)
+    /// Un compàs de vals: la dreta toca terceres (dues notes juntes, que comencen a un cop i duren `beats`), i
+    /// l'esquerra, una nota a cada cop. Sense esquerra, només la dreta; sense terceres, només l'esquerra.
+    private static func valsCompas(_ right: [(low: Int, high: Int, beats: Double)]?, _ left: [Int]?) -> [Tone] {
+        var starts: [Int: (low: Int, high: Int, beats: Double)] = [:]
+        var at = 0.0
+        for third in right ?? [] { starts[Int(at)] = third; at += third.beats }
+        guard let left else { return (right ?? []).map { Tone(midi: $0.low, beats: $0.beats, chord: [$0.high]) } }
+        return (0..<3).map { beat in
+            guard right != nil, let third = starts[beat] else { return Tone(midi: left[beat]) }
+            return Tone(midi: left[beat], beats: 1, also: third.low, alsoHold: third.beats == 1 ? nil : third.beats, chord: [third.high])
+        }
+    }
+    private static let tercA: [([(low: Int, high: Int, beats: Double)], [Int])] = [
+        ([(72, 76, 2), (76, 79, 1)], [48, 52, 55]),
+        ([(74, 77, 2), (71, 74, 1)], [43, 50, 53]),
+        ([(67, 71, 1), (71, 74, 1), (74, 77, 1)], [43, 50, 53]),
+        ([(72, 76, 3)], [48, 52, 55]),
+    ]
+    private static let tercB: [([(low: Int, high: Int, beats: Double)], [Int])] = [
+        ([(69, 72, 2), (65, 69, 1)], [41, 45, 48]),
+        ([(64, 67, 3)], [48, 52, 55]),
+        ([(62, 65, 1), (67, 71, 1), (71, 74, 1)], [43, 50, 53]),
+        ([(72, 76, 3)], [48, 52, 55]),
+    ]
+    private static func valsDues(_ part: [([(low: Int, high: Int, beats: Double)], [Int])]) -> [Tone] { part.flatMap { valsCompas($0.0, $0.1) } }
+    private static func valsDreta(_ part: [([(low: Int, high: Int, beats: Double)], [Int])]) -> [Tone] { part.flatMap { valsCompas($0.0, nil) } }
+    private static func valsEsquerra(_ part: [([(low: Int, high: Int, beats: Double)], [Int])]) -> [Tone] { part.flatMap { valsCompas(nil, $0.1) } }
+    private static let valsPrimera = valsDues(tercA), valsSegona = valsDues(tercB)
+    private static let valsTot = valsPrimera + valsSegona + valsPrimera
+
+    static let valsTerceres = Lesson(
+        id: "19-terceres", number: 89,
+        title: "Vals de les terceres",
+        summary: "La peça de l'etapa: dues notes juntes a la dreta",
+        minutes: 15,
+        steps: [
+            .look(text: "Una tercera són dues notes amb una tecla blanca entremig: do i mi, re i fa, mi i sol. Sonen bé juntes, i molts valsos porten la melodia en terceres. En aquest, fet per a Clau, la dreta toca sempre dues notes alhora, amb els dits 1 i 3 o 2 i 4. L'esquerra fa una nota a cada cop: el baix i dues més de l'acord. Té dues frases, i la primera torna al final. Toca-ho de costat.",
+                  picture: .keyboard(giratKeys([72, 76], [72: 1, 76: 3]))),
+            bothListen("Escolta'l sencer.", valsTot, fingers: noFingers, meter: 3, bpm: 80),
+            handRhythm("Les terceres de la primera frase, amb la dreta sola. Les dues notes, sempre juntes.", valsDreta(tercA), fingers: noFingers, meter: 3),
+            bothRhythm("L'esquerra de la primera frase, una nota a cada cop: do, mi, sol; sol, re, fa, dues vegades; i do, mi, sol.", valsEsquerra(tercA), fingers: noFingers, meter: 3),
+            bothListen("Els dos primers compassos, amb les dues mans.", measures(valsPrimera, 0..<2, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("Toca'ls. Al primer cop sonen tres notes alhora: el baix i la tercera.", measures(valsPrimera, 0..<2, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("Els dos següents: les terceres pugen, i tornen al do.", measures(valsPrimera, 2..<4, meter: 3), fingers: noFingers, meter: 3),
+            bothRhythm("La primera frase sencera.", valsPrimera, rounds: 1, fingers: noFingers, meter: 3),
+            handRhythm("La segona frase, amb la dreta: les terceres baixen fins al mi i al sol, i tornen a pujar cap al do.", valsDreta(tercB), fingers: noFingers, meter: 3),
+            bothRhythm("L'esquerra de la segona frase: fa, la, do; do, mi, sol; sol, re, fa; i do, mi, sol.", valsEsquerra(tercB), fingers: noFingers, meter: 3),
+            bothListen("La segona frase, amb les dues mans.", valsSegona, fingers: noFingers, meter: 3),
+            bothRhythm("Toca-la.", valsSegona, rounds: 1, fingers: noFingers, meter: 3),
+            bothRhythm("Tot sencer: la primera frase, la segona i la primera un altre cop. Si s'encalla, no passa res: ja el saps a trossos.", valsTot, rounds: 1, fingers: noFingers, meter: 3),
+            bothRhythm("I ara més de pressa, com un vals que es balla. Si va massa de pressa, tria «Lent».", valsTot, rounds: 1, fingers: noFingers, meter: 3, bpm: 84),
         ],
         isPiece: true
     )
