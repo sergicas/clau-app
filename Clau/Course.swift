@@ -168,6 +168,23 @@ struct Lesson: Identifiable, Equatable {
     var effort: Effort { Effort(rawValue: Course.effort[number] ?? 2) ?? .some }
     /// Què se sabrà fer en acabar-la: surt a l'inici de la lliçó i, de la següent, al final.
     var goal: String { Course.goals[number] ?? summary }
+    /// Quins dels cinc camins del mètode fa avançar (METODE.md).
+    var paths: [Skill] { (Course.paths[number] ?? "").compactMap(Skill.init(rawValue:)) }
+}
+
+/// Els cinc camins del mètode de Clau: tot el que s'aprèn va per un d'aquests (METODE.md).
+enum Skill: Character, CaseIterable {
+    case keys = "T", rhythm = "R", reading = "L", hands = "M", harmony = "H"
+
+    var name: String {
+        switch self {
+        case .keys: return "Teclat"
+        case .rhythm: return "Ritme"
+        case .reading: return "Lectura"
+        case .hands: return "Mans"
+        case .harmony: return "Harmonia"
+        }
+    }
 }
 
 /// Quant costa una lliçó a qui ve de la d'abans: es diu a la llista del curs i en acabar la lliçó anterior.
@@ -182,6 +199,20 @@ extension Course {
     /// 1: costa poc (una cosa nova i petita, o repassar). 2: una mica (una cosa nova que cal practicar).
     /// 3: força (una peça llarga, o una cosa nova i difícil, com les dues mans alhora o el pas del polze).
     /// Les lliçons on el principiant de `alumne.sh` passa menys són de 3. Cada lliçó nova hi ha de ser: ho mira `prova.sh`.
+    /// Quins camins fa avançar cada lliçó: T teclat, R ritme, L lectura, M mans, H harmonia. El primer és el principal.
+    /// Cada lliçó nova hi ha de ser: ho mira `prova.sh`.
+    static let paths: [Int: String] = [
+        1: "T", 2: "T", 3: "T", 4: "T", 5: "T", 6: "T", 7: "T", 8: "T", 9: "R", 10: "R",
+        11: "R", 12: "R", 13: "R", 14: "R", 15: "R", 16: "L", 17: "L", 18: "L", 19: "L", 20: "L",
+        21: "LR", 22: "LR", 23: "L", 24: "L", 25: "M", 26: "M", 27: "L", 28: "MR", 29: "M", 30: "M",
+        31: "L", 32: "M", 33: "M", 34: "M", 35: "M", 36: "M", 37: "MH", 38: "R", 39: "TL", 40: "TL",
+        41: "L", 42: "RT", 43: "M", 44: "M", 45: "M", 46: "M", 47: "M", 48: "H", 49: "H", 50: "H",
+        51: "H", 52: "H", 53: "M", 54: "M", 55: "M", 56: "M", 57: "H", 58: "MR", 59: "MR", 60: "H",
+        61: "HR", 62: "H", 63: "LM", 64: "M", 65: "R", 66: "HM", 67: "HM", 68: "HM", 69: "LT", 70: "H",
+        71: "M", 72: "HT", 73: "HL", 74: "H", 75: "M", 76: "M", 77: "MH", 78: "H", 79: "HR", 80: "H",
+        81: "M", 82: "MH", 83: "M", 84: "MR", 85: "RL", 86: "M", 87: "RH", 88: "H", 89: "MH",
+    ]
+
     static let effort: [Int: Int] = [
         1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 2, 8: 2,
         9: 1, 10: 1, 11: 1, 12: 2, 13: 2, 14: 2, 15: 3,

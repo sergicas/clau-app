@@ -462,6 +462,8 @@ verify("Cada lliçó diu quant costa (Course.effort, d'1 a 3)",
        numbers.allSatisfy { (1...3).contains(Course.effort[$0] ?? 0) } && Course.effort.count == numbers.count)
 verify("Cada lliçó té el seu objectiu (Course.goals), de menys de 200 lletres",
        numbers.allSatisfy { (Course.goals[$0]?.count ?? 999) < 200 } && Course.goals.count == numbers.count)
+verify("Cada lliçó fa avançar algun dels cinc camins del mètode (Course.paths)",
+       Course.allLessons.allSatisfy { !$0.paths.isEmpty && $0.paths.count == Course.paths[$0.number]?.count } && Course.paths.count == numbers.count)
 
 print(failures == 0 ? "\nTot bé." : "\n\(failures) proves han fallat.")
 exit(failures == 0 ? 0 : 1)
