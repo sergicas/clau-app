@@ -53,6 +53,12 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
     var cable by mutableStateOf(false); private set
     var awaitingVerdict by mutableStateOf(false); private set
     var skipped by mutableIntStateOf(0); private set
+    /** Errors del pas d'ara: notes falses i, a temps, cada nota fallada (una volta que no passa en val dues). */
+    private var slips = 0
+    /** Les estrelles que s'acaben de guanyar en aquest pas (de 1 a 3), mentre es diu «Molt bé». */
+    var stars by mutableStateOf<Int?>(null); private set
+    /** Es crida quan un pas s'acaba bé, amb el número del pas i les estrelles: la lliçó les desa. */
+    var onStars: ((Int, Int) -> Unit)? = null
     var pressCount by mutableIntStateOf(0); private set
 
     var speed by mutableStateOf(Speed.entries.firstOrNull { it.value == prefs.getFloat("velocitat", 1f).toDouble() } ?: Speed.NORMAL)
@@ -179,6 +185,8 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
         rhythmBeat = null
         awaitingVerdict = false
         marks = emptyList()
+        slips = 0
+        stars = null
         when (val s = step) {
             is Step.Look -> {}
             is Step.Listen -> playExample(0.6)
@@ -369,6 +377,7 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
         if (!awaitingVerdict) return
         awaitingVerdict = false
         if (!good) {
+            slips += 2
             say("Cap problema. Si vols, escolta l'exemple i torna-hi.", Mood.WRONG)
             return
         }
@@ -438,6 +447,7 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
         count = null
         audio?.setListening(false)
         android.util.Log.i("Clau", "lliçó ${lesson.number}, pas ${stepIndex + 1}, velocitat ${speed.label}, sortida de so ${"%.3f".format(audio?.outputDelay ?: 0.0)} s\n  ${judge.report}")
+        slips += if (judge.passed) marks.count { it == RhythmJudge.Mark.WRONG || it == RhythmJudge.Mark.MISSED } else 2
         if (!judge.passed) {
             say(judge.verdict, Mood.WRONG)
             return
@@ -465,10 +475,12 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
         if (stepComplete || finished) return
         val goal = s.goals[goalIndex]
         if (s.distinct && goal.accept.matches(midi) && midi in used) {
+            slips += 1
             say("Aquest ja l'has tocat. Busca'n un altre.", Mood.WRONG)
             return
         }
         if (!goal.accept.matches(midi)) {
+            slips += 1
             say(wrongMessage(midi, goal), Mood.WRONG)
             return
         }
@@ -502,7 +514,10 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
     private fun completeStep() {
         stepComplete = true
         audio?.setListening(false)
-        say("Molt bé.", Mood.GOOD)
+        val earned = Stars.earned(slips, step is Step.Rhythm, speed == Speed.NORMAL)
+        stars = earned
+        onStars?.invoke(stepIndex, earned)
+        say(listOf("", "Fet.", "Molt bé.", "Perfecte!")[earned], Mood.GOOD)
         advancing = scope.launch {
             delay(1300)
             advance()

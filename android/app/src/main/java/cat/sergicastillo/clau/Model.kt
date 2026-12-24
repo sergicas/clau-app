@@ -91,6 +91,16 @@ data class Keyboard(
     }
 }
 
+/** Les estrelles d'un pas acabat, com a l'iPhone (`Stars`). Tocar: 3 sense cap error, 2 amb un o dos, 1 amb més.
+ *  A temps: 3 sense cap error a velocitat normal, 2 amb un o dos (o net però més lent), 1 amb més. */
+object Stars {
+    fun earned(slips: Int, rhythm: Boolean, normalSpeed: Boolean): Int =
+        if (slips == 0) (if (rhythm && !normalSpeed) 2 else 3) else if (slips <= 2) 2 else 1
+}
+
+/** Un pas on es toca i l'app ho comprova: dona estrelles. */
+val Step.scored: Boolean get() = this is Step.Play || this is Step.Rhythm
+
 sealed class Step {
     abstract val text: String
 

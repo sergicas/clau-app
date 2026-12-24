@@ -384,6 +384,9 @@ class MotorTest {
         val numbers = course.allLessons.map { it.number }
         verify("${numbers.size} lliçons numerades seguides", numbers == (1..numbers.size).toList())
         verify("Cap lliçó repeteix identificador", course.allLessons.map { it.id }.toSet().size == numbers.size)
+        verify("Estrelles: 3 sense errors, 2 amb un o dos, 1 amb més; a temps, 3 només a velocitat normal",
+            Stars.earned(0, false, false) == 3 && Stars.earned(2, false, true) == 2 && Stars.earned(3, false, true) == 1 &&
+                Stars.earned(0, true, true) == 3 && Stars.earned(0, true, false) == 2 && Stars.earned(5, true, true) == 1)
         finish()
     }
 }

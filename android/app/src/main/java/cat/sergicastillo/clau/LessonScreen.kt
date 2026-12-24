@@ -37,6 +37,8 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AvTimer
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cable
@@ -109,6 +111,7 @@ fun LessonScreen(
     course: Course,
     audio: AudioEngine,
     midi: MidiInput,
+    progress: LessonProgress,
     onClose: () -> Unit,
     onNext: (Lesson) -> Unit,
     onFinished: () -> Unit,
@@ -142,7 +145,7 @@ fun LessonScreen(
         val keyboardHeight = if (compact) 178.dp else if (roomy) (maxHeight * 0.28f).coerceIn(180.dp, 240.dp) else 240.dp
         // El Fold tancat i dret: la partitura de dues mans va de dos en dos compassos, i hi ha poca alçada per a tot.
         val narrow = !side && maxWidth < 480.dp
-        val ui = LessonUi(lesson, runner, course, audio, compact, roomy, side, narrow, keyboardHeight, onClose, onNext)
+        val ui = LessonUi(lesson, runner, course, audio, progress, compact, roomy, side, narrow, keyboardHeight, onClose, onNext)
         Column(Modifier.fillMaxSize()) {
             with(ui) {
                 when {
@@ -161,6 +164,7 @@ private class LessonUi(
     val runner: LessonRunner,
     val course: Course,
     val audio: AudioEngine,
+    val progress: LessonProgress,
     val compact: Boolean,
     val roomy: Boolean,
     val side: Boolean,
@@ -494,11 +498,40 @@ private class LessonUi(
 
     @Composable
     fun StepHeading() {
-        when (step) {
-            is Step.Look -> StepLabel("Mira", Icons.Filled.Visibility)
-            is Step.Listen -> StepLabel("Escolta", Icons.Filled.Hearing)
-            is Step.Play -> StepLabel("Toca", Icons.Filled.Piano)
-            is Step.Rhythm -> StepLabel("Toca a temps", Icons.Filled.AvTimer)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            when (step) {
+                is Step.Look -> StepLabel("Mira", Icons.Filled.Visibility)
+                is Step.Listen -> StepLabel("Escolta", Icons.Filled.Hearing)
+                is Step.Play -> StepLabel("Toca", Icons.Filled.Piano)
+                is Step.Rhythm -> StepLabel("Toca a temps", Icons.Filled.AvTimer)
+            }
+            StepStars()
+        }
+    }
+
+    /** Les estrelles del pas: les que s'acaben de guanyar, o si no, les millors d'abans. */
+    @Composable
+    fun StepStars() {
+        val now = runner.stars
+        if (now != null) {
+            StarRow(now, 22.dp, Modifier.semantics { contentDescription = "$now estrelles" })
+        } else if (step.scored) {
+            val best = progress.stars(lesson, runner.instrument, runner.stepIndex)
+            if (best > 0) StarRow(best, 16.dp, Modifier.semantics { contentDescription = "El teu millor: $best estrelles" })
+        }
+    }
+
+    /** Les estrelles de tota una lliçó: «★ 12 de 30». */
+    @Composable
+    fun LessonStars(l: Lesson) {
+        val (got, max) = progress.total(l, runner.instrument)
+        if (max == 0) return
+        Row(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "$got estrelles de $max" },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.Filled.Star, null, tint = Theme.brass, modifier = Modifier.size(if (compact) 22.dp else 26.dp))
+            Text("$got de $max", fontSize = if (compact) 20.sp else 24.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
         }
     }
 
@@ -982,6 +1015,7 @@ private class LessonUi(
                     Icon(Icons.Filled.CheckCircle, null, tint = Theme.sage, modifier = Modifier.size(if (compact) 40.dp else 76.dp))
                     Text(title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 24.sp else 34.sp, color = Theme.ink, textAlign = TextAlign.Center)
                     Text(lesson.title, fontFamily = Theme.serif, fontSize = 20.sp, color = Theme.soft, textAlign = TextAlign.Center)
+                    LessonStars(lesson)
                     if (runner.skipped > 0) {
                         Text(
                             if (runner.skipped == 1) "Un pas l'has saltat sense comprovar. Quan puguis, torna-hi."
@@ -1099,7 +1133,24 @@ private class LessonUi(
                 },
                 fontSize = size, color = Theme.soft,
             )
+            val (got, max) = progress.total(l, runner.instrument)
+            if (max > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Estrelles:", fontSize = size, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+                Icon(if (got > 0) Icons.Filled.Star else Icons.Filled.StarBorder, null, tint = Theme.brass, modifier = Modifier.size(18.dp))
+                Text("$got de $max", fontSize = size, color = Theme.soft)
+            }
         }
+    }
+}
+
+/** Tres estrelles, plenes les guanyades. */
+@Composable
+fun StarRow(stars: Int, size: Dp, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(size * 0.2f)) {
+        for (star in 1..3) Icon(
+            if (star <= stars) Icons.Filled.Star else Icons.Filled.StarBorder, null,
+            tint = if (star <= stars) Theme.brass else Theme.line, modifier = Modifier.size(size),
+        )
     }
 }
 

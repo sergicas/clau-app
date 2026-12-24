@@ -84,7 +84,39 @@ class LessonProgress(private val prefs: SharedPreferences, private val course: C
     /** La primera lliçó que encara no s'ha fet. */
     val next: Lesson? get() = course.allLessons.firstOrNull { it.id !in done }
 
-    private companion object { const val KEY = "lessons.done" }
+    /** Les millors estrelles de cada pas (1 a 3), per «lliçó/instrument/pas», com a l'iPhone. Només es guarda la millor. */
+    var stars by mutableStateOf(readStars()); private set
+
+    private fun readStars(): Map<String, Int> {
+        val json = org.json.JSONObject(prefs.getString(STARS, "{}") ?: "{}")
+        return json.keys().asSequence().associateWith { json.getInt(it) }
+    }
+
+    private fun starKey(lesson: Lesson, instrument: Instrument, step: Int) =
+        "${lesson.id}/${if (instrument == Instrument.SCREEN) "screen" else "real"}/$step"
+
+    /** Desa les estrelles d'un pas, si són més que les que ja tenia. */
+    fun record(lesson: Lesson, instrument: Instrument, step: Int, earned: Int) {
+        val key = starKey(lesson, instrument, step)
+        if (earned <= (stars[key] ?: 0)) return
+        stars = stars + (key to earned)
+        prefs.edit().putString(STARS, org.json.JSONObject(stars).toString()).apply()
+    }
+
+    /** Les millors estrelles d'un pas (0 si encara no s'ha fet). */
+    fun stars(lesson: Lesson, instrument: Instrument, step: Int) = stars[starKey(lesson, instrument, step)] ?: 0
+
+    /** Les estrelles de tota la lliçó, i les que s'hi poden guanyar: 3 per cada pas de tocar. */
+    fun total(lesson: Lesson, instrument: Instrument): Pair<Int, Int> {
+        val steps = lesson.steps(instrument)
+        val scored = steps.indices.filter { steps[it].scored }
+        return scored.sumOf { stars(lesson, instrument, it) } to 3 * scored.size
+    }
+
+    private companion object {
+        const val KEY = "lessons.done"
+        const val STARS = "lessons.stars"
+    }
 }
 
 /** La pantalla del curs: el títol, on continuar, l'índex, amb què es toca i totes les lliçons. */
@@ -127,7 +159,7 @@ fun CourseScreen(
             for (level in course.levels) {
                 item { Column(width) { LevelHeader(level) } }
                 for (stage in course.stages.filter { level.contains(it.id) }) {
-                    item { Column(width) { StageSection(stage, progress, toIndex, onOpen) } }
+                    item { Column(width) { StageSection(stage, progress, instrument, toIndex, onOpen) } }
                 }
             }
             item { Column(width) { PrivacyNote() } }
@@ -309,7 +341,7 @@ private fun LevelHeader(level: Level) {
 }
 
 @Composable
-private fun StageSection(stage: Stage, progress: LessonProgress, toIndex: () -> Unit, onOpen: (Lesson) -> Unit) {
+private fun StageSection(stage: Stage, progress: LessonProgress, instrument: Instrument, toIndex: () -> Unit, onOpen: (Lesson) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -331,18 +363,19 @@ private fun StageSection(stage: Stage, progress: LessonProgress, toIndex: () -> 
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Theme.card)) {
             for ((index, lesson) in stage.lessons.withIndex()) {
                 if (index > 0) HorizontalDivider(Modifier.padding(start = 58.dp), color = Theme.line)
-                LessonRow(lesson, progress.isDone(lesson)) { onOpen(lesson) }
+                LessonRow(lesson, progress.isDone(lesson), progress.total(lesson, instrument)) { onOpen(lesson) }
             }
         }
     }
 }
 
 @Composable
-private fun LessonRow(lesson: Lesson, done: Boolean, onClick: () -> Unit) {
+private fun LessonRow(lesson: Lesson, done: Boolean, stars: Pair<Int, Int>, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Lliçó ${lesson.number}, ${lesson.title}" + (if (done) ", feta" else "") +
-                ". Objectiu: ${lesson.goal} Esforç ${effortWord(lesson.effort)}, ${lesson.minutes} minuts" },
+                ". Objectiu: ${lesson.goal} Esforç ${effortWord(lesson.effort)}, ${lesson.minutes} minuts" +
+                (if (stars.first > 0) ". ${stars.first} estrelles de ${stars.second}" else "") },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
@@ -368,6 +401,10 @@ private fun LessonRow(lesson: Lesson, done: Boolean, onClick: () -> Unit) {
                 Text("Esforç:", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
                 EffortDots(lesson.effort)
                 Text("${effortWord(lesson.effort)} · ${lesson.minutes} min", fontSize = 15.sp, color = Theme.soft)
+                if (stars.first > 0) {
+                    Icon(Icons.Filled.Star, null, tint = Theme.brass, modifier = Modifier.padding(start = 4.dp).size(16.dp))
+                    Text("${stars.first}/${stars.second}", fontSize = 15.sp, color = Theme.soft)
+                }
             }
         }
     }

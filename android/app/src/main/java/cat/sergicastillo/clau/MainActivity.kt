@@ -82,13 +82,14 @@ class MainActivity : ComponentActivity() {
                 } else {
                     key(lesson.id) {
                         val runner = remember { LessonRunner(lesson, instrument, prefs) }
+                        runner.onStars = { step, stars -> progress.record(lesson, runner.instrument, step, stars) }
                         current = runner
                         LaunchedEffect(Unit) {
                             if (lesson == startLesson && startStep > 0) runner.goTo(startStep - 1)
                             if (lesson == startLesson && autoplay != null) Provador(runner, lesson, autoplay).run()
                         }
                         LessonScreen(
-                            lesson, runner, course, audio, midi,
+                            lesson, runner, course, audio, midi, progress,
                             onClose = { open = null },
                             onNext = { open = it },
                             onFinished = { progress.complete(lesson) },
