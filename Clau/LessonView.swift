@@ -24,7 +24,14 @@ struct LessonView: View {
 
     private func start() {
         started = true
+        listenForStars()
         runner.begin(audio: audio, midi: midi)
+    }
+
+    /// Cada pas acabat desa les seves estrelles, si són més que les d'abans.
+    private func listenForStars() {
+        let progress = progress, lesson = lesson, instrument = runner.instrument
+        runner.onStars = { step, stars in progress.record(lesson, instrument, step: step, stars: stars) }
     }
 
     /// Telèfon apaïsat: hi ha poca alçada.
@@ -60,7 +67,10 @@ struct LessonView: View {
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
-            if started { runner.begin(audio: audio, midi: midi) }
+            if started {
+                listenForStars()
+                runner.begin(audio: audio, midi: midi)
+            }
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
@@ -492,13 +502,31 @@ struct LessonView: View {
         return Set(keys)
     }
 
-    @ViewBuilder
     private var stepHeading: some View {
-        switch runner.step {
-        case .look: stepLabel("Mira", "eye")
-        case .listen: stepLabel("Escolta", "ear")
-        case .play: stepLabel("Toca", "pianokeys")
-        case .rhythm: stepLabel("Toca a temps", "metronome")
+        HStack(spacing: 12) {
+            switch runner.step {
+            case .look: stepLabel("Mira", "eye")
+            case .listen: stepLabel("Escolta", "ear")
+            case .play: stepLabel("Toca", "pianokeys")
+            case .rhythm: stepLabel("Toca a temps", "metronome")
+            }
+            stepStars
+        }
+    }
+
+    /// Les estrelles del pas: les que s'acaben de guanyar, o si no, les millors d'abans.
+    @ViewBuilder
+    private var stepStars: some View {
+        if let stars = runner.stars {
+            StarRow(stars: stars, size: 22)
+                .accessibilityLabel("\(stars) estrelles")
+                .accessibilityIdentifier("estrelles")
+        } else if runner.step.scored {
+            let best = progress.stars(lesson, runner.instrument, step: runner.stepIndex)
+            if best > 0 {
+                StarRow(stars: best, size: 15)
+                    .accessibilityLabel("El teu millor: \(best) estrelles")
+            }
         }
     }
 
@@ -1038,6 +1066,7 @@ struct LessonView: View {
                         .font(Theme.serif(.title3))
                         .foregroundStyle(Theme.soft)
                         .multilineTextAlignment(.center)
+                    lessonStars(lesson)
                     if runner.skipped > 0 {
                         Text(runner.skipped == 1
                              ? "Un pas l'has saltat sense comprovar. Quan puguis, torna-hi."
@@ -1070,6 +1099,22 @@ struct LessonView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Les estrelles de tota una lliçó: «★ 12 de 30».
+    @ViewBuilder
+    private func lessonStars(_ l: Lesson) -> some View {
+        let stars = progress.stars(l, runner.instrument)
+        if stars.max > 0 {
+            HStack(spacing: 6) {
+                Image(systemName: "star.fill").foregroundStyle(Theme.brass)
+                Text("\(stars.got) de \(stars.max)").foregroundStyle(Theme.ink)
+            }
+            .font((compact ? Font.title3 : .title2).weight(.semibold))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(stars.got) estrelles de \(stars.max)")
+            .accessibilityIdentifier("estrelles-llico")
+        }
+    }
+
     /// La lliçó que ve: què s'hi aprèn i quant costarà, perquè se sàpiga abans de començar-la.
     private func nextCard(_ next: Lesson) -> some View {
         goalCard(next, heading: "LA SEGÜENT · LLIÇÓ \(next.number)")
@@ -1099,6 +1144,18 @@ struct LessonView: View {
             }
             (Text("Durada: ").fontWeight(.semibold).foregroundColor(Theme.ink)
              + Text("\(l.steps(for: runner.instrument).count) passos · uns \(l.minutes) minuts").foregroundColor(Theme.soft))
+            let stars = progress.stars(l, runner.instrument)
+            if stars.max > 0 {
+                HStack(spacing: 6) {
+                    Text("Estrelles:")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Theme.ink)
+                    Image(systemName: stars.got > 0 ? "star.fill" : "star")
+                        .foregroundStyle(Theme.brass)
+                    Text("\(stars.got) de \(stars.max)")
+                        .foregroundStyle(Theme.soft)
+                }
+            }
         }
         .font(compact ? .subheadline : .body)
         .fixedSize(horizontal: false, vertical: true)
@@ -1168,6 +1225,22 @@ struct LessonView: View {
 }
 
 /// Quant costa una lliçó, amb tres punts: un, dos o tres de plens.
+/// Tres estrelles, plenes les guanyades.
+struct StarRow: View {
+    let stars: Int
+    var size: CGFloat = 15
+
+    var body: some View {
+        HStack(spacing: size * 0.2) {
+            ForEach(1...3, id: \.self) { star in
+                Image(systemName: star <= stars ? "star.fill" : "star")
+                    .font(.system(size: size, weight: .semibold))
+                    .foregroundStyle(star <= stars ? Theme.brass : Theme.line)
+            }
+        }
+    }
+}
+
 struct EffortDots: View {
     let effort: Effort
 

@@ -80,7 +80,7 @@ func run(lessonNumber: Int, offset: Double, way: Way) async -> [String] {
             // Fins que l'app digui com ha anat.
             while runner.rhythmPhase != .idle { try? await Task.sleep(for: .milliseconds(20)) }
             let marks = runner.marks.map { "\($0)".prefix(1) }.joined()
-            print("     volta \(attempts): \(runner.mood == .wrong ? "MAL" : "bé ") [\(marks)] \(runner.message)")
+            print("     volta \(attempts): \(runner.mood == .wrong ? "MAL" : "bé ") [\(marks)] \(runner.message)\(runner.stars.map { " " + String(repeating: "★", count: $0) } ?? "")")
             if runner.mood == .wrong { failed.append("pas \(index + 1): \(runner.message)"); break }
             try? await Task.sleep(for: .seconds(0.3))
             // L'app torna a començar sola després d'una volta bona.

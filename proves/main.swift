@@ -465,5 +465,26 @@ verify("Cada lliçó té el seu objectiu (Course.goals), de menys de 200 lletres
 verify("Cada lliçó fa avançar algun dels cinc camins del mètode (Course.paths)",
        Course.allLessons.allSatisfy { !$0.paths.isEmpty && $0.paths.count == Course.paths[$0.number]?.count } && Course.paths.count == numbers.count)
 
+verify("Estrelles: 3 sense errors, 2 amb un o dos, 1 amb més; a temps, 3 només a velocitat normal",
+       Stars.earned(slips: 0, rhythm: false, normalSpeed: false) == 3 && Stars.earned(slips: 2, rhythm: false, normalSpeed: true) == 2
+       && Stars.earned(slips: 3, rhythm: false, normalSpeed: true) == 1 && Stars.earned(slips: 0, rhythm: true, normalSpeed: true) == 3
+       && Stars.earned(slips: 0, rhythm: true, normalSpeed: false) == 2 && Stars.earned(slips: 5, rhythm: true, normalSpeed: true) == 1)
+do {
+    let defaults = UserDefaults(suiteName: "prova-estrelles")!
+    defaults.removePersistentDomain(forName: "prova-estrelles")
+    let progress = LessonProgress(defaults: defaults)
+    let lesson = Course.allLessons[47]
+    let steps = lesson.steps(for: .screen)
+    let scored = steps.indices.filter { steps[$0].scored }
+    progress.record(lesson, .screen, step: scored[0], stars: 2)
+    progress.record(lesson, .screen, step: scored[0], stars: 1)
+    progress.record(lesson, .screen, step: scored[1], stars: 3)
+    let again = LessonProgress(defaults: defaults)
+    verify("Es desa la millor estrella de cada pas, i la lliçó les suma (\(lesson.number): 5 de \(3 * scored.count))",
+           again.stars(lesson, .screen, step: scored[0]) == 2 && again.stars(lesson, .screen) == (5, 3 * scored.count)
+           && again.stars(lesson, .real).got == 0)
+    defaults.removePersistentDomain(forName: "prova-estrelles")
+}
+
 print(failures == 0 ? "\nTot bé." : "\n\(failures) proves han fallat.")
 exit(failures == 0 ? 0 : 1)

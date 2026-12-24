@@ -168,6 +168,16 @@ final class LessonRunner: ObservableObject {
     /// Passos que l'alumne ha saltat sense que l'app els hagi pogut comprovar.
     @Published private(set) var skipped = 0
 
+    // MARK: Estrelles
+
+    /// Errors del pas d'ara: notes falses i, a temps, cada nota fallada (una volta que no passa en val dues).
+    private var slips = 0
+    /// Les estrelles que s'acaben de guanyar en aquest pas (de 1 a 3), mentre es diu «Molt bé».
+    @Published private(set) var stars: Int?
+    /// Es crida quan un pas s'acaba bé, amb el número del pas i les estrelles: la lliçó les desa.
+    var onStars: ((Int, Int) -> Void)?
+
+
     /// Salta el pas sense comprovar-lo: la lliçó continua, però al final no es dirà que s'ha tocat tot.
     func skip() {
         skipped += 1
@@ -225,6 +235,8 @@ final class LessonRunner: ObservableObject {
         rhythmBeat = nil
         awaitingVerdict = false
         marks = []
+        slips = 0
+        stars = nil
 
         switch step {
         case .look:
@@ -439,6 +451,7 @@ final class LessonRunner: ObservableObject {
         guard awaitingVerdict, case .rhythm(_, _, _, let rounds, _) = step else { return }
         awaitingVerdict = false
         guard good else {
+            slips += 2
             say("Cap problema. Si vols, escolta l'exemple i torna-hi.", .wrong)
             return
         }
@@ -533,6 +546,7 @@ final class LessonRunner: ObservableObject {
 
         LessonRunner.log("lliçó \(lesson.number), pas \(stepIndex + 1), \(instrument == .screen ? "pantalla" : (cable ? "piano per cable" : "piano")), velocitat \(speed.label), sortida de so \(String(format: "%.3f", audio?.outputDelay ?? 0)) s\n  \(judge.report)")
 
+        slips += judge.passed ? marks.filter { $0 == .wrong || $0 == .missed }.count : 2
         guard judge.passed else {
             say(judge.verdict, .wrong)
             return
@@ -561,11 +575,13 @@ final class LessonRunner: ObservableObject {
         let goal = goals[goalIndex]
 
         if distinct, goal.accept.matches(midi), used.contains(midi) {
+            slips += 1
             say("Aquest ja l'has tocat. Busca'n un altre.", .wrong)
             return
         }
 
         guard goal.accept.matches(midi) else {
+            slips += 1
             say(wrongMessage(for: midi, goal: goal), .wrong)
             return
         }
@@ -602,7 +618,12 @@ final class LessonRunner: ObservableObject {
     private func completeStep() {
         stepComplete = true
         audio?.setListening(false)
-        say("Molt bé.", .good)
+        var rhythm = false
+        if case .rhythm = step { rhythm = true }
+        let earned = Stars.earned(slips: slips, rhythm: rhythm, normalSpeed: speed == .normal)
+        stars = earned
+        onStars?(stepIndex, earned)
+        say(["", "Fet.", "Molt bé.", "Perfecte!"][earned], .good)
         advancing = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.3))
             guard !Task.isCancelled else { return }

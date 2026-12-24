@@ -319,6 +319,7 @@ struct CourseView: View {
 
     private func lessonRow(_ lesson: Lesson) -> some View {
         let done = progress.isDone(lesson)
+        let stars = progress.stars(lesson, instrument)
         return Button {
             open = lesson
         } label: {
@@ -347,6 +348,10 @@ struct CourseView: View {
                         Text("Esforç:").fontWeight(.semibold).foregroundStyle(Theme.ink)
                         EffortDots(effort: lesson.effort)
                         Text("\(lesson.effort.word) · \(lesson.minutes) min").foregroundStyle(Theme.soft)
+                        if stars.got > 0 {
+                            Image(systemName: "star.fill").foregroundStyle(Theme.brass).padding(.leading, 4)
+                            Text("\(stars.got)/\(stars.max)").foregroundStyle(Theme.soft)
+                        }
                     }
                     .font(.subheadline)
                 }
@@ -357,7 +362,7 @@ struct CourseView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : ""). Objectiu: \(lesson.goal) Esforç \(lesson.effort.word), \(lesson.minutes) minuts")
+        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : ""). Objectiu: \(lesson.goal) Esforç \(lesson.effort.word), \(lesson.minutes) minuts\(stars.got > 0 ? ". \(stars.got) estrelles de \(stars.max)" : "")")
     }
 
     private var upcomingSection: some View {

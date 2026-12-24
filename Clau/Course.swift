@@ -147,6 +147,26 @@ enum Step: Equatable {
     }
 }
 
+/// Les estrelles d'un pas acabat (el joc del mètode: PLA-METODE-I-JOC.md).
+enum Stars {
+    /// Tocar: 3 sense cap error, 2 amb un o dos, 1 amb més.
+    /// A temps: 3 sense cap error a velocitat normal, 2 amb un o dos (o net però més lent), 1 amb més.
+    static func earned(slips: Int, rhythm: Bool, normalSpeed: Bool) -> Int {
+        if slips == 0 { return rhythm && !normalSpeed ? 2 : 3 }
+        return slips <= 2 ? 2 : 1
+    }
+}
+
+extension Step {
+    /// Un pas on es toca i l'app ho comprova: dona estrelles.
+    var scored: Bool {
+        switch self {
+        case .play, .rhythm: return true
+        case .look, .listen: return false
+        }
+    }
+}
+
 struct Lesson: Identifiable, Equatable {
     let id: String
     let number: Int
