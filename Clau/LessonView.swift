@@ -439,7 +439,8 @@ struct LessonView: View {
             onPress: { runner.keyPressed($0, at: $1) },
             onRelease: { runner.keyReleased($0) },
             fills: true,
-            pages: isPlayStep
+            pages: isPlayStep,
+            flash: runner.flash
         )
         .id(runner.stepIndex)
         .padding(.horizontal, 6)
@@ -519,7 +520,7 @@ struct LessonView: View {
     @ViewBuilder
     private var stepStars: some View {
         if let stars = runner.stars {
-            StarRow(stars: stars, size: 22)
+            FallingStars(stars: stars, size: 24)
                 .accessibilityLabel("\(stars) estrelles")
                 .accessibilityIdentifier("estrelles")
         } else if runner.step.scored {
@@ -792,7 +793,7 @@ struct LessonView: View {
             // La partitura ja surt amb el text. Apaïsat, al costat hi va el teclat.
             if compact { KeyboardView(keyboard: .oneOctave) }
         default:
-            KeyboardView(keyboard: stepKeyboard, target: stepTarget, sounding: runner.sounding, alsoTarget: stepTargetAlso, alsoSounding: runner.soundingAlso, fingerKeys: stepFingerKeys)
+            KeyboardView(keyboard: stepKeyboard, target: stepTarget, sounding: runner.sounding, alsoTarget: stepTargetAlso, alsoSounding: runner.soundingAlso, fingerKeys: stepFingerKeys, flash: runner.flash)
         }
     }
 
@@ -1098,6 +1099,7 @@ struct LessonView: View {
         .padding(.bottom, 14)
         .frame(maxWidth: compact ? 900 : 640)
         .frame(maxWidth: .infinity)
+        .overlay { Confetti(colors: (1...5).map(Theme.level) + [Theme.brass]) }
     }
 
     /// Les estrelles de tota una lliçó: «★ 12 de 30».
@@ -1226,6 +1228,77 @@ struct LessonView: View {
 }
 
 /// Quant costa una lliçó, amb tres punts: un, dos o tres de plens.
+/// Les estrelles que s'acaben de guanyar: cauen d'una en una i reboten. Amb «Reduir el moviment», només apareixen.
+struct FallingStars: View {
+    let stars: Int
+    var size: CGFloat = 24
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: size * 0.2) {
+            ForEach(1...3, id: \.self) { star in
+                let full = star <= stars
+                Image(systemName: full ? "star.fill" : "star")
+                    .font(.system(size: size, weight: .semibold))
+                    .foregroundStyle(full ? Theme.brass : Theme.line)
+                    .scaleEffect(shown || !full || reduceMotion ? 1 : 0.2)
+                    .offset(y: shown || !full || reduceMotion ? 0 : -size * 1.3)
+                    .rotationEffect(.degrees(shown || !full || reduceMotion ? 0 : -60))
+                    .opacity(shown || !full ? 1 : 0)
+                    .animation(reduceMotion ? .easeIn(duration: 0.2).delay(Double(star - 1) * 0.15)
+                               : .spring(response: 0.38, dampingFraction: 0.5).delay(Double(star - 1) * 0.2), value: shown)
+            }
+        }
+        .onAppear { shown = true }
+    }
+}
+
+/// Confeti que cau dels colors dels nivells quan s'acaba una lliçó. No es pot tocar, i amb «Reduir el moviment» no hi és.
+struct Confetti: View {
+    let colors: [Color]
+    @State private var start = Date()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Piece {
+        let x: Double, delay: Double, speed: Double, sway: Double, spin: Double, size: Double, color: Int, round: Bool
+    }
+    private let pieces: [Piece] = (0..<70).map { _ in
+        Piece(x: .random(in: 0...1), delay: .random(in: 0...0.6), speed: .random(in: 0.35...0.6), sway: .random(in: 8...26),
+              spin: .random(in: 2...7), size: .random(in: 6...11), color: .random(in: 0..<6), round: .random())
+    }
+    private let duration = 3.2
+
+    var body: some View {
+        if !reduceMotion {
+            TimelineView(.animation) { timeline in
+                let t = timeline.date.timeIntervalSince(start)
+                Canvas { context, size in
+                    guard t < duration + 0.8 else { return }
+                    for piece in pieces {
+                        let age = t - piece.delay
+                        guard age > 0 else { continue }
+                        let y = -20 + age * piece.speed * size.height
+                        guard y < size.height + 20 else { continue }
+                        let x = piece.x * size.width + sin(age * 3 + piece.x * 10) * piece.sway
+                        let fade = max(0, min(1, (duration - age) / 0.6))
+                        var c = context
+                        c.opacity = fade
+                        c.translateBy(x: x, y: y)
+                        c.rotate(by: .radians(age * piece.spin))
+                        let rect = CGRect(x: -piece.size / 2, y: -piece.size / 4, width: piece.size, height: piece.round ? piece.size : piece.size / 2)
+                        let path = piece.round ? Path(ellipseIn: rect) : Path(rect)
+                        c.fill(path, with: .color(colors[piece.color % colors.count]))
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear { start = Date() }
+        }
+    }
+}
+
 /// Tres estrelles, plenes les guanyades.
 struct StarRow: View {
     let stars: Int

@@ -1,5 +1,10 @@
 package cat.sergicastillo.clau
 
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +60,8 @@ class KeyboardState(
     val alsoTarget: List<Int> = emptyList(),
     val alsoSounding: List<Int> = emptyList(),
     val fingerKeys: Set<Int>? = null,
+    /** L'última tecla jutjada: bota (bé) o tremola (malament). */
+    val flash: KeyFlash? = null,
 )
 
 /**
@@ -121,6 +128,13 @@ private fun Keys(state: KeyboardState, low: Int, high: Int, modifier: Modifier, 
     val measurer = rememberTextMeasurer()
     val press by rememberUpdatedState(onPress)
     val release by rememberUpdatedState(onRelease)
+    val still = reduceMotion()
+    val flashTime = remember { Animatable(1f) }
+    LaunchedEffect(state.flash?.serial) {
+        if (state.flash == null) return@LaunchedEffect
+        flashTime.snapTo(0f)
+        flashTime.animateTo(1f, tween(500, easing = LinearEasing))
+    }
 
     val description = when {
         state.target != null && state.alsoTarget.isNotEmpty() -> "Teclat. Tecles marcades: " + (state.alsoTarget + state.target).sorted().joinToString(", ") { spoken(keyboard, it) } + "."
@@ -161,10 +175,25 @@ private fun Keys(state: KeyboardState, low: Int, high: Int, modifier: Modifier, 
         val blackWidth = whiteWidth * 0.62f
         val small = whiteWidth < 30.dp.toPx()
         val fingers = shownFingers(state)
+        val flash = state.flash
+        val motion = flash?.let { keyMotion(flashTime.value, it.good, still) }
+        // La tecla jutjada: s'enfonsa i rebota (bé) o tremola (malament), i s'il·lumina de verd o de vermell.
+        fun moved(midi: Int, left: Float, width: Float, height: Float, radius: CornerRadius, draw: () -> Unit) {
+            if (flash?.midi != midi || motion == null) { draw(); return }
+            val shift = motion.shift * density
+            withTransform({
+                translate(left = shift)
+                scale(1f, motion.squash, pivot = Offset(left + width / 2, 0f))
+            }) {
+                draw()
+                drawRoundRect((if (flash.good) Theme.sage else Theme.terra).copy(alpha = motion.glow), Offset(left, 0f), Size(width, height), radius)
+            }
+        }
         for ((index, midi) in whites.withIndex()) {
             val left = index * whiteWidth
             val colour = fill(state, midi, pressed, black = false)
             val radius = CornerRadius(5.dp.toPx())
+            moved(midi, left, whiteWidth, size.height, radius) {
             drawRoundRect(colour ?: Theme.card, Offset(left, 0f), Size(whiteWidth, size.height), radius)
             drawRoundRect(Theme.ink.copy(alpha = 0.45f), Offset(left, 0f), Size(whiteWidth, size.height), radius, style = Stroke(1.dp.toPx()))
             var bottom = size.height - 6.dp.toPx()
@@ -180,17 +209,20 @@ private fun Keys(state: KeyboardState, low: Int, high: Int, modifier: Modifier, 
                 drawCircle(if (colour == null) Theme.ink.copy(alpha = 0.75f) else Theme.card, d / 2, Offset(left + whiteWidth / 2, bottom + d / 2))
                 fingerText(this, measurer, "$finger", Offset(left + whiteWidth / 2, bottom + d / 2), if (small) 11 else 15, if (colour == null) Theme.card else Theme.ink)
             }
+            }
         }
         for (midi in blacks) {
             val leftWhites = whites.count { it < midi }
             val left = leftWhites * whiteWidth - blackWidth / 2
             val height = size.height * 0.6f
+            moved(midi, left, blackWidth, height, CornerRadius(4.dp.toPx())) {
             drawRoundRect(fill(state, midi, pressed, black = true) ?: Theme.ink, Offset(left, 0f), Size(blackWidth, height), CornerRadius(4.dp.toPx()))
             fingers[midi]?.let { finger ->
                 val d = 20.dp.toPx()
                 val center = Offset(left + blackWidth / 2, height - 5.dp.toPx() - d / 2)
                 drawCircle(Theme.card, d / 2, center)
                 fingerText(this, measurer, "$finger", center, 13, Theme.ink)
+            }
             }
         }
     }

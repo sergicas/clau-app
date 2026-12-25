@@ -3,6 +3,14 @@ import Foundation
 import QuartzCore
 import os
 
+/// Una tecla que l'app acaba de jutjar: bota si és bona i tremola si no ho és.
+struct KeyFlash: Equatable {
+    let midi: Int
+    let good: Bool
+    /// Canvia a cada toc, perquè la mateixa tecla dues vegades també es mogui.
+    let serial: Int
+}
+
 /// Porta l'alumne pas a pas per una lliçó.
 @MainActor
 final class LessonRunner: ObservableObject {
@@ -176,6 +184,14 @@ final class LessonRunner: ObservableObject {
     @Published private(set) var stars: Int?
     /// Es crida quan un pas s'acaba bé, amb el número del pas i les estrelles: la lliçó les desa.
     var onStars: ((Int, Int) -> Void)?
+
+    /// L'última tecla jutjada, perquè el teclat la faci botar (bé) o tremolar (malament).
+    @Published private(set) var flash: KeyFlash?
+    private var flashSerial = 0
+    private func flash(_ midi: Int, good: Bool) {
+        flashSerial += 1
+        flash = KeyFlash(midi: midi, good: good, serial: flashSerial)
+    }
 
 
     /// Salta el pas sense comprovar-lo: la lliçó continua, però al final no es dirà que s'ha tocat tot.
@@ -500,8 +516,12 @@ final class LessonRunner: ObservableObject {
         if usesMicrophone, moment == nil { time -= microphoneDelay }
         // Mentre es compta no es jutja res, tret de qui entra massa aviat: l'últim cop d'entrada ja compta.
         guard time > -1.5 * beatLength else { return }
+        let before = judge.toneMarks
         judge.heard(midi: midi, at: time)
         self.judge = judge
+        let after = judge.toneMarks
+        let changed = zip(before, after).filter { $0 != $1 }.map(\.1)
+        if changed.contains(.wrong) { flash(midi, good: false) } else if changed.contains(.hit) { flash(midi, good: true) }
         refreshRhythm()
     }
 
@@ -576,17 +596,20 @@ final class LessonRunner: ObservableObject {
 
         if distinct, goal.accept.matches(midi), used.contains(midi) {
             slips += 1
+            flash(midi, good: false)
             say("Aquest ja l'has tocat. Busca'n un altre.", .wrong)
             return
         }
 
         guard goal.accept.matches(midi) else {
             slips += 1
+            flash(midi, good: false)
             say(wrongMessage(for: midi, goal: goal), .wrong)
             return
         }
 
         used.insert(midi)
+        flash(midi, good: true)
         goalIndex += 1
         say("", .good)
 

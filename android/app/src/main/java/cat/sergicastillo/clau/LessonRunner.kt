@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 /** Porta l'alumne pas a pas per una lliçó. La mateixa lògica que LessonRunner.swift. */
+/** Una tecla que l'app acaba de jutjar: bota si és bona i tremola si no ho és. `serial` canvia a cada toc. */
+data class KeyFlash(val midi: Int, val good: Boolean, val serial: Int)
+
 class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val prefs: SharedPreferences) {
     enum class Mood { NEUTRAL, GOOD, WRONG }
     enum class RhythmPhase { IDLE, COUNT_IN, PLAYING }
@@ -59,6 +62,14 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
     var stars by mutableStateOf<Int?>(null); private set
     /** Es crida quan un pas s'acaba bé, amb el número del pas i les estrelles: la lliçó les desa. */
     var onStars: ((Int, Int) -> Unit)? = null
+
+    /** L'última tecla jutjada, perquè el teclat la faci botar (bé) o tremolar (malament). */
+    var flash by mutableStateOf<KeyFlash?>(null); private set
+    private var flashSerial = 0
+    private fun flash(midi: Int, good: Boolean) {
+        flashSerial += 1
+        flash = KeyFlash(midi, good, flashSerial)
+    }
     var pressCount by mutableIntStateOf(0); private set
 
     var speed by mutableStateOf(Speed.entries.firstOrNull { it.value == prefs.getFloat("velocitat", 1f).toDouble() } ?: Speed.NORMAL)
@@ -403,7 +414,10 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
         var time = (moment ?: Clock.now()) - patternStart - (audio?.outputDelay ?: 0.0)
         if (usesMicrophone && moment == null) time -= microphoneDelay
         if (time <= -1.5 * beatLength) return
+        val before = judge.toneMarks.toList()
         judge.heard(midi, time)
+        val changed = before.zip(judge.toneMarks).filter { (a, b) -> a != b }.map { it.second }
+        if (RhythmJudge.Mark.WRONG in changed) flash(midi, false) else if (RhythmJudge.Mark.HIT in changed) flash(midi, true)
         refreshRhythm()
     }
 
@@ -476,15 +490,18 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
         val goal = s.goals[goalIndex]
         if (s.distinct && goal.accept.matches(midi) && midi in used) {
             slips += 1
+            flash(midi, false)
             say("Aquest ja l'has tocat. Busca'n un altre.", Mood.WRONG)
             return
         }
         if (!goal.accept.matches(midi)) {
             slips += 1
+            flash(midi, false)
             say(wrongMessage(midi, goal), Mood.WRONG)
             return
         }
         used.add(midi)
+        flash(midi, true)
         goalIndex += 1
         say("", Mood.GOOD)
         if (goalIndex != s.goals.size) return

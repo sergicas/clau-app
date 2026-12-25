@@ -146,6 +146,7 @@ fun LessonScreen(
         // El Fold tancat i dret: la partitura de dues mans va de dos en dos compassos, i hi ha poca alçada per a tot.
         val narrow = !side && maxWidth < 480.dp
         val ui = LessonUi(lesson, runner, course, audio, progress, compact, roomy, side, narrow, keyboardHeight, onClose, onNext)
+        Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
           CompositionLocalProvider(LocalLevelTint provides Theme.level(course.levelOf(lesson))) {
             with(ui) {
@@ -157,6 +158,9 @@ fun LessonScreen(
                 }
             }
           }
+        }
+        // Quan s'acaba la lliçó, confeti.
+        if (runner.finished) Confetti(Modifier.matchParentSize())
         }
     }
 }
@@ -427,7 +431,7 @@ private class LessonUi(
     }
 
     val keyboardState: KeyboardState
-        get() = KeyboardState(stepKeyboard, stepTarget, runner.sounding, stepTargetAlso, runner.soundingAlso, stepFingerKeys)
+        get() = KeyboardState(stepKeyboard, stepTarget, runner.sounding, stepTargetAlso, runner.soundingAlso, stepFingerKeys, runner.flash)
 
     /** El rengle que s'ha de veure mentre sona o es toca: el de la nota següent. */
     val scoreRow: Int?
@@ -516,7 +520,7 @@ private class LessonUi(
     fun StepStars() {
         val now = runner.stars
         if (now != null) {
-            StarRow(now, 22.dp, Modifier.semantics { contentDescription = "$now estrelles" })
+            FallingStars(now, 24.dp, Modifier.semantics { contentDescription = "$now estrelles" })
         } else if (step.scored) {
             val best = progress.stars(lesson, runner.instrument, runner.stepIndex)
             if (best > 0) StarRow(best, 16.dp, Modifier.semantics { contentDescription = "El teu millor: $best estrelles" })
@@ -715,7 +719,7 @@ private class LessonUi(
         when {
             s is Step.Look && s.symbol != null -> SymbolPicture(s.symbol)
             s is Step.Look && s.staff != null -> if (compact) KeyboardView(KeyboardState(Keyboard.oneOctave))
-            else -> KeyboardView(KeyboardState(stepKeyboard, stepTarget, runner.sounding, stepTargetAlso, runner.soundingAlso, stepFingerKeys))
+            else -> KeyboardView(KeyboardState(stepKeyboard, stepTarget, runner.sounding, stepTargetAlso, runner.soundingAlso, stepFingerKeys, runner.flash))
         }
     }
 

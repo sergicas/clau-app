@@ -2,6 +2,13 @@ import SwiftUI
 import UIKit
 import os
 
+/// El que es mou d'una tecla quan es jutja.
+private struct KeyMotion {
+    var squash: CGFloat = 1
+    var shift: CGFloat = 0
+    var glow: Double = 0
+}
+
 /// Teclat dibuixat. Sense `onPress` només ensenya on és cada tecla; amb `onPress` es pot tocar.
 struct KeyboardView: View {
     let keyboard: Keyboard
@@ -23,6 +30,10 @@ struct KeyboardView: View {
     var fills = false
     /// Si les tecles queden massa estretes per tocar-les, ensenya una octava i deixa passar a les altres.
     var pages = false
+    /// L'última tecla jutjada: bota (bé) o tremola (malament).
+    var flash: KeyFlash?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var pageStart: Int?
     @State private var pressed: Set<Int> = []
@@ -79,14 +90,14 @@ struct KeyboardView: View {
 
         return ZStack(alignment: .topLeading) {
             ForEach(Array(whites.enumerated()), id: \.element) { index, midi in
-                touchable(whiteKey(midi, small: small, letter: letters[midi]), midi: midi)
+                touchable(animated(whiteKey(midi, small: small, letter: letters[midi]), midi: midi), midi: midi)
                     .frame(width: whiteWidth, height: max(size.height, 0))
                     .offset(x: CGFloat(index) * whiteWidth)
             }
             ForEach(blacks, id: \.self) { midi in
                 // Una negra queda a cavall entre la blanca d'abans i la de després.
                 let leftWhites = whites.filter { $0 < midi }.count
-                touchable(blackKey(midi, letter: letters[midi]), midi: midi)
+                touchable(animated(blackKey(midi, letter: letters[midi]), midi: midi), midi: midi)
                     .frame(width: blackWidth, height: max(size.height, 0) * 0.6)
                     .offset(x: CGFloat(leftWhites) * whiteWidth - blackWidth / 2)
             }
@@ -98,6 +109,48 @@ struct KeyboardView: View {
                 // encara que la pantalla es redibuixi mentre s'aguanta la tecla.
                 KeyTouchSurface(whites: whites, blacks: blacks, onDown: onPress, onUp: { onRelease?($0) }, onHeld: { pressed = $0 })
                     .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// La tecla jutjada: si és bona s'enfonsa, rebota i s'il·lumina de verd; si no, tremola i es posa vermellosa.
+    /// Amb «Reduir el moviment», només canvia de color.
+    private func animated<Key: View>(_ key: Key, midi: Int) -> some View {
+        let mine = flash?.midi == midi ? flash : nil
+        let still = reduceMotion
+        return key.keyframeAnimator(initialValue: KeyMotion(), trigger: flash?.serial ?? 0) { content, motion in
+            content
+                .overlay(RoundedRectangle(cornerRadius: 5).fill((mine?.good ?? true ? Theme.sage : Theme.terra).opacity(motion.glow)))
+                .scaleEffect(x: 1, y: motion.squash, anchor: .top)
+                .offset(x: motion.shift)
+        } keyframes: { _ in
+            KeyframeTrack(\.glow) {
+                if mine != nil {
+                    LinearKeyframe(0.55, duration: 0.06)
+                    LinearKeyframe(0, duration: 0.45)
+                } else {
+                    LinearKeyframe(0, duration: 0.01)
+                }
+            }
+            KeyframeTrack(\.squash) {
+                if let mine, mine.good, !still {
+                    SpringKeyframe(0.95, duration: 0.08)
+                    SpringKeyframe(1.03, duration: 0.14)
+                    SpringKeyframe(1, duration: 0.18)
+                } else {
+                    LinearKeyframe(1, duration: 0.01)
+                }
+            }
+            KeyframeTrack(\.shift) {
+                if let mine, !mine.good, !still {
+                    LinearKeyframe(-6, duration: 0.05)
+                    LinearKeyframe(6, duration: 0.07)
+                    LinearKeyframe(-4, duration: 0.07)
+                    LinearKeyframe(3, duration: 0.06)
+                    LinearKeyframe(0, duration: 0.05)
+                } else {
+                    LinearKeyframe(0, duration: 0.01)
+                }
             }
         }
     }
