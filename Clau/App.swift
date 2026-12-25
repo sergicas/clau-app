@@ -12,6 +12,7 @@ struct ClauApp: App {
     var body: some Scene {
         WindowGroup {
             CourseView()
+                .fontDesign(.rounded)
                 .onAppear {
                     if ClauApp.isTest { progress.reset() } else { midi.start() }
                 }

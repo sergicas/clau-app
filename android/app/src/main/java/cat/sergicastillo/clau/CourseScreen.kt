@@ -153,7 +153,7 @@ fun CourseScreen(
         ) {
             val width = Modifier.widthIn(max = 640.dp).fillMaxWidth()
             item { Column(width) { Title() } }
-            item { Column(width) { progress.next?.let { ContinueCard(it, progress.done.isEmpty()) { onOpen(it) } } } }
+            item { Column(width) { progress.next?.let { ContinueCard(it, progress.done.isEmpty(), Theme.level(course.levelOf(it))) { onOpen(it) } } } }
             item { Column(width) { Index(course, progress) { stage -> scope.launch { listState.animateScrollToItem(stageItem[stage] ?: 0) } } } }
             item { Column(width) { InstrumentPicker(instrument, onInstrument, midi) } }
             for (level in course.levels) {
@@ -187,9 +187,9 @@ private fun Title() {
 }
 
 @Composable
-private fun ContinueCard(lesson: Lesson, first: Boolean, onClick: () -> Unit) {
+private fun ContinueCard(lesson: Lesson, first: Boolean, color: Color, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Theme.ink).clickable(onClick = onClick).padding(20.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).clickable(onClick = onClick).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -201,13 +201,7 @@ private fun ContinueCard(lesson: Lesson, first: Boolean, onClick: () -> Unit) {
 }
 
 /** El color de cada nivell: verd el fàcil, daurat el del mig, terra el difícil, negre el de concert i bronze el de mestre. */
-private fun levelColor(level: Level): Color = when (level.number) {
-    1 -> Theme.sage
-    2 -> Theme.brass
-    3 -> Theme.terra
-    4 -> Theme.ink
-    else -> Theme.brassDark
-}
+private fun levelColor(level: Level): Color = Theme.level(level.number)
 
 @Composable
 private fun LevelIcon(level: Level, size: Int) {

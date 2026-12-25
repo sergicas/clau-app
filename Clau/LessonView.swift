@@ -54,6 +54,7 @@ struct LessonView: View {
             }
         }
         .background(Theme.paper.ignoresSafeArea())
+        .environment(\.levelTint, Theme.level(lesson.level))
         .overlay(alignment: .bottomTrailing) {
             // Només a les proves: quantes vegades ha comptat una tecla. A baix, perquè no tapi el número del pas.
             if ClauApp.isTest {
@@ -110,7 +111,7 @@ struct LessonView: View {
             HStack(spacing: 0) {
                 ForEach(runner.steps.indices, id: \.self) { index in
                     Capsule()
-                        .fill(index < runner.stepIndex || runner.finished ? Theme.ink : (index == runner.stepIndex ? Theme.brass : Theme.line))
+                        .fill(index < runner.stepIndex || runner.finished ? Theme.ink : (index == runner.stepIndex ? Theme.level(lesson.level) : Theme.line))
                         .frame(height: 5)
                         .padding(.horizontal, 2.5)
                         .padding(.vertical, 6)
@@ -800,7 +801,7 @@ struct LessonView: View {
             .font(.subheadline.weight(.bold))
             .textCase(.uppercase)
             .kerning(1.2)
-            .foregroundStyle(Theme.brass)
+            .foregroundStyle(Theme.level(lesson.level))
     }
 
     private func bodyText(_ text: String) -> some View {
@@ -814,7 +815,7 @@ struct LessonView: View {
     private func symbolPicture(_ name: String) -> some View {
         Image(systemName: name)
             .font(.system(size: 92))
-            .foregroundStyle(Theme.brass)
+            .foregroundStyle(Theme.level(lesson.level))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 26)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))

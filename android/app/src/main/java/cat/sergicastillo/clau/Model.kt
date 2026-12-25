@@ -145,6 +145,12 @@ data class Level(val number: Int, val title: String, val summary: String, val fi
 class Course(val stages: List<Stage>, val levels: List<Level>) {
     val allLessons: List<Lesson> = stages.flatMap { it.lessons }
 
+    /** El nivell (1 a 5) on és una lliçó: dona el color de la lliçó. */
+    fun levelOf(lesson: Lesson): Int {
+        val stage = stages.firstOrNull { s -> s.lessons.any { it.id == lesson.id } }?.id ?: 1
+        return levels.firstOrNull { it.contains(stage) }?.number ?: 1
+    }
+
     fun lessonAfter(lesson: Lesson): Lesson? {
         val index = allLessons.indexOfFirst { it.id == lesson.id }
         return if (index >= 0 && index + 1 < allLessons.size) allLessons[index + 1] else null

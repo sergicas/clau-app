@@ -147,6 +147,7 @@ fun LessonScreen(
         val narrow = !side && maxWidth < 480.dp
         val ui = LessonUi(lesson, runner, course, audio, progress, compact, roomy, side, narrow, keyboardHeight, onClose, onNext)
         Column(Modifier.fillMaxSize()) {
+          CompositionLocalProvider(LocalLevelTint provides Theme.level(course.levelOf(lesson))) {
             with(ui) {
                 when {
                     !started -> Intro { started = true }
@@ -155,6 +156,7 @@ fun LessonScreen(
                     else -> { Header(inColumn = false); RealLayout() }
                 }
             }
+          }
         }
     }
 }
@@ -200,7 +202,7 @@ private class LessonUi(
             // Tocant un guionet, es va a aquell pas, endavant o enrere. Cada guionet té 6 dp tocables a dalt i a baix.
             Row(modifier.semantics { contentDescription = "Pas $number de ${runner.steps.size}. Toca un guionet per anar a aquell pas" }) {
                 for (index in runner.steps.indices) {
-                    val color = if (index < runner.stepIndex || runner.finished) Theme.ink else if (index == runner.stepIndex) Theme.brass else Theme.line
+                    val color = if (index < runner.stepIndex || runner.finished) Theme.ink else if (index == runner.stepIndex) Theme.level(course.levelOf(lesson)) else Theme.line
                     Box(
                         Modifier.weight(1f).clickable(interactionSource = null, indication = null) { runner.goTo(index) }
                             .padding(horizontal = 2.5.dp, vertical = 6.dp),
@@ -538,8 +540,8 @@ private class LessonUi(
     @Composable
     fun StepLabel(title: String, icon: ImageVector) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, tint = Theme.brass, modifier = Modifier.size(18.dp))
-            Text(title.uppercase(), color = Theme.brass, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 1.2.sp)
+            Icon(icon, null, tint = Theme.level(course.levelOf(lesson)), modifier = Modifier.size(18.dp))
+            Text(title.uppercase(), color = Theme.level(course.levelOf(lesson)), fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 1.2.sp)
         }
     }
 
@@ -720,7 +722,7 @@ private class LessonUi(
     @Composable
     fun SymbolPicture(name: String, modifier: Modifier = Modifier) {
         Box(modifier.fillMaxWidth().background(Theme.card, RoundedCornerShape(20.dp)).padding(vertical = 26.dp), contentAlignment = Alignment.Center) {
-            Icon(symbol(name), null, tint = Theme.brass, modifier = Modifier.size(92.dp))
+            Icon(symbol(name), null, tint = Theme.level(course.levelOf(lesson)), modifier = Modifier.size(92.dp))
         }
     }
 
@@ -1173,15 +1175,16 @@ fun MoreBelow(scroll: ScrollState, modifier: Modifier, active: Boolean = true, s
 
 @Composable
 fun PrimaryButton(label: String, small: Boolean, icon: ImageVector? = null, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
+    val tint = LocalLevelTint.current
     Row(
-        modifier.fillMaxWidthIfColumn().heightIn(min = if (small) 40.dp else 52.dp).clip(shape)
-            .background(if (enabled) Theme.ink else Theme.ink.copy(alpha = 0.25f), shape)
+        modifier.fillMaxWidthIfColumn().heightIn(min = if (small) 44.dp else 56.dp).clip(shape)
+            .background(if (enabled) tint else tint.copy(alpha = 0.25f), shape)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, tint = Theme.card, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(label, color = Theme.card, fontSize = if (small) 17.sp else 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = Theme.card, fontSize = if (small) 17.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1190,11 +1193,11 @@ fun SecondaryButton(
     label: String?, small: Boolean, icon: ImageVector? = null, enabled: Boolean = true, width: Dp? = null,
     description: String? = null, modifier: Modifier = Modifier, onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
     var m = modifier
     m = if (width != null) m.width(width) else m.fillMaxWidthIfColumn()
     Row(
-        m.heightIn(min = if (small) 40.dp else 52.dp).clip(shape).background(Theme.card, shape)
+        m.heightIn(min = if (small) 44.dp else 56.dp).clip(shape).background(Theme.card, shape)
             .border(1.5.dp, Theme.ink.copy(alpha = 0.35f), shape).clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp).semantics { if (description != null) contentDescription = description },
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -1202,7 +1205,7 @@ fun SecondaryButton(
         val tint = Theme.ink.copy(alpha = if (enabled) 1f else 0.4f)
         if (icon != null) Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         if (icon != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, color = tint, fontSize = if (small) 17.sp else 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (label != null) Text(label, color = tint, fontSize = if (small) 17.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

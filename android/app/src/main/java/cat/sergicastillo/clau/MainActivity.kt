@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Theme.ink, background = Theme.paper, surface = Theme.card)) {
+              androidx.compose.material3.ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = Theme.rounded)) {
                 var instrument by remember { mutableStateOf(Instrument.entries.firstOrNull { it.name == prefs.getString(INSTRUMENT, null) } ?: Instrument.SCREEN) }
                 var open by remember { mutableStateOf(startLesson) }
                 val list = rememberLazyListState()
@@ -99,7 +100,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
+          }
+            }
     }
 
     override fun onStart() {

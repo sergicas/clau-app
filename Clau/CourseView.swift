@@ -147,23 +147,15 @@ struct CourseView: View {
             }
             .foregroundStyle(Theme.card)
             .padding(20)
-            .background(Theme.ink, in: RoundedRectangle(cornerRadius: 20))
+            .background(Theme.level(lesson.level), in: RoundedRectangle(cornerRadius: 22))
         }
         .buttonStyle(.plain)
     }
 
     private static let indexID = "index"
 
-    /// El color de cada nivell: verd el fàcil, daurat el del mig, terra el difícil, negre el de concert i bronze el de mestre.
-    private func color(of level: Level) -> Color {
-        switch level.number {
-        case 1: return Theme.sage
-        case 2: return Theme.brass
-        case 3: return Theme.terra
-        case 4: return Theme.ink
-        default: return Theme.brassDark
-        }
-    }
+    /// El color de cada nivell: verd, taronja, blau, lila i vermell (Theme.level).
+    private func color(of level: Level) -> Color { Theme.level(level.number) }
 
     private func levelIcon(_ level: Level, size: CGFloat) -> some View {
         Image(systemName: level.symbol)

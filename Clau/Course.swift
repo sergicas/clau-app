@@ -188,6 +188,11 @@ struct Lesson: Identifiable, Equatable {
     var effort: Effort { Effort(rawValue: Course.effort[number] ?? 2) ?? .some }
     /// Què se sabrà fer en acabar-la: surt a l'inici de la lliçó i, de la següent, al final.
     var goal: String { Course.goals[number] ?? summary }
+    /// El nivell (1 a 5) on és: dona el color de la lliçó.
+    var level: Int {
+        let stage = Course.stages.first { $0.lessons.contains { $0.id == id } }?.id ?? 1
+        return Course.levels.first { $0.stages.contains(stage) }?.number ?? 1
+    }
     /// Quins dels cinc camins del mètode fa avançar (METODE.md).
     var paths: [Skill] { (Course.paths[number] ?? "").compactMap(Skill.init(rawValue:)) }
 }

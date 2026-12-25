@@ -7,7 +7,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.em
+
+/** El color del nivell de la lliçó oberta: els botons principals el fan servir. */
+val LocalLevelTint = staticCompositionLocalOf { Theme.ink }
 
 /** Paper crema, tinta fosca i llautó: el mateix aspecte de quadern que l'app de l'iPhone. */
 object Theme {
@@ -22,7 +28,24 @@ object Theme {
     val sage = Color(0.420f, 0.540f, 0.380f)
     val terra = Color(0.710f, 0.333f, 0.227f)
 
-    val serif = FontFamily.Serif
+    /** El color viu de cada nivell, com a l'iPhone: verd, taronja, blau, lila i vermell. */
+    fun level(number: Int): Color = when (number) {
+        1 -> Color(0.180f, 0.545f, 0.341f)
+        2 -> Color(0.851f, 0.400f, 0.098f)
+        3 -> Color(0.137f, 0.420f, 0.761f)
+        4 -> Color(0.490f, 0.302f, 0.722f)
+        else -> Color(0.800f, 0.208f, 0.247f)
+    }
+
+    /** Nunito (llicència OFL, `res/font/nunito.ttf`): una lletra arrodonida, com la de l'iPhone. Una sola lletra variable. */
+    @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+    val rounded = FontFamily(
+        listOf(400, 500, 600, 700, 800).map { w ->
+            Font(R.font.nunito, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+        }
+    )
+    /** La lletra dels títols. Abans era de llibre (serif); ara és arrodonida. */
+    val serif = rounded
     /** La lletra de les claus de sol i de fa (Noto Music, llicència OFL). */
     val music = FontFamily(Font(R.font.noto_music))
 
