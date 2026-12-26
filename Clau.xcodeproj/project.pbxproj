@@ -13,6 +13,7 @@
 		3BAA7AE6C0D32A2502429D72 /* Pitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DDF180E1939A9309E0E2843 /* Pitch.swift */; };
 		49358D698794F8ABBB8F5CC1 /* LessonRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5336565B91B8C82AF3FC71B /* LessonRunner.swift */; };
 		4DAA98573F26CA1E01E29623 /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 667E6B9F67E72835D7191C35 /* AudioEngine.swift */; };
+		58FBF1491D437A1E0A7E2247 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD8A046FBDA6255FC9A0E66 /* Guide.swift */; };
 		5B1B71A14E5C37F23368C163 /* LessonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05DE4C645372C26961D6A76 /* LessonView.swift */; };
 		5B203812D5054EDA7938471F /* CourseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8099878181A4C1F93417B36F /* CourseView.swift */; };
 		6B0D5F7ACFA7F7BFCB0F3182 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 73CFBFEA1644E20A9CACF02D /* Assets.xcassets */; };
@@ -57,6 +58,7 @@
 		C731962505E90DDE971FAAE8 /* Rhythm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rhythm.swift; sourceTree = "<group>"; };
 		D5336565B91B8C82AF3FC71B /* LessonRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonRunner.swift; sourceTree = "<group>"; };
 		E09508397FF24C3CC05871EB /* Recorregut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recorregut.swift; sourceTree = "<group>"; };
+		ECD8A046FBDA6255FC9A0E66 /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -86,6 +88,7 @@
 				667E6B9F67E72835D7191C35 /* AudioEngine.swift */,
 				665CD06788BB1922C780AAFA /* Course.swift */,
 				8099878181A4C1F93417B36F /* CourseView.swift */,
+				ECD8A046FBDA6255FC9A0E66 /* Guide.swift */,
 				B9157441E757955E69B9DF71 /* Info.plist */,
 				0B3560E76594FB914350B6F9 /* KeyboardView.swift */,
 				336BEDE5C29F2B11B5544B78 /* LessonProgress.swift */,
@@ -210,6 +213,7 @@
 				4DAA98573F26CA1E01E29623 /* AudioEngine.swift in Sources */,
 				D66431C16424D08F1AC32A69 /* Course.swift in Sources */,
 				5B203812D5054EDA7938471F /* CourseView.swift in Sources */,
+				58FBF1491D437A1E0A7E2247 /* Guide.swift in Sources */,
 				FE11E44C267CCD1F82E6D72A /* KeyboardView.swift in Sources */,
 				35B2B76E5AE3579FB435EA68 /* LessonProgress.swift in Sources */,
 				49358D698794F8ABBB8F5CC1 /* LessonRunner.swift in Sources */,

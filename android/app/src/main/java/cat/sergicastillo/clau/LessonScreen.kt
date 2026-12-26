@@ -512,6 +512,11 @@ private class LessonUi(
                 is Step.Rhythm -> StepLabel("Toca a temps", Icons.Filled.AvTimer)
             }
             StepStars()
+            Spacer(Modifier.weight(1f))
+            // El personatge s'alegra amb cada tecla bona i fa «gairebé!» amb cada errada.
+            val flash = runner.flash
+            Guide(if (flash == null) GuideMood.IDLE else if (flash.good) GuideMood.HAPPY else GuideMood.ALMOST,
+                flash?.serial ?: 0, runner.count?.let { runner.countSerial }, if (compact) 26.dp else 32.dp)
         }
     }
 
@@ -1018,7 +1023,8 @@ private class LessonUi(
             Spacer(Modifier.weight(1f))
             val done = @Composable { modifier: Modifier ->
                 Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 22.dp)) {
-                    Icon(Icons.Filled.CheckCircle, null, tint = Theme.sage, modifier = Modifier.size(if (compact) 40.dp else 76.dp))
+                    // El personatge balla.
+                    Guide(GuideMood.DANCE, size = if (compact) 34.dp else 64.dp)
                     Text(title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 24.sp else 34.sp, color = Theme.ink, textAlign = TextAlign.Center)
                     Text(lesson.title, fontFamily = Theme.serif, fontSize = 20.sp, color = Theme.soft, textAlign = TextAlign.Center)
                     LessonStars(lesson)
@@ -1081,6 +1087,8 @@ private class LessonUi(
             val stage = course.stages.firstOrNull { s -> s.lessons.any { it.id == lesson.id } }
             val titles = @Composable { modifier: Modifier ->
                 Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+                    // El personatge saluda.
+                    Guide(GuideMood.HELLO, size = if (compact) 30.dp else 52.dp)
                     Text(if (lesson.isPiece) "LLIÇÓ ${lesson.number} · PEÇA" else "LLIÇÓ ${lesson.number}", fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Theme.brassDark)
                     Text(lesson.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 28.sp else 34.sp, color = Theme.ink, textAlign = TextAlign.Center)
                     if (stage != null) Text("Etapa ${stage.id} · ${stage.title}", fontFamily = Theme.serif, fontSize = 18.sp, color = Theme.soft, textAlign = TextAlign.Center)

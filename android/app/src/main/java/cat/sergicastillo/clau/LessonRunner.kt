@@ -47,6 +47,8 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
 
     var rhythmPhase by mutableStateOf(RhythmPhase.IDLE); private set
     var count by mutableStateOf<Int?>(null); private set
+    /** Canvia a cada cop del metrònom, perquè el personatge mogui el cap al pols. */
+    var countSerial by mutableIntStateOf(0); private set
     var marks by mutableStateOf<List<RhythmJudge.Mark>>(emptyList()); private set
     var rhythmTarget by mutableStateOf<Int?>(null); private set
     var rhythmBeat by mutableStateOf<Double?>(null); private set
@@ -358,6 +360,7 @@ class LessonRunner(val lesson: Lesson, val instrument: Instrument, private val p
                 val counting = tick < meter
                 if (counting || !microphone || own) audio?.click(tick % meter == 0)
                 count = tick % meter + 1
+                countSerial += 1
                 if (tick == meter - 1) {
                     if (microphone && !own) audio?.setListening(true)
                     showRhythmTarget()

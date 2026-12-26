@@ -44,6 +44,8 @@ final class LessonRunner: ObservableObject {
     @Published private(set) var rhythmPhase: RhythmPhase = .idle
     /// Quin cop del compàs sona ara, de l'1 al 4.
     @Published private(set) var count: Int?
+    /// Canvia a cada cop del metrònom, perquè el personatge mogui el cap al pols.
+    @Published private(set) var countSerial = 0
     /// Com ha anat cada nota del ritme.
     @Published private(set) var marks: [RhythmJudge.Mark] = []
     /// Tecla que toca ara en un ritme.
@@ -351,6 +353,7 @@ final class LessonRunner: ObservableObject {
                 if let tick = event.tick {
                     self.audio?.click(accent: tick % meter == 0)
                     self.count = tick % meter + 1
+                    self.countSerial += 1
                 }
                 if let piece = event.piece { self.rhythmBeat = piece }
                 if let tone = event.tone {

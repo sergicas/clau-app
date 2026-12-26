@@ -513,7 +513,15 @@ struct LessonView: View {
             case .rhythm: stepLabel("Toca a temps", "metronome")
             }
             stepStars
+            Spacer(minLength: 0)
+            GuideView(mood: guideMood, trigger: runner.flash?.serial ?? 0, beat: runner.count.map { _ in runner.countSerial }, size: compact ? 26 : 32)
         }
+    }
+
+    /// El personatge s'alegra amb cada tecla bona i fa «gairebé!» amb cada errada.
+    private var guideMood: GuideMood {
+        guard let flash = runner.flash else { return .idle }
+        return flash.good ? .happy : .almost
     }
 
     /// Les estrelles del pas: les que s'acaben de guanyar, o si no, les millors d'abans.
@@ -1056,10 +1064,8 @@ struct LessonView: View {
             let parts = compact ? AnyLayout(HStackLayout(spacing: 28)) : AnyLayout(VStackLayout(spacing: 22))
             parts {
                 VStack(spacing: compact ? 8 : 22) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: compact ? 40 : 76))
-                        .foregroundStyle(Theme.sage)
-                        .accessibilityHidden(true)
+                    // El personatge balla.
+                    GuideView(mood: .dance, size: compact ? 34 : 64)
                     Text(finishedTitle)
                         .font(Theme.serif(compact ? .title2 : .largeTitle, weight: .semibold))
                         .foregroundStyle(Theme.ink)
@@ -1191,6 +1197,8 @@ struct LessonView: View {
                 let parts = compact ? AnyLayout(HStackLayout(spacing: 28)) : AnyLayout(VStackLayout(spacing: 22))
                 parts {
                     VStack(spacing: compact ? 6 : 10) {
+                        // El personatge saluda.
+                        GuideView(mood: .hello, size: compact ? 30 : 52)
                         Text(lesson.isPiece ? "LLIÇÓ \(lesson.number) · PEÇA" : "LLIÇÓ \(lesson.number)")
                             .font(.footnote.weight(.bold))
                             .tracking(0.8)
