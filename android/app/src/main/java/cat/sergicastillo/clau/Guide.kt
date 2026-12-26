@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -95,7 +96,17 @@ fun guidePose(mood: GuideMood, t: Float, sinceBeat: Float, clock: Float, still: 
     return p
 }
 
-/** Taronja daurat, com les estrelles, amb una vora més fosca perquè es vegi sobre el paper. */
+/** L'arc de Sant Martí del rínxol i de la cua: quatre franges a dalt (de 4 a 70) i dues a baix (de 126 a 147). */
+private val guideRainbow = listOf(Color(0.89f, 0.01f, 0.01f), Color(1f, 0.55f, 0f), Color(1f, 0.93f, 0f),
+    Color(0f, 0.50f, 0.15f), Color(0f, 0.30f, 1f), Color(0.46f, 0.03f, 0.53f))
+private val guideBands = listOf(4f to 20.5f, 20.5f to 37f, 37f to 53.5f, 53.5f to 70f, 126f to 138f, 138f to 147f)
+private val guideRainbowBrush = Brush.verticalGradient(
+    *guideRainbow.indices.flatMap { i ->
+        listOf((guideBands[i].first - 4f) / 143f to guideRainbow[i], (guideBands[i].second - 4f) / 143f to guideRainbow[i])
+    }.toTypedArray(),
+    startY = 4f, endY = 147f,
+)
+/** La cara, taronja daurat com les estrelles, amb una vora més fosca perquè es vegi sobre el paper. */
 private val guideBody = Color(0.976f, 0.659f, 0.145f)
 private val guideEdge = Color(0.788f, 0.455f, 0.039f)
 private val guideInk = Color(0.169f, 0.149f, 0.133f)
@@ -132,8 +143,8 @@ private fun DrawScope.face(pose: GuidePose) {
     drawPath(line, guideEdge, style = Stroke(14f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     drawOval(guideEdge, Offset(30f, 132f), Size(15f, 15f), style = Stroke(3f))
     drawOval(guideEdge, Offset(17f, 66f), Size(66f, 62f), style = Stroke(3f))
-    drawPath(line, guideBody, style = Stroke(9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    oval(30f, 132f, 15f, 15f, guideBody)
+    drawPath(line, guideRainbowBrush, style = Stroke(9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    oval(30f, 132f, 15f, 15f, guideRainbow[5])
     oval(17f, 66f, 66f, 62f, guideBody)
     for (x in listOf(24f, 64f)) oval(x, 103f, 12f, 7f, guideCheek.copy(alpha = 0.55f))
     for (x in listOf(39f, 61f)) {

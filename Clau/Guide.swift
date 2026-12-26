@@ -102,7 +102,18 @@ struct GuidePose {
 
 /// El dibuix, en una caixa de 100 × 150 que s'escala a la mida que toqui.
 enum GuideDrawing {
-    /// Taronja daurat, com les estrelles, amb una vora més fosca perquè es vegi sobre el paper.
+    /// L'arc de Sant Martí del rínxol i de la cua: quatre franges a dalt (de 4 a 70) i dues a baix (de 126 a 147).
+    /// El tros que queda darrere la panxa no es veu.
+    static let rainbow: [Color] = [Color(red: 0.89, green: 0.01, blue: 0.01), Color(red: 1, green: 0.55, blue: 0),
+                                   Color(red: 1, green: 0.93, blue: 0), Color(red: 0, green: 0.50, blue: 0.15),
+                                   Color(red: 0, green: 0.30, blue: 1), Color(red: 0.46, green: 0.03, blue: 0.53)]
+    static let bands: [(CGFloat, CGFloat)] = [(4, 20.5), (20.5, 37), (37, 53.5), (53.5, 70), (126, 138), (138, 147)]
+    static var rainbowGradient: Gradient {
+        Gradient(stops: rainbow.indices.flatMap { i in
+            [Gradient.Stop(color: rainbow[i], location: (bands[i].0 - 4) / 143), Gradient.Stop(color: rainbow[i], location: (bands[i].1 - 4) / 143)]
+        })
+    }
+    /// La cara, taronja daurat com les estrelles, amb una vora més fosca perquè es vegi sobre el paper.
     static let body = Color(red: 0.976, green: 0.659, blue: 0.145)
     static let edge = Color(red: 0.788, green: 0.455, blue: 0.039)
     static let ink = Color(red: 0.169, green: 0.149, blue: 0.133)
@@ -135,9 +146,10 @@ enum GuideDrawing {
         c.stroke(line, with: .color(edge), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
         c.stroke(tail, with: .color(edge), lineWidth: 3)
         c.stroke(belly, with: .color(edge), lineWidth: 3)
-        c.stroke(line, with: .color(body), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+        c.stroke(line, with: .linearGradient(rainbowGradient, startPoint: CGPoint(x: 0, y: 4), endPoint: CGPoint(x: 0, y: 147)),
+                 style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
         // La bola de la cua.
-        c.fill(tail, with: .color(body))
+        c.fill(tail, with: .color(rainbow[5]))
         // El cos: la panxa rodona de la clau, on hi ha la cara.
         c.fill(belly, with: .color(body))
 
