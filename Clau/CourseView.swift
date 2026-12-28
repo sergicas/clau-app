@@ -299,35 +299,105 @@ struct CourseView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Torna a l'índex")
             }
+            // El mapa de l'etapa: un camí que va de lliçó en lliçó.
             VStack(spacing: 0) {
                 ForEach(Array(stage.lessons.enumerated()), id: \.element.id) { index, lesson in
-                    if index > 0 { Divider().overlay(Theme.line).padding(.leading, 58) }
-                    lessonRow(lesson)
+                    lessonRow(lesson, at: index, in: stage)
                 }
             }
+            .padding(.vertical, 8)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
         }
     }
 
-    private func lessonRow(_ lesson: Lesson) -> some View {
+    // MARK: El mapa
+
+    /// On cau cada parada del camí, d'esquerra a dreta: fa una ziga-zaga suau.
+    private static let wiggle: [CGFloat] = [26, 42, 54, 42]
+    private static func stop(_ index: Int) -> CGFloat { wiggle[index % wiggle.count] }
+    /// L'alçada del centre de cada parada, des de dalt de la fila.
+    private static let stopY: CGFloat = 32
+
+    /// El tros de camí d'una fila: arriba de la parada d'abans i surt cap a la de després.
+    /// El camí ja fet és del color del nivell; el que falta, de puntets.
+    private func road(at index: Int, in stage: Stage, color: Color) -> some View {
+        let lessons = stage.lessons
+        let x = Self.stop(index)
+        let walkedIn = index > 0 && progress.isDone(lessons[index - 1])
+        let walkedOut = progress.isDone(lessons[index])
+        return Canvas { context, size in
+            func draw(_ path: Path, walked: Bool) {
+                context.stroke(path, with: .color(walked ? color : Theme.ink.opacity(0.22)),
+                               style: StrokeStyle(lineWidth: walked ? 7 : 5, lineCap: .round, dash: walked ? [] : [0.1, 11]))
+            }
+            if index > 0 {
+                let from = CGPoint(x: (Self.stop(index - 1) + x) / 2, y: 0)
+                var path = Path()
+                path.move(to: from)
+                path.addQuadCurve(to: CGPoint(x: x, y: Self.stopY), control: CGPoint(x: x, y: Self.stopY * 0.4))
+                draw(path, walked: walkedIn)
+            }
+            if index < lessons.count - 1 {
+                let to = CGPoint(x: (x + Self.stop(index + 1)) / 2, y: size.height)
+                var path = Path()
+                path.move(to: CGPoint(x: x, y: Self.stopY))
+                path.addQuadCurve(to: to, control: CGPoint(x: x, y: size.height - 6))
+                draw(path, walked: walkedOut)
+            }
+        }
+    }
+
+    /// Una parada del mapa. Feta: plena del color del nivell. On et toca: el personatge t'hi espera.
+    /// Les peces, que tanquen l'etapa, són fites daurades.
+    @ViewBuilder
+    private func stopMark(_ lesson: Lesson, color: Color) -> some View {
         let done = progress.isDone(lesson)
+        let here = !done && progress.next?.id == lesson.id
+        if here {
+            ZStack {
+                Circle().fill(Theme.card).frame(width: 50, height: 50)
+                Circle().stroke(color, lineWidth: 4).frame(width: 50, height: 50)
+                GuideView(mood: .idle, size: 26).offset(y: -1)
+            }
+        } else if lesson.isPiece {
+            ZStack {
+                Circle().fill(Theme.card).frame(width: 46, height: 46)
+                Circle().fill(done ? Theme.brass : Theme.brass.opacity(0.28)).frame(width: 46, height: 46)
+                Circle().stroke(Theme.brassDark.opacity(done ? 0 : 0.5), lineWidth: 2).frame(width: 46, height: 46)
+                Image(systemName: done ? "trophy.fill" : "music.note")
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(done ? Theme.card : Theme.brassDark)
+            }
+        } else if done {
+            ZStack {
+                Circle().fill(color).frame(width: 40, height: 40)
+                Image(systemName: "checkmark").font(.system(size: 17, weight: .heavy)).foregroundStyle(.white)
+            }
+        } else {
+            ZStack {
+                Circle().fill(Theme.paper).frame(width: 40, height: 40)
+                Circle().stroke(Theme.ink.opacity(0.22), lineWidth: 2).frame(width: 40, height: 40)
+                Text("\(lesson.number)").font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
+            }
+        }
+    }
+
+    private func lessonRow(_ lesson: Lesson, at index: Int, in stage: Stage) -> some View {
+        let done = progress.isDone(lesson)
+        let here = !done && progress.next?.id == lesson.id
         let stars = progress.stars(lesson, instrument)
+        let color = Theme.level(lesson.level)
         return Button {
             open = lesson
         } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(done ? Theme.sage : (lesson.isPiece ? Theme.brass.opacity(0.3) : Theme.paper))
-                        .frame(width: 34, height: 34)
-                    if done {
-                        Image(systemName: "checkmark").font(.subheadline.weight(.bold)).foregroundStyle(Theme.card)
-                    } else if lesson.isPiece {
-                        Image(systemName: "music.note").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink)
-                    } else {
-                        Text("\(lesson.number)").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink)
-                    }
+            HStack(alignment: .top, spacing: 8) {
+                ZStack(alignment: .topLeading) {
+                    road(at: index, in: stage, color: color)
+                    stopMark(lesson, color: color)
+                        .position(x: Self.stop(index), y: Self.stopY)
                 }
+                .frame(width: 82)
+                .frame(maxHeight: .infinity)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(lesson.title)
                         .font(Theme.serif(.title3, weight: .semibold))
@@ -347,14 +417,15 @@ struct CourseView: View {
                     }
                     .font(.subheadline)
                 }
+                .padding(.vertical, 12)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 13)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.trailing, 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : ""). Objectiu: \(lesson.goal) Esforç \(lesson.effort.word), \(lesson.minutes) minuts\(stars.got > 0 ? ". \(stars.got) estrelles de \(stars.max)" : "")")
+        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : "")\(here ? ", et toca ara" : ""). Objectiu: \(lesson.goal) Esforç \(lesson.effort.word), \(lesson.minutes) minuts\(stars.got > 0 ? ". \(stars.got) estrelles de \(stars.max)" : "")")
     }
 
     private var upcomingSection: some View {

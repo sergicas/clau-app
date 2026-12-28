@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity() {
 
         val course = Course.parse(assets.open("curs.json").bufferedReader().use { it.readText() })
         val progress = LessonProgress(prefs, course)
+        // Les proves del mapa en demanen unes quantes de fetes («fetes»: quantes, des de la primera).
+        if (test) course.allLessons.take(intent.getIntExtra("fetes", 0)).forEach { progress.complete(it) }
         midi = MidiInput(this)
         audio.silent = intent.getBooleanExtra("mut", false)
 

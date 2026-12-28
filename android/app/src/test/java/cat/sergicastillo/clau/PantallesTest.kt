@@ -2,7 +2,10 @@ package cat.sergicastillo.clau
 
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -54,6 +57,21 @@ class PantallesTest {
                 compose.waitForIdle()
                 val name = if (lesson == 0) "curs" else "l$lesson-p$step-$instrument"
                 compose.onRoot().captureRoboImage("build/captures/${size.first}/$name.png")
+            }
+        }
+    }
+
+    /** El mapa del curs, amb les cinc primeres lliçons fetes: a l'etapa 1 i a l'etapa 2. */
+    @Test fun mapa() {
+        RuntimeEnvironment.setQualifiers(sizes[0].second)
+        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .putExtra("prova", true).putExtra("mut", true).putExtra("llico", 0).putExtra("fetes", 5)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.waitForIdle()
+            for ((stage, name) in listOf("Etapa 1 ·" to "mapa-1", "Etapa 2 ·" to "mapa-2")) {
+                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(stage, substring = true))
+                compose.waitForIdle()
+                compose.onRoot().captureRoboImage("build/captures/${sizes[0].first}/$name.png")
             }
         }
     }

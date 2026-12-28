@@ -1,5 +1,11 @@
 package cat.sergicastillo.clau
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -159,7 +165,7 @@ fun CourseScreen(
             for (level in course.levels) {
                 item { Column(width) { LevelHeader(level) } }
                 for (stage in course.stages.filter { level.contains(it.id) }) {
-                    item { Column(width) { StageSection(stage, progress, instrument, toIndex, onOpen) } }
+                    item { Column(width) { StageSection(stage, progress, instrument, Theme.level(level.number), toIndex, onOpen) } }
                 }
             }
             item { Column(width) { PrivacyNote() } }
@@ -335,7 +341,7 @@ private fun LevelHeader(level: Level) {
 }
 
 @Composable
-private fun StageSection(stage: Stage, progress: LessonProgress, instrument: Instrument, toIndex: () -> Unit, onOpen: (Lesson) -> Unit) {
+private fun StageSection(stage: Stage, progress: LessonProgress, instrument: Instrument, color: Color, toIndex: () -> Unit, onOpen: (Lesson) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -354,35 +360,95 @@ private fun StageSection(stage: Stage, progress: LessonProgress, instrument: Ins
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Theme.card)) {
+        // El mapa de l'etapa: un camí que va de lliçó en lliçó.
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Theme.card).padding(vertical = 8.dp)) {
+            val next = progress.next
             for ((index, lesson) in stage.lessons.withIndex()) {
-                if (index > 0) HorizontalDivider(Modifier.padding(start = 58.dp), color = Theme.line)
-                LessonRow(lesson, progress.isDone(lesson), progress.total(lesson, instrument)) { onOpen(lesson) }
+                val done = progress.isDone(lesson)
+                val road = MapRoad(
+                    index, stage.lessons.size,
+                    walkedIn = index > 0 && progress.isDone(stage.lessons[index - 1]), walkedOut = done,
+                )
+                LessonRow(lesson, done, !done && next?.id == lesson.id, progress.total(lesson, instrument), color, road) { onOpen(lesson) }
+            }
+        }
+    }
+}
+
+/** El tros de camí d'una fila del mapa: on és la parada, i si el camí que hi arriba i el que en surt ja s'han fet. */
+private class MapRoad(val index: Int, val count: Int, val walkedIn: Boolean, val walkedOut: Boolean)
+
+/** On cau cada parada del camí, d'esquerra a dreta: fa una ziga-zaga suau. Igual que a l'iPhone. */
+private val mapWiggle = listOf(26f, 42f, 54f, 42f)
+private fun mapStop(index: Int) = mapWiggle[index % mapWiggle.size]
+private const val MAP_STOP_Y = 32f
+
+@Composable
+private fun MapColumn(lesson: Lesson, done: Boolean, here: Boolean, color: Color, road: MapRoad, modifier: Modifier) {
+    val x = mapStop(road.index)
+    Box(modifier) {
+        Canvas(Modifier.matchParentSize()) {
+            val dp = density
+            fun draw(path: Path, walked: Boolean) {
+                drawPath(
+                    path, if (walked) color else Theme.ink.copy(alpha = 0.22f),
+                    style = Stroke(
+                        width = (if (walked) 7f else 5f) * dp, cap = StrokeCap.Round,
+                        pathEffect = if (walked) null else PathEffect.dashPathEffect(floatArrayOf(0.1f * dp, 11f * dp)),
+                    ),
+                )
+            }
+            if (road.index > 0) draw(Path().apply {
+                moveTo((mapStop(road.index - 1) + x) / 2 * dp, 0f)
+                quadraticTo(x * dp, MAP_STOP_Y * 0.4f * dp, x * dp, MAP_STOP_Y * dp)
+            }, road.walkedIn)
+            if (road.index < road.count - 1) draw(Path().apply {
+                moveTo(x * dp, MAP_STOP_Y * dp)
+                quadraticTo(x * dp, size.height - 6f * dp, (x + mapStop(road.index + 1)) / 2 * dp, size.height)
+            }, road.walkedOut)
+        }
+        // Feta: plena del color del nivell. On et toca: el personatge t'hi espera. Les peces són fites daurades.
+        val markSize = if (here) 50.dp else if (lesson.isPiece) 46.dp else 40.dp
+        Box(
+            Modifier.offset(x = x.dp - markSize / 2, y = MAP_STOP_Y.dp - markSize / 2).size(markSize),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                here -> {
+                    Box(Modifier.fillMaxSize().background(Theme.card, CircleShape).border(4.dp, color, CircleShape))
+                    Guide(GuideMood.IDLE, size = 26.dp, modifier = Modifier.offset(y = (-1).dp))
+                }
+                lesson.isPiece -> {
+                    Box(Modifier.fillMaxSize().background(Theme.card, CircleShape).background(if (done) Theme.brass else Theme.brass.copy(alpha = 0.28f), CircleShape)
+                        .border(2.dp, Theme.brassDark.copy(alpha = if (done) 0f else 0.5f), CircleShape))
+                    Icon(if (done) Icons.Filled.EmojiEvents else Icons.Filled.MusicNote, null,
+                        tint = if (done) Theme.card else Theme.brassDark, modifier = Modifier.size(22.dp))
+                }
+                done -> {
+                    Box(Modifier.fillMaxSize().background(color, CircleShape))
+                    Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                else -> {
+                    Box(Modifier.fillMaxSize().background(Theme.paper, CircleShape).border(2.dp, Theme.ink.copy(alpha = 0.22f), CircleShape))
+                    Text("${lesson.number}", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Theme.ink)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun LessonRow(lesson: Lesson, done: Boolean, stars: Pair<Int, Int>, onClick: () -> Unit) {
+private fun LessonRow(lesson: Lesson, done: Boolean, here: Boolean, stars: Pair<Int, Int>, color: Color, road: MapRoad, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp)
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(onClick = onClick).padding(end = 14.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Lliçó ${lesson.number}, ${lesson.title}" + (if (done) ", feta" else "") +
+                (if (here) ", et toca ara" else "") +
                 ". Objectiu: ${lesson.goal} Esforç ${effortWord(lesson.effort)}, ${lesson.minutes} minuts" +
                 (if (stars.first > 0) ". ${stars.first} estrelles de ${stars.second}" else "") },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier.size(34.dp).background(if (done) Theme.sage else if (lesson.isPiece) Theme.brass.copy(alpha = 0.3f) else Theme.paper, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                done -> Icon(Icons.Filled.Check, null, tint = Theme.card, modifier = Modifier.size(18.dp))
-                lesson.isPiece -> Icon(Icons.Filled.MusicNote, null, tint = Theme.ink, modifier = Modifier.size(18.dp))
-                else -> Text("${lesson.number}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Theme.ink)
-            }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        MapColumn(lesson, done, here, color, road, Modifier.width(82.dp).fillMaxHeight())
+        Column(Modifier.weight(1f).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(lesson.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
