@@ -12,7 +12,8 @@ final class Recorregut: XCTestCase {
 
     /// Obre l'app triant amb què es toca: "real" (un piano) o "screen" (la pantalla).
     private func launch(instrument: String) {
-        app.launchArguments = ["-prova", "-instrument", instrument]
+        // «-tot-obert»: les proves de les lliçons recorren també els nivells de pagament (només a les compilacions de proves).
+        app.launchArguments = ["-prova", "-tot-obert", "-instrument", instrument]
         app.launch()
         // Si hi havia una altra app al davant, el primer toc només serviria per tornar a portar Clau al davant.
         app.activate()

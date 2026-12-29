@@ -7,17 +7,22 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00DAFE94ABF13E02B32729D1 /* Clau.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 4393BDBE571C21FAF4024822 /* Clau.storekit */; };
 		015A98488AC103C698B0FE9B /* StaffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFD2099613D4D6CA39704295 /* StaffView.swift */; };
 		06919A7207B76F7AF92B96F7 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 712A8681818AA6A941CB37C4 /* Theme.swift */; };
+		0C540E06070476902D5146AD /* CompresTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D13A81406C3E072BBF32EB2 /* CompresTest.swift */; };
 		35B2B76E5AE3579FB435EA68 /* LessonProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 336BEDE5C29F2B11B5544B78 /* LessonProgress.swift */; };
 		3BAA7AE6C0D32A2502429D72 /* Pitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DDF180E1939A9309E0E2843 /* Pitch.swift */; };
+		3C418CFFDDED21278332F50E /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9334AD219B33CDD8F62F146 /* Store.swift */; };
 		49358D698794F8ABBB8F5CC1 /* LessonRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5336565B91B8C82AF3FC71B /* LessonRunner.swift */; };
 		4DAA98573F26CA1E01E29623 /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 667E6B9F67E72835D7191C35 /* AudioEngine.swift */; };
 		58FBF1491D437A1E0A7E2247 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD8A046FBDA6255FC9A0E66 /* Guide.swift */; };
 		5B1B71A14E5C37F23368C163 /* LessonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05DE4C645372C26961D6A76 /* LessonView.swift */; };
 		5B203812D5054EDA7938471F /* CourseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8099878181A4C1F93417B36F /* CourseView.swift */; };
+		689473572DFE8D7A5193F766 /* PurchaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E85B648BE89F2B43330F4EF /* PurchaseView.swift */; };
 		6B0D5F7ACFA7F7BFCB0F3182 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 73CFBFEA1644E20A9CACF02D /* Assets.xcassets */; };
 		7707CBF1386AC025A9E59D9B /* MIDIInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9649103ED878C5FF774CEAE0 /* MIDIInput.swift */; };
+		79C1B6794DF6A767D6DA5705 /* Compres.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF102EAF1EAC11C750F5178 /* Compres.swift */; };
 		95E3B0E47CAC3D99CE2D45AD /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B90A27A2AFDB8EEAB26360 /* App.swift */; };
 		B0DCC04841741CF9F3AC8388 /* Music.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C74C056F434C57B2B98128 /* Music.swift */; };
 		C222A95B8D1922FC293C65AA /* Rhythm.swift in Sources */ = {isa = PBXBuildFile; fileRef = C731962505E90DDE971FAAE8 /* Rhythm.swift */; };
@@ -35,19 +40,31 @@
 			remoteGlobalIDString = 0C7604CFBA9EEE3EF7824FC7;
 			remoteInfo = Clau;
 		};
+		EFC32ECEAFB36783FD036AFA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8109B6E70297EA473F040CF0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0C7604CFBA9EEE3EF7824FC7;
+			remoteInfo = Clau;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		0B3560E76594FB914350B6F9 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 		0DDF180E1939A9309E0E2843 /* Pitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pitch.swift; sourceTree = "<group>"; };
+		1373E3A66926019787FDF918 /* ClauTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ClauTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1AF102EAF1EAC11C750F5178 /* Compres.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Compres.swift; sourceTree = "<group>"; };
+		2E85B648BE89F2B43330F4EF /* PurchaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseView.swift; sourceTree = "<group>"; };
 		336BEDE5C29F2B11B5544B78 /* LessonProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonProgress.swift; sourceTree = "<group>"; };
 		38B90A27A2AFDB8EEAB26360 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		3C23740BF0C341B2795F4CE5 /* Clau.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Clau.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4393BDBE571C21FAF4024822 /* Clau.storekit */ = {isa = PBXFileReference; path = Clau.storekit; sourceTree = "<group>"; };
 		4F08D1095B88533E233A5C8C /* ClauUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ClauUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		665CD06788BB1922C780AAFA /* Course.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Course.swift; sourceTree = "<group>"; };
 		667E6B9F67E72835D7191C35 /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
 		712A8681818AA6A941CB37C4 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		73CFBFEA1644E20A9CACF02D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7D13A81406C3E072BBF32EB2 /* CompresTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompresTest.swift; sourceTree = "<group>"; };
 		8099878181A4C1F93417B36F /* CourseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseView.swift; sourceTree = "<group>"; };
 		9649103ED878C5FF774CEAE0 /* MIDIInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MIDIInput.swift; sourceTree = "<group>"; };
 		99C74C056F434C57B2B98128 /* Music.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Music.swift; sourceTree = "<group>"; };
@@ -59,6 +76,7 @@
 		D5336565B91B8C82AF3FC71B /* LessonRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonRunner.swift; sourceTree = "<group>"; };
 		E09508397FF24C3CC05871EB /* Recorregut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recorregut.swift; sourceTree = "<group>"; };
 		ECD8A046FBDA6255FC9A0E66 /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
+		F9334AD219B33CDD8F62F146 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -66,6 +84,7 @@
 			isa = PBXGroup;
 			children = (
 				3C23740BF0C341B2795F4CE5 /* Clau.app */,
+				1373E3A66926019787FDF918 /* ClauTests.xctest */,
 				4F08D1095B88533E233A5C8C /* ClauUITests.xctest */,
 			);
 			name = Products;
@@ -74,10 +93,28 @@
 		5930EF307410A3DA0DE72AD7 = {
 			isa = PBXGroup;
 			children = (
+				9EB6DA85EBCE4DE7E3952CF7 /* botigues */,
 				9EFDB9A7416CB59C5C8A52AD /* Clau */,
+				74367EED3091C0094C0FAACA /* ClauTests */,
 				E552340921486CE82C539891 /* ClauUITests */,
 				392142600F3FA2EA25435AB2 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		74367EED3091C0094C0FAACA /* ClauTests */ = {
+			isa = PBXGroup;
+			children = (
+				7D13A81406C3E072BBF32EB2 /* CompresTest.swift */,
+			);
+			path = ClauTests;
+			sourceTree = "<group>";
+		};
+		9EB6DA85EBCE4DE7E3952CF7 /* botigues */ = {
+			isa = PBXGroup;
+			children = (
+				4393BDBE571C21FAF4024822 /* Clau.storekit */,
+			);
+			path = botigues;
 			sourceTree = "<group>";
 		};
 		9EFDB9A7416CB59C5C8A52AD /* Clau */ = {
@@ -98,8 +135,10 @@
 				99C74C056F434C57B2B98128 /* Music.swift */,
 				0DDF180E1939A9309E0E2843 /* Pitch.swift */,
 				9F6C7F262ADCB0DD6578A829 /* PrivacyInfo.xcprivacy */,
+				2E85B648BE89F2B43330F4EF /* PurchaseView.swift */,
 				C731962505E90DDE971FAAE8 /* Rhythm.swift */,
 				AFD2099613D4D6CA39704295 /* StaffView.swift */,
+				F9334AD219B33CDD8F62F146 /* Store.swift */,
 				712A8681818AA6A941CB37C4 /* Theme.swift */,
 			);
 			path = Clau;
@@ -108,6 +147,7 @@
 		E552340921486CE82C539891 /* ClauUITests */ = {
 			isa = PBXGroup;
 			children = (
+				1AF102EAF1EAC11C750F5178 /* Compres.swift */,
 				E09508397FF24C3CC05871EB /* Recorregut.swift */,
 			);
 			path = ClauUITests;
@@ -152,6 +192,25 @@
 			productReference = 4F08D1095B88533E233A5C8C /* ClauUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		5EB1AD5F790E604BDE1DAC71 /* ClauTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7531907F31433553683868A5 /* Build configuration list for PBXNativeTarget "ClauTests" */;
+			buildPhases = (
+				0DCCC9FC576BEDA27C7E56B6 /* Sources */,
+				CFB800B322AA9C564EF1E2F5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D2C141DA4251B77EB0BBE579 /* PBXTargetDependency */,
+			);
+			name = ClauTests;
+			packageProductDependencies = (
+			);
+			productName = ClauTests;
+			productReference = 1373E3A66926019787FDF918 /* ClauTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -170,6 +229,10 @@
 						ProvisioningStyle = Automatic;
 						TestTargetID = 0C7604CFBA9EEE3EF7824FC7;
 					};
+					5EB1AD5F790E604BDE1DAC71 = {
+						DevelopmentTeam = Q479WYX9TL;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = C5807E11A3FB0F39F0EA3C24 /* Build configuration list for PBXProject "Clau" */;
@@ -187,12 +250,21 @@
 			projectRoot = "";
 			targets = (
 				0C7604CFBA9EEE3EF7824FC7 /* Clau */,
+				5EB1AD5F790E604BDE1DAC71 /* ClauTests */,
 				19F9925BBF8B9F7D8E47E879 /* ClauUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		CFB800B322AA9C564EF1E2F5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00DAFE94ABF13E02B32729D1 /* Clau.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F3511B34723604FD72BF91DD /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -205,6 +277,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0DCCC9FC576BEDA27C7E56B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C540E06070476902D5146AD /* CompresTest.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		82366D223EC10245B478CEDA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -221,8 +301,10 @@
 				7707CBF1386AC025A9E59D9B /* MIDIInput.swift in Sources */,
 				B0DCC04841741CF9F3AC8388 /* Music.swift in Sources */,
 				3BAA7AE6C0D32A2502429D72 /* Pitch.swift in Sources */,
+				689473572DFE8D7A5193F766 /* PurchaseView.swift in Sources */,
 				C222A95B8D1922FC293C65AA /* Rhythm.swift in Sources */,
 				015A98488AC103C698B0FE9B /* StaffView.swift in Sources */,
+				3C418CFFDDED21278332F50E /* Store.swift in Sources */,
 				06919A7207B76F7AF92B96F7 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -231,6 +313,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				79C1B6794DF6A767D6DA5705 /* Compres.swift in Sources */,
 				E678ACA1DD11B253E4E286FF /* Recorregut.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -242,6 +325,11 @@
 			isa = PBXTargetDependency;
 			target = 0C7604CFBA9EEE3EF7824FC7 /* Clau */;
 			targetProxy = DC58B7E5D4A7E435B5500234 /* PBXContainerItemProxy */;
+		};
+		D2C141DA4251B77EB0BBE579 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0C7604CFBA9EEE3EF7824FC7 /* Clau */;
+			targetProxy = EFC32ECEAFB36783FD036AFA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -281,7 +369,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = Q479WYX9TL;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -332,6 +420,23 @@
 			};
 			name = Debug;
 		};
+		6E983F77D438A5B42F237DE8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = cat.sergicastillo.clau.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Clau.app/Clau";
+			};
+			name = Release;
+		};
 		87F162C6492C88F5A14437CD /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -367,7 +472,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = Q479WYX9TL;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -412,6 +517,23 @@
 			};
 			name = Release;
 		};
+		909680106EA17384779994A6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = cat.sergicastillo.clau.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Clau.app/Clau";
+			};
+			name = Debug;
+		};
 		B65FB1B96D49C786B6475B63 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -453,6 +575,15 @@
 			buildConfigurations = (
 				D130D577BC37B5CEA183BDB1 /* Debug */,
 				8E6165A12F3350B4509CBE8B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7531907F31433553683868A5 /* Build configuration list for PBXNativeTarget "ClauTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				909680106EA17384779994A6 /* Debug */,
+				6E983F77D438A5B42F237DE8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

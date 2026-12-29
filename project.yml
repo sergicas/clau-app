@@ -8,7 +8,8 @@ settings:
     SWIFT_VERSION: '5.0'
     DEVELOPMENT_TEAM: Q479WYX9TL
     MARKETING_VERSION: '1.0'
-    CURRENT_PROJECT_VERSION: '1'
+    # La build 2 ja és a App Store Connect (sense compres): aquesta és la 3.
+    CURRENT_PROJECT_VERSION: '3'
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: '1,2'
     SUPPORTS_MACCATALYST: NO
@@ -36,6 +37,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cat.sergicastillo.clau
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  ClauTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - ClauTests
+      # Els productes de prova de StoreKit, per provar les compres sense cobrar res.
+      - path: botigues/Clau.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Clau
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: cat.sergicastillo.clau.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Clau.app/Clau
+        BUNDLE_LOADER: $(TEST_HOST)
   ClauUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -51,7 +68,10 @@ schemes:
     build:
       targets:
         Clau: all
+    run:
+      # Quan s'obre des de l'Xcode, les compres van contra els productes de prova (no es cobra res).
+      storeKitConfiguration: botigues/Clau.storekit
     test:
-      targets: [ClauUITests]
+      targets: [ClauTests, ClauUITests]
     archive:
       config: Release

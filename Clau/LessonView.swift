@@ -5,6 +5,7 @@ struct LessonView: View {
     let lesson: Lesson
     let onClose: () -> Void
     let onNext: (Lesson) -> Void
+    @EnvironmentObject private var store: Store
 
     @EnvironmentObject private var audio: AudioEngine
     @EnvironmentObject private var midi: MIDIInput
@@ -1093,7 +1094,7 @@ struct LessonView: View {
                 if let next {
                     Button("Torna al curs", action: onClose)
                         .buttonStyle(SecondaryButton())
-                    Button("Comença la següent") { onNext(next) }
+                    Button(store.isUnlocked(next) ? "Comença la següent" : "Desbloqueja el nivell \(next.level)") { onNext(next) }
                         .buttonStyle(PrimaryButton())
                 } else {
                     Button("Torna al curs", action: onClose)

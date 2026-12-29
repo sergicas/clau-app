@@ -7,10 +7,12 @@ Els números entre parèntesis són el límit de caràcters de cada camp.
 
 - **Nom de l'app** (30): Clau
 - **Categoria principal:** Educació. **Segona categoria (App Store):** Música.
-- **Preu:** gratuïta, sense compres dins l'app i sense anuncis.
+- **Preu:** descàrrega gratuïta, sense anuncis. Els nivells 1 (Inicial) i 2 (Mitjà) són gratuïts. Els nivells 3 (Avançat),
+  4 (Concert) i 5 (Mestre) es desbloquegen cadascun per sempre amb una compra única de 2,95 € (preu d'Espanya), sense
+  subscripció. Detalls: `botigues/COMPRES.md`.
 - **Edat (App Store):** 4+. Totes les respostes del qüestionari d'edat són «No» o «Cap».
 - **Classificació de contingut (Google Play):** qüestionari IARC: app d'educació, sense violència, sense
-  llenguatge groller, sense compres, sense xat entre usuaris, sense ubicació. Hauria de sortir «Per a tothom» / PEGI 3.
+  llenguatge groller, amb compres dins l'app (s'ha de dir que sí), sense xat entre usuaris, sense ubicació. Hauria de sortir «Per a tothom» / PEGI 3.
 - **Política de privadesa:** `botigues/privadesa.html` (cal penjar-la en una adreça pública; vegeu `PUJAR.md`).
 - **Web d'assistència:** la mateixa adreça de la política de privadesa serveix.
 - **Copyright (App Store):** 2026 Sergi Castillo
@@ -51,8 +53,11 @@ Els números entre parèntesis són el límit de caràcters de cada camp.
 > • Amb un teclat digital connectat per cable (MIDI).
 > • Amb el teclat de la pantalla, si encara no tens piano.
 >
+> GRATIS PER COMENÇAR
+> Els dos primers nivells, Inicial i Mitjà (52 lliçons), són gratuïts. Els nivells Avançat, Concert i Mestre es desbloquegen cadascun amb una compra única, per sempre: sense subscripció. Comprar ho ha de fer un adult: abans de cada compra, l'app fa una pregunta per a adults.
+>
 > SENSE ANUNCIS I SENSE DADES
-> Clau no té anuncis, ni compres, ni comptes. El so del micròfon només serveix per saber quina nota toques: no es grava i no surt mai del telèfon. El teu progrés es desa només al teu aparell.
+> Clau no té anuncis ni comptes. El so del micròfon només serveix per saber quina nota toques: no es grava i no surt mai del telèfon. El teu progrés es desa només al teu aparell.
 >
 > Totes les peces són de domini públic o originals.
 
@@ -79,7 +84,7 @@ Els números entre parèntesis són el límit de caràcters de cada camp.
 > Clau: aprèn piano des de zero
 
 **Descripció breu** (80):
-> Curs de piano pas a pas: l'app toca, tu toques i t'escolta. Sense anuncis.
+> Curs de piano pas a pas: l'app toca, tu toques i t'escolta. 52 lliçons gratis.
 
 **Descripció completa** (4000): la mateixa que la de l'App Store, de dalt.
 
@@ -96,6 +101,6 @@ Els números entre parèntesis són el límit de caràcters de cada camp.
 - **Anuncis:** No, l'app no té anuncis.
 - **Accés a l'app:** tota l'app és accessible sense cap restricció (no hi ha comptes).
 - **Públic objectiu:** vegeu la pregunta pendent a `PUJAR.md` (si s'hi inclouen nens de menys de 13 anys, l'app entra
-  al programa de Famílies de Google; Clau ja compleix: sense anuncis, sense dades, sense enllaços de fora).
+  al programa de Famílies de Google; Clau ja compleix: sense anuncis, sense dades, sense enllaços de fora, i les compres darrere d'una pregunta per a adults).
 - **App de notícies / de salut / de govern:** No.
 - **Permís de micròfon** (`RECORD_AUDIO`): «per sentir quina nota toca l'alumne en un piano de debò».

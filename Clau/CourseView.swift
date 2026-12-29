@@ -3,6 +3,11 @@ import SwiftUI
 struct CourseView: View {
     @EnvironmentObject private var progress: LessonProgress
     @State private var open: Lesson?
+    @EnvironmentObject private var store: Store
+    /// La finestra de compra (amb la barrera per a adults al davant).
+    @State private var purchase: PurchaseRequest?
+    /// Una compra que s'ha d'obrir quan s'acabi de tancar la lliçó (en acabar l'última lliçó gratuïta).
+    @State private var purchaseAfterLesson: PurchaseRequest?
     @EnvironmentObject private var midi: MIDIInput
     @AppStorage(Instrument.storageKey) private var instrumentName = Instrument.screen.rawValue
     /// La llista ja ha baixat més enllà de l'índex: surt el botó per tornar-hi.
@@ -25,6 +30,7 @@ struct CourseView: View {
                         }
                     }
                     if !Course.upcoming.isEmpty { upcomingSection }
+                    restoreLink
                     privacyNote
                 }
                 .padding(.horizontal, 22)
@@ -60,10 +66,55 @@ struct CourseView: View {
         .onChange(of: midi.connected) { _, on in
             if on { instrumentName = Instrument.real.rawValue }
         }
-        .fullScreenCover(item: $open) { lesson in
-            LessonView(lesson: lesson, instrument: instrument, onClose: { open = nil }, onNext: { open = $0 })
+        .fullScreenCover(item: $open, onDismiss: {
+            if let request = purchaseAfterLesson {
+                purchaseAfterLesson = nil
+                purchase = request
+            }
+        }) { lesson in
+            // Una lliçó d'un nivell que no s'ha desbloquejat no s'obre mai, vingui d'on vingui.
+            if store.isUnlocked(lesson) {
+                LessonView(lesson: lesson, instrument: instrument, onClose: { open = nil }, onNext: { next in
+                    if store.isUnlocked(next) {
+                        open = next
+                    } else {
+                        purchaseAfterLesson = .level(next.level)
+                        open = nil
+                    }
+                })
                 .id(lesson.id)
+                .environmentObject(store)
+            } else {
+                Color.clear.onAppear { open = nil }
+            }
         }
+        .sheet(item: $purchase) { request in
+            PurchaseView(request: request, onDone: { purchase = nil })
+                .environmentObject(store)
+        }
+    }
+
+    /// L'única porta per obrir una lliçó: si el seu nivell no està desbloquejat, obre la finestra de compra.
+    private func start(_ lesson: Lesson) {
+        if store.isUnlocked(lesson) {
+            open = lesson
+        } else {
+            purchase = .level(lesson.level)
+        }
+    }
+
+    /// Restaurar compres, a baix de tot del curs (amb la barrera per a adults).
+    private var restoreLink: some View {
+        Button {
+            purchase = .restore
+        } label: {
+            Label("Restaura les compres", systemImage: "arrow.clockwise")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("restaura-compres-curs")
     }
 
     private var title: some View {
@@ -128,12 +179,13 @@ struct CourseView: View {
     }
 
     private func continueCard(_ lesson: Lesson) -> some View {
-        Button {
-            open = lesson
+        let locked = !store.isUnlocked(lesson)
+        return Button {
+            start(lesson)
         } label: {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(progress.done.isEmpty ? "Comença" : "Continua")
+                    Text(locked ? "Desbloqueja el nivell \(lesson.level)" : progress.done.isEmpty ? "Comença" : "Continua")
                         .font(.subheadline.weight(.bold))
                         .textCase(.uppercase)
                         .kerning(1.2)
@@ -143,13 +195,14 @@ struct CourseView: View {
                         .multilineTextAlignment(.leading)
                 }
                 Spacer()
-                Image(systemName: "play.fill").font(.title2)
+                Image(systemName: locked ? "lock.fill" : "play.fill").font(.title2)
             }
             .foregroundStyle(Theme.card)
             .padding(20)
             .background(Theme.level(lesson.level), in: RoundedRectangle(cornerRadius: 22))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("continua")
     }
 
     private static let indexID = "index"
@@ -254,6 +307,7 @@ struct CourseView: View {
     }
 
     /// El títol de cada nivell, damunt de les seves etapes.
+    @ViewBuilder
     private func levelHeader(_ level: Level) -> some View {
         HStack(spacing: 12) {
             levelIcon(level, size: 40)
@@ -270,6 +324,32 @@ struct CourseView: View {
         .padding(.top, 10)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        if !store.isUnlocked(level: level.number) { unlockBanner(level) }
+    }
+
+    /// Damunt de cada nivell de pagament que encara no s'ha comprat: què és i el botó per desbloquejar-lo.
+    private func unlockBanner(_ level: Level) -> some View {
+        Button {
+            purchase = .level(level.number)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "lock.fill").font(.title3)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Desbloqueja el nivell \(level.number)")
+                        .font(.headline)
+                    Text("Compra única" + (store.price(for: level.number).map { " · \($0)" } ?? "") + ". Les lliçons es veuen, però s'obren quan el desbloqueges.")
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+            }
+            .foregroundStyle(Theme.card)
+            .padding(16)
+            .background(Theme.level(level.number), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("desbloqueja-nivell-\(level.number)")
     }
 
     private func stageSection(_ stage: Stage, _ scroller: ScrollViewProxy) -> some View {
@@ -353,7 +433,13 @@ struct CourseView: View {
     private func stopMark(_ lesson: Lesson, color: Color) -> some View {
         let done = progress.isDone(lesson)
         let here = !done && progress.next?.id == lesson.id
-        if here {
+        if !store.isUnlocked(lesson) {
+            ZStack {
+                Circle().fill(Theme.paper).frame(width: 40, height: 40)
+                Circle().stroke(Theme.ink.opacity(0.22), lineWidth: 2).frame(width: 40, height: 40)
+                Image(systemName: "lock.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.soft)
+            }
+        } else if here {
             ZStack {
                 Circle().fill(Theme.card).frame(width: 50, height: 50)
                 Circle().stroke(color, lineWidth: 4).frame(width: 50, height: 50)
@@ -387,8 +473,9 @@ struct CourseView: View {
         let here = !done && progress.next?.id == lesson.id
         let stars = progress.stars(lesson, instrument)
         let color = Theme.level(lesson.level)
+        let locked = !store.isUnlocked(lesson)
         return Button {
-            open = lesson
+            start(lesson)
         } label: {
             HStack(alignment: .top, spacing: 8) {
                 ZStack(alignment: .topLeading) {
@@ -425,7 +512,7 @@ struct CourseView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : "")\(here ? ", et toca ara" : ""). Objectiu: \(lesson.goal) Esforç \(lesson.effort.word), \(lesson.minutes) minuts\(stars.got > 0 ? ". \(stars.got) estrelles de \(stars.max)" : "")")
+        .accessibilityLabel("Lliçó \(lesson.number), \(lesson.title)\(done ? ", feta" : "")\(here ? ", et toca ara" : "")\(locked ? ", cal desbloquejar el nivell \(lesson.level)" : ""). Objectiu: \(lesson.goal) Esforç \(lesson.effort.word), \(lesson.minutes) minuts\(stars.got > 0 ? ". \(stars.got) estrelles de \(stars.max)" : "")")
     }
 
     private var upcomingSection: some View {

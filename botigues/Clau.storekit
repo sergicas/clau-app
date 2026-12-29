@@ -1,0 +1,64 @@
+{
+  "identifier" : "6C1A0C1A",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "2.95",
+      "familyShareable" : false,
+      "internalID" : "6C1A0003",
+      "localizations" : [
+        {
+          "description" : "Desbloqueja per sempre el nivell 3 de Clau: cançons i peces senceres amb les dues mans.",
+          "displayName" : "Nivell 3 · Avançat",
+          "locale" : "ca"
+        }
+      ],
+      "productID" : "cat.sergicastillo.clau.level3",
+      "referenceName" : "Nivell 3 Avançat",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "2.95",
+      "familyShareable" : false,
+      "internalID" : "6C1A0004",
+      "localizations" : [
+        {
+          "description" : "Desbloqueja per sempre el nivell 4 de Clau: tonalitats noves, el menor i dues veus.",
+          "displayName" : "Nivell 4 · Concert",
+          "locale" : "ca"
+        }
+      ],
+      "productID" : "cat.sergicastillo.clau.level4",
+      "referenceName" : "Nivell 4 Concert",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "2.95",
+      "familyShareable" : false,
+      "internalID" : "6C1A0005",
+      "localizations" : [
+        {
+          "description" : "Desbloqueja per sempre el nivell 5 de Clau: himnes, corals i peces a quatre veus.",
+          "displayName" : "Nivell 5 · Mestre",
+          "locale" : "ca"
+        }
+      ],
+      "productID" : "cat.sergicastillo.clau.level5",
+      "referenceName" : "Nivell 5 Mestre",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "ca_ES",
+    "_storefront" : "ESP"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

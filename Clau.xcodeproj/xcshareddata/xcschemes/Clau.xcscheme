@@ -44,6 +44,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5EB1AD5F790E604BDE1DAC71"
+               BuildableName = "ClauTests.xctest"
+               BlueprintName = "ClauTests"
+               ReferencedContainer = "container:Clau.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "19F9925BBF8B9F7D8E47E879"
                BuildableName = "ClauUITests.xctest"
                BlueprintName = "ClauUITests"
@@ -74,6 +85,11 @@
             ReferencedContainer = "container:Clau.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <CommandLineArguments>
+      </CommandLineArguments>
+      <StoreKitConfigurationFileReference
+         identifier = "../../botigues/Clau.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
