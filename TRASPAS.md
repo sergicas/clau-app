@@ -356,3 +356,18 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
 - Fase 6, el mapa del curs (2026-12-28): la llista de lliçons de cada etapa és un camí. Cada lliçó és una parada que fa una ziga-zaga suau (`wiggle` 26, 42, 54, 42 punts des de l'esquerra), amb el text (objectiu, esforç, estrelles) al costat. El camí fet és del color del nivell; el que falta, de puntets. Parada feta: plena del color del nivell amb ✓. On et toca: el personatge dins un cercle amb vora del color del nivell. Peces: fites daurades (♪, i un trofeu quan són fetes). iPhone: `CourseView.road`, `stopMark`, `lessonRow`; Android: `MapColumn`, `MapRoad`, `LessonRow` a `CourseScreen.kt`. Prova nova `PantallesTest.mapa` (amb `fetes`=5, extra de proves de `MainActivity`): `build/captures/tancat-dret/mapa-1.png` i `mapa-2.png`. Instal·lat a l'iPhone.
 - Icona definitiva (2026-12-29): el dibuix d'en Sergi del dinosaure amb auriculars tocant un teclat de colors, amb «PIANO PER A JUGAR» (original a `disseny/icona-definitiva.jpg`, 2000 px). Substitueix la del personatge de l'arc de Sant Martí. iPhone: les cantonades blanques del dibuix s'omplen amb el blau del costat (iOS ja l'arrodoneix). Android: el dibuix encongit al 58 % damunt d'un degradat del mateix blau, perquè el retall rodó no talli el text. Icona de 512 per a Google Play: `botigues/google-play/icona-512.png`. Vista prèvia: `disseny/proposta-icona.jpg`.
 - Botigues (2026-12-29): versió 1.0 (Android `versionCode` 100, API 36). Paquet de Google Play: `./gradlew bundleRelease`, signat amb la clau de pujada de `~/.clau` (només al Mac; si es perd, cal demanar-ne una de nova a Google). L'APK de sempre continua amb la clau del repositori. Paquet de l'App Store: `xcodebuild archive` i `-exportArchive` amb `botigues/app-store-export.plist` (no puja res). Textos: `botigues/FITXA.md`; política de privadesa: `botigues/privadesa.html` (falta el correu de contacte i penjar-la). **No s'ha enviat res ni a Apple ni a Google.**
+- Compres dels nivells 3, 4 i 5 (2026-12-29, commit 38210a8). Ho van decidir en Sergi i Sabrina: els nivells 1 i 2 són gratuïts, i el 3, el 4 i el 5 costen 2,95 € cadascun, amb compra única. Sabrina porta App Store Connect, i Claude el codi. Tot està explicat a `botigues/COMPRES.md`.
+  - Proves fetes a l'iPhone:
+    - `ClauTests/CompresTest`: 9 de 9, amb els productes de prova locals i sense cobrar res.
+    - `ClauUITests/Compres`: 4 de 4. A la pantalla de compra hi surt «Desbloqueja per 2,95 €», un preu que ve de l'App Store de proves.
+    - `prova.sh`: «Tot bé».
+  - Captures per a la revisió: `botigues/revisio/revisio-nivell-3.png`, `-4` i `-5` (1320 × 2868), i `barrera.png`.
+  - Paquet de la build 3: `build/botiga/ipa-3/Clau.ipa`, amb sha256 57d27e31…a405e. Està fet però no s'ha pujat.
+  - La build 2, que Sabrina ja va pujar, no té les compres i no s'ha d'enviar a revisió.
+  - Queda pendent:
+    - Sabrina ha d'afegir cada captura al seu producte, posar la nota per a la revisió que hi ha a `COMPRES.md`, acceptar l'acord de Paid Apps i crear un compte de proves (sandbox).
+    - Algú amb l'iPhone ha de fer la compra de proves al sandbox i restaurar-la.
+    - Cal passar `proves/iphone.sh 53 dret`. No s'ha pogut perquè l'iPhone s'ha bloquejat.
+    - La build 3 es puja només quan Sabrina i en Sergi ho hagin verificat. Amb la versió 1.0 s'han d'enviar també els tres productes.
+    - Android: hi ha una proposta a `COMPRES.md`. A Google Play no s'ha creat res, i l'APK del Fold continua amb els cinc nivells oberts.
+    - L'APK del Fold i l'iPhone d'en Sergi: a l'iPhone hi ha la compilació de la botiga, i per tant els nivells 3, 4 i 5 hi surten tancats. Amb un compte de proves es poden desbloquejar sense pagar.
