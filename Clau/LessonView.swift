@@ -58,7 +58,8 @@ struct LessonView: View {
         .environment(\.levelTint, Theme.level(lesson.level))
         .overlay(alignment: .bottomTrailing) {
             // Només a les proves: quantes vegades ha comptat una tecla. A baix, perquè no tapi el número del pas.
-            if ClauApp.isTest {
+            // Les captures per a la botiga («-botiga») no l'ensenyen.
+            if ClauApp.isTest && !ProcessInfo.processInfo.arguments.contains("-botiga") {
                 Text("premudes \(runner.pressCount)")
                     .font(.caption2)
                     .foregroundStyle(Theme.soft)

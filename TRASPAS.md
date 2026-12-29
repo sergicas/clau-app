@@ -372,6 +372,6 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
     - Android: hi ha una proposta a `COMPRES.md`. A Google Play no s'ha creat res, i l'APK del Fold continua amb els cinc nivells oberts.
 - Captures de les botigues (2026-12-29):
   - **Google Play:** n'hi ha 5 a `botigues/google-play/captures/`, de 1233 × 2460 (Google Play no n'accepta de més allargades que 2 a 1). Les fa `PantallesTest.botiga`. També hi ha la imatge destacada de 1024 × 500 (`botigues/google-play/imatge-destacada.png`) i la icona de 512.
-  - **App Store:** les fa `ClauUITests/Botiga` a l'iPhone (1320 × 2868). Encara no s'han pogut fer perquè l'iPhone es bloqueja sol mentre la prova espera.
+  - **App Store:** 5 captures fetes a l'iPhone de debò (1320 × 2868, la mida de 6,9 polzades) a `botigues/app-store/captures/`. Les fa `ClauUITests/Botiga`, amb `-botiga` perquè no hi surti el comptador de proves. L'app és també per a iPad (`TARGETED_DEVICE_FAMILY 1,2`): si Apple hi demana captures d'iPad, cal un iPad o fer l'app només per a iPhone.
   - **Mòbils petits:** en un mòbil Android de 360 × 640 dp, la partitura no hi cap i els botons de velocitat es tallen («Norma»). Al Fold no passa. S'ha d'arreglar.
     - L'APK del Fold i l'iPhone d'en Sergi: a l'iPhone hi ha la compilació de la botiga, i per tant els nivells 3, 4 i 5 hi surten tancats. Amb un compte de proves es poden desbloquejar sense pagar.

@@ -13,7 +13,7 @@ final class Botiga: XCTestCase {
 
     /// Amb sis lliçons fetes, perquè el mapa i «Continua» ensenyin el camí fet.
     private func launch() {
-        app.launchArguments = ["-prova", "-instrument", "screen", "-fetes", "6"]
+        app.launchArguments = ["-prova", "-botiga", "-instrument", "screen", "-fetes", "6"]
         app.launch()
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
@@ -68,9 +68,9 @@ final class Botiga: XCTestCase {
         capture("botiga-3-toca")
         tap("Tanca la lliçó")
 
-        // Escoltar la primera peça, amb la partitura.
-        open(lesson: 8)
-        tap("Continua")
+        // Escoltar una melodia amb la partitura (el bemoll).
+        open(lesson: 40)
+        tap("Continua"); tap("Continua")
         sleep(1)
         capture("botiga-4-escolta")
         tap("Tanca la lliçó")
