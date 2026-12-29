@@ -6,14 +6,16 @@ plugins {
 
 android {
     namespace = "cat.sergicastillo.clau"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "cat.sergicastillo.clau"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        // Google Play demana l'API 36 (Android 16) a les apps noves des de l'agost del 2026.
+        targetSdk = 36
+        // Cada paquet que es puja a Google Play ha de tenir un versionCode més alt que l'anterior.
+        versionCode = 100
+        versionName = "1.0"
     }
 
     signingConfigs {
@@ -25,6 +27,15 @@ android {
             keyAlias = "clau"
             keyPassword = "clau-android"
         }
+        // La clau de pujada a Google Play: és només al Mac d'en Sergi (~/.clau), mai al repositori.
+        val upload = File(System.getProperty("user.home"), ".clau/clau-pujada.jks")
+        if (upload.exists()) create("pujada") {
+            val password = File(upload.parentFile, ".contrasenya").readText().trim()
+            storeFile = upload
+            storePassword = password
+            keyAlias = "pujada"
+            keyPassword = password
+        }
     }
 
     buildTypes {
@@ -32,7 +43,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("clau")
+            // El paquet per a Google Play (`./gradlew bundleRelease`) se signa amb la clau de pujada, que només és al Mac
+            // d'en Sergi. L'APK per instal·lar a mà continua signat amb la clau del repositori.
+            val bundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
+            if (bundle && signingConfigs.findByName("pujada") == null)
+                throw GradleException("Falta la clau de pujada a ~/.clau: el paquet per a Google Play només es fa al Mac d'en Sergi.")
+            signingConfig = signingConfigs.getByName(if (bundle) "pujada" else "clau")
         }
     }
     compileOptions {
@@ -72,3 +88,4 @@ dependencies {
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.39.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
