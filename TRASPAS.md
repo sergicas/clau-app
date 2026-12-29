@@ -361,13 +361,13 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
     - `ClauTests/CompresTest`: 9 de 9, amb els productes de prova locals i sense cobrar res.
     - `ClauUITests/Compres`: 4 de 4. A la pantalla de compra hi surt «Desbloqueja per 2,95 €», un preu que ve de l'App Store de proves.
     - `prova.sh`: «Tot bé».
+    - `proves/iphone.sh 53 dret`: la lliçó 53 (nivell 3) s'ha recorregut sencera, en 73 s i sense problemes als marcs; les proves la poden obrir amb `-tot-obert`.
   - Captures per a la revisió: `botigues/revisio/revisio-nivell-3.png`, `-4` i `-5` (1320 × 2868), i `barrera.png`.
   - Paquet de la build 3: `build/botiga/ipa-3/Clau.ipa`, amb sha256 57d27e31…a405e. Està fet però no s'ha pujat.
   - La build 2, que Sabrina ja va pujar, no té les compres i no s'ha d'enviar a revisió.
   - Queda pendent:
     - Sabrina ha d'afegir cada captura al seu producte, posar la nota per a la revisió que hi ha a `COMPRES.md`, acceptar l'acord de Paid Apps i crear un compte de proves (sandbox).
     - Algú amb l'iPhone ha de fer la compra de proves al sandbox i restaurar-la.
-    - Cal passar `proves/iphone.sh 53 dret`. No s'ha pogut perquè l'iPhone s'ha bloquejat.
     - La build 3 es puja només quan Sabrina i en Sergi ho hagin verificat. Amb la versió 1.0 s'han d'enviar també els tres productes.
     - Android: hi ha una proposta a `COMPRES.md`. A Google Play no s'ha creat res, i l'APK del Fold continua amb els cinc nivells oberts.
     - L'APK del Fold i l'iPhone d'en Sergi: a l'iPhone hi ha la compilació de la botiga, i per tant els nivells 3, 4 i 5 hi surten tancats. Amb un compte de proves es poden desbloquejar sense pagar.
