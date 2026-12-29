@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		00DAFE94ABF13E02B32729D1 /* Clau.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 4393BDBE571C21FAF4024822 /* Clau.storekit */; };
 		015A98488AC103C698B0FE9B /* StaffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFD2099613D4D6CA39704295 /* StaffView.swift */; };
+		06874DE27B7A0C2DFAA72D65 /* Botiga.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AD1D11CC2FEADD20F061526 /* Botiga.swift */; };
 		06919A7207B76F7AF92B96F7 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 712A8681818AA6A941CB37C4 /* Theme.swift */; };
 		0C540E06070476902D5146AD /* CompresTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D13A81406C3E072BBF32EB2 /* CompresTest.swift */; };
 		35B2B76E5AE3579FB435EA68 /* LessonProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 336BEDE5C29F2B11B5544B78 /* LessonProgress.swift */; };
@@ -59,6 +60,7 @@
 		38B90A27A2AFDB8EEAB26360 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		3C23740BF0C341B2795F4CE5 /* Clau.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Clau.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4393BDBE571C21FAF4024822 /* Clau.storekit */ = {isa = PBXFileReference; path = Clau.storekit; sourceTree = "<group>"; };
+		4AD1D11CC2FEADD20F061526 /* Botiga.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Botiga.swift; sourceTree = "<group>"; };
 		4F08D1095B88533E233A5C8C /* ClauUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ClauUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		665CD06788BB1922C780AAFA /* Course.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Course.swift; sourceTree = "<group>"; };
 		667E6B9F67E72835D7191C35 /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
@@ -147,6 +149,7 @@
 		E552340921486CE82C539891 /* ClauUITests */ = {
 			isa = PBXGroup;
 			children = (
+				4AD1D11CC2FEADD20F061526 /* Botiga.swift */,
 				1AF102EAF1EAC11C750F5178 /* Compres.swift */,
 				E09508397FF24C3CC05871EB /* Recorregut.swift */,
 			);
@@ -313,6 +316,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				06874DE27B7A0C2DFAA72D65 /* Botiga.swift in Sources */,
 				79C1B6794DF6A767D6DA5705 /* Compres.swift in Sources */,
 				E678ACA1DD11B253E4E286FF /* Recorregut.swift in Sources */,
 			);

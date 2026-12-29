@@ -61,6 +61,28 @@ class PantallesTest {
         }
     }
 
+    /**
+     * Les captures per a la fitxa de Google Play: un telèfon de 411 × 820 dp (1233 × 2460 px: Google Play no vol més de 2 a 1), amb sis lliçons fetes.
+     * Surten a `build/captures/botiga/`.
+     */
+    @Test fun botiga() {
+        RuntimeEnvironment.setQualifiers("w411dp-h820dp-port-xxhdpi")
+        val shots = listOf(Triple(0, 0, "1-curs"), Triple(0, -1, "2-mapa"), Triple(24, 4, "3-llegir"), Triple(40, 3, "4-escolta"), Triple(64, 4, "5-dues-mans"))
+        for ((lesson, step, name) in shots) {
+            val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .putExtra("prova", true).putExtra("mut", true).putExtra("fetes", 6)
+                .putExtra("llico", lesson).putExtra("pas", maxOf(step, 0)).putExtra("instrument", "pantalla")
+            ActivityScenario.launch<MainActivity>(intent).use {
+                compose.waitForIdle()
+                if (step < 0) {
+                    compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Els cinc dits"))
+                    compose.waitForIdle()
+                }
+                compose.onRoot().captureRoboImage("build/captures/botiga/$name.png")
+            }
+        }
+    }
+
     /** El mapa del curs, amb les cinc primeres lliçons fetes: a l'etapa 1 i a l'etapa 2. */
     @Test fun mapa() {
         RuntimeEnvironment.setQualifiers(sizes[0].second)
