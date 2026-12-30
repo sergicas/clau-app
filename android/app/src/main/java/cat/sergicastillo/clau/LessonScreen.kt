@@ -145,7 +145,11 @@ fun LessonScreen(
         val keyboardHeight = if (compact) 178.dp else if (roomy) (maxHeight * 0.28f).coerceIn(180.dp, 240.dp) else 240.dp
         // El Fold tancat i dret: la partitura de dues mans va de dos en dos compassos, i hi ha poca alçada per a tot.
         val narrow = !side && maxWidth < 480.dp
-        val ui = LessonUi(lesson, runner, course, audio, progress, compact, roomy, side, narrow, keyboardHeight, onClose, onNext)
+        // Un mòbil petit i dret (360 × 640, per exemple): tot una mica més petit, perquè la partitura hi càpiga.
+        val small = !side && !roomy && maxHeight < 760.dp
+        // Un mòbil estret (360 d'ample): el pols i la velocitat, més petits, perquè «Normal» no es talli.
+        val slim = !side && maxWidth < 390.dp
+        val ui = LessonUi(lesson, runner, course, audio, progress, compact, roomy, side, narrow, small, slim, if (small) 200.dp else keyboardHeight, onClose, onNext)
         Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
           CompositionLocalProvider(LocalLevelTint provides Theme.level(course.levelOf(lesson))) {
@@ -175,6 +179,8 @@ private class LessonUi(
     val roomy: Boolean,
     val side: Boolean,
     val narrow: Boolean,
+    val small: Boolean,
+    val slim: Boolean,
     val keyboardHeight: Dp,
     val onClose: () -> Unit,
     val onNext: (Lesson) -> Unit,
@@ -348,10 +354,10 @@ private class LessonUi(
                 val score = stepScore
                 if (room != null && score != null && fitsAt(score, room) < least(score)) SideEffect { crowded = true }
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 22.dp).padding(top = 18.dp, bottom = 12.dp),
+                    Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = if (slim) 16.dp else 22.dp).padding(top = if (small) 10.dp else 18.dp, bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Column(Modifier.widthIn(max = if (roomy) 760.dp else 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(Modifier.widthIn(max = if (roomy) 760.dp else 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (small) 10.dp else 18.dp)) {
                         Box(Modifier.bringIntoViewRequester(top)) { StepHeading() }
                         (step as? Step.Look)?.symbol?.let { SymbolPicture(it) }
                         StepText(crowded)
@@ -375,7 +381,7 @@ private class LessonUi(
             ) {
                 Column(Modifier.widthIn(max = if (roomy) 760.dp else 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { StepStatus() }
             }
-            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(if (tight) 196.dp else if (crowded) 150.dp else if (roomy && stepScore != null) minOf(keyboardHeight, 196.dp) else keyboardHeight))
+            if (showsKeyboard) TouchKeyboard(Modifier.fillMaxWidth().height(if (tight) (if (small) 150.dp else 196.dp) else if (crowded) 150.dp else if (roomy && stepScore != null) minOf(keyboardHeight, 196.dp) else keyboardHeight))
             Footer()
         }
     }
@@ -516,7 +522,7 @@ private class LessonUi(
             // El personatge s'alegra amb cada tecla bona i fa «gairebé!» amb cada errada.
             val flash = runner.flash
             Guide(if (flash == null) GuideMood.IDLE else if (flash.good) GuideMood.HAPPY else GuideMood.ALMOST,
-                flash?.serial ?: 0, runner.count?.let { runner.countSerial }, if (compact) 26.dp else 32.dp)
+                flash?.serial ?: 0, runner.count?.let { runner.countSerial }, if (compact || small) 26.dp else 32.dp)
         }
     }
 
@@ -558,8 +564,8 @@ private class LessonUi(
     fun StepText(crowded: Boolean = false) {
         Text(
             Theme.musicText(step.text), fontFamily = Theme.serif, color = Theme.ink,
-            fontSize = if (compact && onScreen) 20.sp else if (tight) 19.sp else if (crowded) 21.sp else if (roomy) 24.sp else 22.sp,
-            lineHeight = if (compact && onScreen) 26.sp else if (tight) 25.sp else if (crowded) 28.sp else if (roomy) 32.sp else 30.sp,
+            fontSize = if (compact && onScreen) 20.sp else if (small) 18.sp else if (tight) 19.sp else if (crowded) 21.sp else if (roomy) 24.sp else 22.sp,
+            lineHeight = if (compact && onScreen) 26.sp else if (small) 23.sp else if (tight) 25.sp else if (crowded) 28.sp else if (roomy) 32.sp else 30.sp,
         )
     }
 
@@ -600,7 +606,7 @@ private class LessonUi(
             }
         }
         val beat = if (step is Step.Rhythm || step is Step.Listen) runner.rhythmBeat else null
-        val base = if (score.grand) (if (compact) 6.5f else if (side) 9f else if (roomy) 10.5f else 9f) else (if (compact) 9f else if (side) 13f else if (roomy) 15f else 13f)
+        val base = if (score.grand) (if (compact || small) 6.5f else if (side) 9f else if (roomy) 10.5f else 9f) else (if (compact) 9f else if (small) 10f else if (side) 13f else if (roomy) 15f else 13f)
         val spacing = if (room != null) fitSpacing(score, base, room) else base
         val rows = remember(score, compact, roomy, narrow) { List(StaffLayout(score, wideFor(score), narrow).rowCount) { BringIntoViewRequester() } }
         val row = scoreRow
@@ -831,8 +837,8 @@ private class LessonUi(
                         .background(if (chosen) Theme.ink else Theme.card, CircleShape)
                         .border(if (chosen) 0.dp else 1.dp, Theme.line, CircleShape)
                         .clickable(enabled = !busy) { runner.chooseSpeed(speed) }
-                        .padding(horizontal = if (compact) 8.dp else 11.dp, vertical = if (compact) 4.dp else 6.dp),
-                    fontSize = 15.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
+                        .padding(horizontal = if (compact || slim) 8.dp else 11.dp, vertical = if (compact || slim) 4.dp else 6.dp),
+                    fontSize = if (slim) 14.sp else 15.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
                     color = (if (chosen) Theme.card else Theme.ink).copy(alpha = if (busy) 0.5f else 1f),
                 )
             }
@@ -841,12 +847,12 @@ private class LessonUi(
 
     @Composable
     fun PulseDots() {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (slim) 7.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
             for (beat in 1..runner.meter) {
                 val on = runner.count == beat
                 val scale by animateFloatAsState(if (on) 1.25f else 1f, label = "pols")
                 Box(
-                    Modifier.size(if (compact) 16.dp else 22.dp).scale(scale)
+                    Modifier.size(if (compact || slim) 16.dp else 22.dp).scale(scale)
                         .background(if (on) (if (beat == 1) Theme.terra else Theme.brass) else Theme.line, CircleShape),
                 )
             }
@@ -939,8 +945,9 @@ private class LessonUi(
     @Composable
     fun Footer() {
         val content = @Composable { FooterButtons(side = false) }
-        Box(Modifier.fillMaxWidth().background(Theme.paper).padding(horizontal = 22.dp).padding(top = if (compact) 4.dp else 10.dp, bottom = if (compact) 6.dp else 14.dp), contentAlignment = Alignment.Center) {
-            if (compact || roomy) {
+        // Al mòbil petit, els botons van de costat, com quan el telèfon està de costat: hi queda més lloc per a la partitura.
+        Box(Modifier.fillMaxWidth().background(Theme.paper).padding(horizontal = if (slim) 16.dp else 22.dp).padding(top = if (compact || small) 4.dp else 10.dp, bottom = if (compact || small) 6.dp else 14.dp), contentAlignment = Alignment.Center) {
+            if (compact || roomy || small) {
                 Row(Modifier.widthIn(max = 900.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CompositionLocalProvider(LocalButtonFill provides Modifier.weight(1f)) { content() }
                 }

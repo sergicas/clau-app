@@ -377,5 +377,8 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
     2. Embolcalla l'app a `build/ipad-captures/ClauiPad.app` (`Wrapper/Clau.app` i l'enllaç `WrappedBundle`).
     3. Executa `python3 botigues/app-store/captures-ipad/fes.py`. Si l'hi copies a `build/ipad-captures/`, fes-lo anar des d'allà.
   Les opcions `-obre N`, `-pas N` i `-etapa N` només existeixen a la versió de proves (DEBUG). `-botiga` amaga el comptador i les lletres del teclat de l'ordinador.
-  - **Mòbils petits:** en un mòbil Android de 360 × 640 dp, la partitura no hi cap i els botons de velocitat es tallen («Norma»). Al Fold no passa. S'ha d'arreglar.
+  - **Mòbils petits (arreglat el 30-12):** la lliçó d'Android té dues formes més per als mòbils petits:
+    - `small`: dret i amb menys de 760 dp d'alt. El teclat és més baix, la lletra i la partitura són més petites, i els botons de sota van l'un al costat de l'altre.
+    - `slim`: menys de 390 dp d'ample. El pols i la velocitat són més petits, perquè «Normal» no es talli.
+  `PantallesTest.llicons` fa ara captures a dues mides més: `petit-dret` (360 × 640) i `mitja-dret` (360 × 720). Al Fold no canvia res.
     - L'APK del Fold i l'iPhone d'en Sergi: a l'iPhone hi ha la compilació de la botiga, i per tant els nivells 3, 4 i 5 hi surten tancats. Amb un compte de proves es poden desbloquejar sense pagar.

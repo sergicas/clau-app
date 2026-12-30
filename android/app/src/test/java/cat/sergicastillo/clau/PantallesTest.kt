@@ -34,6 +34,10 @@ class PantallesTest {
         "tancat-costat" to "w960dp-h411dp-land-xxhdpi",
         "obert-dret" to "w750dp-h790dp-port-xxhdpi",
         "obert-costat" to "w832dp-h710dp-land-xxhdpi",
+        // Un mòbil Android petit, com els que fa servir molta gent.
+        "petit-dret" to "w360dp-h640dp-port-xxhdpi",
+        // Un mòbil corrent de 360 × 780, sense les barres del sistema.
+        "mitja-dret" to "w360dp-h720dp-port-xxhdpi",
     )
 
     /** Les lliçons i els passos que es miren: un de cada mena. */
