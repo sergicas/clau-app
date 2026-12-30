@@ -336,8 +336,10 @@ enum KeyLetters {
     }
 
     /// Si val la pena ensenyar les lletres: al Mac, o amb un teclat connectat.
+    /// Les captures d'iPad per a la botiga, fetes al Mac («-botiga»), no les ensenyen.
     static var visible: Bool {
-        ProcessInfo.processInfo.isiOSAppOnMac || ProcessInfo.processInfo.isMacCatalystApp
+        (ProcessInfo.processInfo.isiOSAppOnMac || ProcessInfo.processInfo.isMacCatalystApp)
+            && !ProcessInfo.processInfo.arguments.contains("-botiga")
     }
 }
 

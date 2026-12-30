@@ -12,6 +12,8 @@ struct CourseView: View {
     @AppStorage(Instrument.storageKey) private var instrumentName = Instrument.screen.rawValue
     /// La llista ja ha baixat més enllà de l'índex: surt el botó per tornar-hi.
     @State private var belowIndex = false
+    /// Una etapa on s'ha de baixar en obrir (només a les captures).
+    @State private var pendingStage: Int?
 
     private var instrument: Instrument { Instrument(rawValue: instrumentName) ?? .screen }
 
@@ -39,6 +41,11 @@ struct CourseView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrolledPast(600, into: $belowIndex)
+            .task(id: pendingStage) {
+                guard let stage = pendingStage else { return }
+                try? await Task.sleep(for: .milliseconds(500))
+                scroller.scrollTo(stage, anchor: .top)
+            }
             // Un botó fix per tornar a l'índex des de qualsevol lloc de la llista.
             .overlay(alignment: .bottomTrailing) {
                 if belowIndex {
@@ -62,6 +69,19 @@ struct CourseView: View {
             }
         }
         .background(Theme.paper.ignoresSafeArea())
+        #if DEBUG
+        // Les captures d'iPad al Mac, sense proves automàtiques: «-obre 24» obre aquesta lliçó, i «-etapa 1» baixa fins
+        // al mapa d'aquesta etapa.
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            func value(_ name: String) -> Int? {
+                guard ClauApp.isTest, let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+                return Int(args[i + 1])
+            }
+            if let n = value("-obre"), let lesson = Course.allLessons.first(where: { $0.number == n }) { start(lesson) }
+            if let stage = value("-etapa") { pendingStage = stage }
+        }
+        #endif
         // Qui endolla un piano el vol tocar: es tria sol.
         .onChange(of: midi.connected) { _, on in
             if on { instrumentName = Instrument.real.rawValue }

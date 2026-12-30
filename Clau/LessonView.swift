@@ -74,6 +74,13 @@ struct LessonView: View {
                 listenForStars()
                 runner.begin(audio: audio, midi: midi)
             }
+            #if DEBUG
+            // Les captures d'iPad al Mac obren la lliçó directament en un pas: «-pas 4».
+            let args = ProcessInfo.processInfo.arguments
+            if ClauApp.isTest, let i = args.firstIndex(of: "-pas"), i + 1 < args.count, let n = Int(args[i + 1]) {
+                runner.go(to: n - 1)
+            }
+            #endif
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
