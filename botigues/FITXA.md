@@ -15,6 +15,7 @@ Els números entre parèntesis són el límit de caràcters de cada camp.
   llenguatge groller, amb compres dins l'app (s'ha de dir que sí), sense xat entre usuaris, sense ubicació. Hauria de sortir «Per a tothom» / PEGI 3.
 - **Política de privadesa:** `botigues/privadesa.html` (cal penjar-la en una adreça pública; vegeu `PUJAR.md`).
 - **Web d'assistència:** la mateixa adreça de la política de privadesa serveix.
+- **Correu de contacte:** info@sergicastillo.com (el de la política de privadesa i el de les fitxes).
 - **Copyright (App Store):** 2026 Sergi Castillo
 
 ## App Store
