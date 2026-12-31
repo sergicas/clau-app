@@ -13,8 +13,8 @@ Els números entre parèntesis són el límit de caràcters de cada camp.
 - **Edat (App Store):** 4+. Totes les respostes del qüestionari d'edat són «No» o «Cap».
 - **Classificació de contingut (Google Play):** qüestionari IARC: app d'educació, sense violència, sense
   llenguatge groller, amb compres dins l'app (s'ha de dir que sí), sense xat entre usuaris, sense ubicació. Hauria de sortir «Per a tothom» / PEGI 3.
-- **Política de privadesa:** `botigues/privadesa.html` (cal penjar-la en una adreça pública; vegeu `PUJAR.md`).
-- **Web d'assistència:** la mateixa adreça de la política de privadesa serveix.
+- **Política de privadesa:** https://sergicastillo.com/clau/privacitat (en català, castellà i anglès; còpia a `botigues/web/`).
+- **Web d'assistència (Support URL):** https://sergicastillo.com/clau
 - **Correu de contacte:** info@sergicastillo.com (el de la política de privadesa i el de les fitxes).
 - **Copyright (App Store):** 2026 Sergi Castillo
 

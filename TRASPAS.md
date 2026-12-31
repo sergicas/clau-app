@@ -370,6 +370,11 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
     - Algú amb l'iPhone ha de fer la compra de proves al sandbox i restaurar-la.
     - La build 3 es puja només quan Sabrina i en Sergi ho hagin verificat. Amb la versió 1.0 s'han d'enviar també els tres productes.
     - Android: hi ha una proposta a `COMPRES.md`. A Google Play no s'ha creat res, i l'APK del Fold continua amb els cinc nivells oberts.
+- Web de Clau (31-12, publicat amb el sí d'en Sergi):
+  - https://sergicastillo.com/clau és la pàgina d'assistència, amb captures, ajuda i contacte.
+  - https://sergicastillo.com/clau/privacitat és la política de privadesa, en català, castellà i anglès, amb el correu de contacte info@sergicastillo.com.
+  - Els fitxers són a `~/Projects/web-personal/deploy/clau/`, i n'hi ha una còpia a `botigues/web/`.
+  - Es publica des de `~/Projects/web-personal` amb `node ~/Projects/espurneta/node_modules/wrangler/bin/wrangler.js deploy` (Cloudflare). Abans, comprova que el web del Mac sigui igual que el publicat.
 - Captures de les botigues (2026-12-29):
   - **Google Play:** n'hi ha 5 a `botigues/google-play/captures/`, de 1233 × 2460 (Google Play no n'accepta de més allargades que 2 a 1). Les fa `PantallesTest.botiga`. També hi ha la imatge destacada de 1024 × 500 (`botigues/google-play/imatge-destacada.png`) i la icona de 512.
   - **App Store:** 5 captures fetes a l'iPhone de debò (1320 × 2868, la mida de 6,9 polzades) a `botigues/app-store/captures/`. Les fa `ClauUITests/Botiga`, amb `-botiga` perquè no hi surti el comptador de proves. L'app continua sent també per a iPad (`TARGETED_DEVICE_FAMILY 1,2`): en Sergi ho va decidir el 30-12 («No, també iPad»). Les captures d'iPad de 13 polzades (2064 × 2752) són a `botigues/app-store/captures-ipad/`. En Sergi no té iPad, i les proves d'interfície d'Apple no funcionen al Mac amb l'app d'iPad. Per això es fan al Mac amb l'app d'iPad oberta en una finestra (3:4), retallada i ampliada (es veuen una mica menys nítides). Les fa `fes.py`, que és a la mateixa carpeta:
