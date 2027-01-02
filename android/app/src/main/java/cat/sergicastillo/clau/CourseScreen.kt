@@ -1,5 +1,9 @@
 package cat.sergicastillo.clau
 
+import androidx.compose.ui.platform.testTag
+
+import androidx.compose.material.icons.filled.Lock
+
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.PathEffect
@@ -134,8 +138,12 @@ fun CourseScreen(
     onInstrument: (Instrument) -> Unit,
     midi: MidiInput,
     listState: LazyListState = rememberLazyListState(),
+    store: Store? = null,
     onOpen: (Lesson) -> Unit,
+    onPurchase: (PurchaseRequest) -> Unit = {},
 ) {
+    // Quins nivells estan oberts: l'1 i el 2 sempre; el 3, el 4 i el 5, si s'han comprat.
+    val unlocked: (Int) -> Boolean = { store?.isUnlocked(it) ?: true }
     val scope = rememberCoroutineScope()
     // On és cada etapa a la llista, per poder-hi baixar des de l'índex.
     val stageItem = remember(course) {
@@ -159,15 +167,16 @@ fun CourseScreen(
         ) {
             val width = Modifier.widthIn(max = 640.dp).fillMaxWidth()
             item { Column(width) { Title() } }
-            item { Column(width) { progress.next?.let { ContinueCard(it, progress.done.isEmpty(), Theme.level(course.levelOf(it))) { onOpen(it) } } } }
+            item { Column(width) { progress.next?.let { ContinueCard(it, progress.done.isEmpty(), Theme.level(course.levelOf(it)), locked = !unlocked(course.levelOf(it)), level = course.levelOf(it)) { onOpen(it) } } } }
             item { Column(width) { Index(course, progress) { stage -> scope.launch { listState.animateScrollToItem(stageItem[stage] ?: 0) } } } }
             item { Column(width) { InstrumentPicker(instrument, onInstrument, midi) } }
             for (level in course.levels) {
-                item { Column(width) { LevelHeader(level) } }
+                item { Column(width) { LevelHeader(level, locked = !unlocked(level.number), price = store?.prices?.get(level.number)) { onPurchase(PurchaseRequest.Level(level.number)) } } }
                 for (stage in course.stages.filter { level.contains(it.id) }) {
-                    item { Column(width) { StageSection(stage, progress, instrument, Theme.level(level.number), toIndex, onOpen) } }
+                    item { Column(width) { StageSection(stage, progress, instrument, Theme.level(level.number), toIndex, locked = !unlocked(level.number), levelNumber = level.number, onOpen) } }
                 }
             }
+            if (store != null) item { Column(width) { RestoreLink { onPurchase(PurchaseRequest.Restore) } } }
             item { Column(width) { PrivacyNote() } }
         }
         // Un botó fix per tornar a l'índex des de qualsevol lloc de la llista.
@@ -193,16 +202,17 @@ private fun Title() {
 }
 
 @Composable
-private fun ContinueCard(lesson: Lesson, first: Boolean, color: Color, onClick: () -> Unit) {
+private fun ContinueCard(lesson: Lesson, first: Boolean, color: Color, locked: Boolean = false, level: Int = 1, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).clickable(onClick = onClick).padding(20.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(color).clickable(onClick = onClick).padding(20.dp)
+            .testTag("continua"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text((if (first) "Comença" else "Continua").uppercase(), color = Theme.card.copy(alpha = 0.75f), fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 1.2.sp)
+            Text((if (locked) "Desbloqueja el nivell $level" else if (first) "Comença" else "Continua").uppercase(), color = Theme.card.copy(alpha = 0.75f), fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 1.2.sp)
             Text("${lesson.number}. ${lesson.title}", color = Theme.card, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 24.sp)
         }
-        Icon(Icons.Filled.PlayArrow, null, tint = Theme.card, modifier = Modifier.size(32.dp))
+        Icon(if (locked) Icons.Filled.Lock else Icons.Filled.PlayArrow, null, tint = Theme.card, modifier = Modifier.size(32.dp))
     }
 }
 
@@ -330,18 +340,33 @@ private fun Option(selected: Boolean, title: String, icon: androidx.compose.ui.g
 }
 
 @Composable
-private fun LevelHeader(level: Level) {
-    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        LevelIcon(level, 40)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Nivell ${level.number} · ${level.title}", fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, color = Theme.ink)
-            Text(level.summary, fontSize = 15.sp, color = Theme.soft)
+private fun LevelHeader(level: Level, locked: Boolean = false, price: String? = null, onUnlock: () -> Unit = {}) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LevelIcon(level, 40)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Nivell ${level.number} · ${level.title}", fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, color = Theme.ink)
+                Text(level.summary, fontSize = 15.sp, color = Theme.soft)
+            }
+        }
+        // Un nivell tancat: què costa i un botó per desbloquejar-lo (porta a la barrera per a adults).
+        if (locked) Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(levelColor(level).copy(alpha = 0.12f))
+                .border(1.5.dp, levelColor(level).copy(alpha = 0.5f), RoundedCornerShape(16.dp)).clickable(onClick = onUnlock)
+                .padding(16.dp).testTag("desbloqueja-nivell-${level.number}"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Filled.Lock, null, tint = levelColor(level), modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Desbloqueja el nivell ${level.number}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Theme.ink)
+                Text("Compra única" + (price?.let { ", $it" } ?: "") + ". Sense subscripció.", fontSize = 15.sp, color = Theme.soft)
+            }
         }
     }
 }
 
 @Composable
-private fun StageSection(stage: Stage, progress: LessonProgress, instrument: Instrument, color: Color, toIndex: () -> Unit, onOpen: (Lesson) -> Unit) {
+private fun StageSection(stage: Stage, progress: LessonProgress, instrument: Instrument, color: Color, toIndex: () -> Unit, locked: Boolean = false, levelNumber: Int = 1, onOpen: (Lesson) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -369,7 +394,7 @@ private fun StageSection(stage: Stage, progress: LessonProgress, instrument: Ins
                     index, stage.lessons.size,
                     walkedIn = index > 0 && progress.isDone(stage.lessons[index - 1]), walkedOut = done,
                 )
-                LessonRow(lesson, done, !done && next?.id == lesson.id, progress.total(lesson, instrument), color, road) { onOpen(lesson) }
+                LessonRow(lesson, done, !done && next?.id == lesson.id, progress.total(lesson, instrument), color, road, locked, levelNumber) { onOpen(lesson) }
             }
         }
     }
@@ -384,7 +409,7 @@ private fun mapStop(index: Int) = mapWiggle[index % mapWiggle.size]
 private const val MAP_STOP_Y = 32f
 
 @Composable
-private fun MapColumn(lesson: Lesson, done: Boolean, here: Boolean, color: Color, road: MapRoad, modifier: Modifier) {
+private fun MapColumn(lesson: Lesson, done: Boolean, here: Boolean, color: Color, road: MapRoad, modifier: Modifier, locked: Boolean = false) {
     val x = mapStop(road.index)
     Box(modifier) {
         Canvas(Modifier.matchParentSize()) {
@@ -414,6 +439,11 @@ private fun MapColumn(lesson: Lesson, done: Boolean, here: Boolean, color: Color
             contentAlignment = Alignment.Center,
         ) {
             when {
+                // Una lliçó d'un nivell tancat: un cadenat.
+                locked -> {
+                    Box(Modifier.fillMaxSize().background(Theme.paper, CircleShape).border(2.dp, Theme.ink.copy(alpha = 0.22f), CircleShape))
+                    Icon(Icons.Filled.Lock, null, tint = Theme.ink.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
+                }
                 here -> {
                     Box(Modifier.fillMaxSize().background(Theme.card, CircleShape).border(4.dp, color, CircleShape))
                     Guide(GuideMood.IDLE, size = 26.dp, modifier = Modifier.offset(y = (-1).dp))
@@ -438,16 +468,16 @@ private fun MapColumn(lesson: Lesson, done: Boolean, here: Boolean, color: Color
 }
 
 @Composable
-private fun LessonRow(lesson: Lesson, done: Boolean, here: Boolean, stars: Pair<Int, Int>, color: Color, road: MapRoad, onClick: () -> Unit) {
+private fun LessonRow(lesson: Lesson, done: Boolean, here: Boolean, stars: Pair<Int, Int>, color: Color, road: MapRoad, locked: Boolean = false, levelNumber: Int = 1, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(onClick = onClick).padding(end = 14.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Lliçó ${lesson.number}, ${lesson.title}" + (if (done) ", feta" else "") +
-                (if (here) ", et toca ara" else "") +
+                (if (here) ", et toca ara" else "") + (if (locked) ", cal desbloquejar el nivell $levelNumber" else "") +
                 ". Objectiu: ${lesson.goal} Esforç ${effortWord(lesson.effort)}, ${lesson.minutes} minuts" +
                 (if (stars.first > 0) ". ${stars.first} estrelles de ${stars.second}" else "") },
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        MapColumn(lesson, done, here, color, road, Modifier.width(82.dp).fillMaxHeight())
+        MapColumn(lesson, done, here, color, road, Modifier.width(82.dp).fillMaxHeight(), locked)
         Column(Modifier.weight(1f).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(lesson.title, fontFamily = Theme.serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = Theme.ink)
             Text(

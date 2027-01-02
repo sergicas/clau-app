@@ -115,6 +115,7 @@ fun LessonScreen(
     onClose: () -> Unit,
     onNext: (Lesson) -> Unit,
     onFinished: () -> Unit,
+    isUnlocked: (Lesson) -> Boolean = { true },
     /** Abans del primer pas, una pantalla amb l'objectiu i l'esforç. Les proves que obren un pas concret se la salten. */
     intro: Boolean = true,
 ) {
@@ -149,7 +150,7 @@ fun LessonScreen(
         val small = !side && !roomy && maxHeight < 760.dp
         // Un mòbil estret (360 d'ample): el pols i la velocitat, més petits, perquè «Normal» no es talli.
         val slim = !side && maxWidth < 390.dp
-        val ui = LessonUi(lesson, runner, course, audio, progress, compact, roomy, side, narrow, small, slim, if (small) 200.dp else keyboardHeight, onClose, onNext)
+        val ui = LessonUi(lesson, runner, course, audio, progress, compact, roomy, side, narrow, small, slim, if (small) 200.dp else keyboardHeight, onClose, onNext, isUnlocked)
         Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
           CompositionLocalProvider(LocalLevelTint provides Theme.level(course.levelOf(lesson))) {
@@ -184,6 +185,7 @@ private class LessonUi(
     val keyboardHeight: Dp,
     val onClose: () -> Unit,
     val onNext: (Lesson) -> Unit,
+    val isUnlocked: (Lesson) -> Boolean,
 ) {
     val onScreen get() = runner.instrument == Instrument.SCREEN
     val step get() = runner.step
@@ -1057,7 +1059,8 @@ private class LessonUi(
             val buttons = @Composable {
                 if (next != null) {
                     SecondaryButton("Torna al curs", false, onClick = onClose)
-                    PrimaryButton("Comença la següent", false) { onNext(next) }
+                    // Si la següent és d'un nivell tancat, el botó porta a la pantalla de compra.
+                    PrimaryButton(if (isUnlocked(next)) "Comença la següent" else "Desbloqueja el nivell ${course.levelOf(next)}", false) { onNext(next) }
                 } else {
                     PrimaryButton("Torna al curs", false, onClick = onClose)
                 }

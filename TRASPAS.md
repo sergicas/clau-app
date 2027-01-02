@@ -370,6 +370,7 @@ En Sergi la vol al Samsung Galaxy Z Fold 7, primer com a fitxer (APK) i sense Go
     - Algú amb l'iPhone ha de fer la compra de proves al sandbox i restaurar-la.
     - La build 3 es puja només quan Sabrina i en Sergi ho hagin verificat. Amb la versió 1.0 s'han d'enviar també els tres productes.
     - Android: hi ha una proposta a `COMPRES.md`. A Google Play no s'ha creat res, i l'APK del Fold continua amb els cinc nivells oberts.
+- **Compres a Android (2-1-2027):** fetes igual que a l'iPhone. Vegeu `botigues/COMPRES.md`. 21 proves d'Android, totes bé. L'AAB nou (versionCode 100, signat amb la clau de pujada) és a `android/app/build/outputs/bundle/release/`. No s'ha pujat res a Google Play ni s'hi ha creat cap producte.
 - **Build 3 pujada a App Store Connect (1-1-2027, amb el sí d'en Sergi: «Sí, puja l'app»).** És la 1.0 (3), amb les compres dels nivells 3, 4 i 5. S'ha arxivat de nou a partir del commit 562267d, i no conté cap opció de proves. S'ha pujat amb `xcodebuild -exportArchive` i `botigues/app-store-upload.plist`, i Apple ha respost «Upload succeeded».
   - **NO s'ha enviat a revisió.** Ho farà la Sabrina des d'App Store Connect, un cop hagi revisat els requisits:
     - les captures de revisió de cada compra;

@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 class MainActivity : ComponentActivity() {
     private val audio = AudioEngine()
     private lateinit var midi: MidiInput
+    private lateinit var store: Store
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         audio.permissionAnswered(granted)
@@ -40,6 +41,10 @@ class MainActivity : ComponentActivity() {
         // Les proves del mapa en demanen unes quantes de fetes («fetes»: quantes, des de la primera).
         if (test) course.allLessons.take(intent.getIntExtra("fetes", 0)).forEach { progress.complete(it) }
         midi = MidiInput(this)
+        // Les compres. A la versió de proves (DEBUG) amb «prova», tot és obert, tret que la prova digui «compres»
+        // (les proves de les compres). A la versió de debò, només Google Play obre els nivells 3, 4 i 5.
+        val allOpen = BuildConfig.DEBUG && test && !intent.getBooleanExtra("compres", false)
+        store = Store(this, everythingOpen = allOpen, offline = test)
         audio.silent = intent.getBooleanExtra("mut", false)
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -59,7 +64,16 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = lightColorScheme(primary = Theme.ink, background = Theme.paper, surface = Theme.card)) {
               androidx.compose.material3.ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = Theme.rounded)) {
                 var instrument by remember { mutableStateOf(Instrument.entries.firstOrNull { it.name == prefs.getString(INSTRUMENT, null) } ?: Instrument.SCREEN) }
-                var open by remember { mutableStateOf(startLesson) }
+                // Una lliçó d'un nivell tancat no s'obre: surt la pantalla de compra (amb la barrera per a adults).
+                var purchase by remember { mutableStateOf<PurchaseRequest?>(null) }
+                var open by remember { mutableStateOf(startLesson?.takeIf { store.isUnlocked(it, course) }) }
+                val openLesson: (Lesson) -> Unit = { lesson ->
+                    if (store.isUnlocked(lesson, course)) open = lesson
+                    else {
+                        open = null
+                        purchase = PurchaseRequest.Level(course.levelOf(lesson))
+                    }
+                }
                 val list = rememberLazyListState()
 
                 LaunchedEffect(Unit) { if (!test) midi.start() }
@@ -72,7 +86,13 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val lesson = open
-                if (lesson == null) {
+                val request = purchase
+                if (request != null) {
+                    PurchaseScreen(request, course, store) { purchase = null }
+                } else if (lesson != null && !store.isUnlocked(lesson, course)) {
+                    // Per si de cas: una lliçó tancada no es dibuixa mai.
+                    LaunchedEffect(lesson) { open = null }
+                } else if (lesson == null) {
                     CourseScreen(
                         course, progress, instrument,
                         onInstrument = {
@@ -80,7 +100,9 @@ class MainActivity : ComponentActivity() {
                             prefs.edit().putString(INSTRUMENT, it.name).apply()
                         },
                         midi = midi, listState = list,
-                        onOpen = { open = it },
+                        store = store,
+                        onOpen = openLesson,
+                        onPurchase = { purchase = it },
                     )
                 } else {
                     key(lesson.id) {
@@ -94,7 +116,8 @@ class MainActivity : ComponentActivity() {
                         LessonScreen(
                             lesson, runner, course, audio, midi, progress,
                             onClose = { open = null },
-                            onNext = { open = it },
+                            onNext = openLesson,
+                            isUnlocked = { store.isUnlocked(it, course) },
                             onFinished = { progress.complete(lesson) },
                             // Les proves obren la lliçó directament al pas que volen, sense l'inici (si no demanen «inici»).
                             intro = !(test && lesson == startLesson) || showIntro,
@@ -109,6 +132,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         audio.resume()
+        // En tornar a l'app, es torna a preguntar a Google Play (una compra pendent pot haver-se aprovat).
+        store.start()
+    }
+
+    override fun onDestroy() {
+        store.end()
+        super.onDestroy()
     }
 
     override fun onStop() {

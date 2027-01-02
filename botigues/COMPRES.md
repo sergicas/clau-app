@@ -96,23 +96,39 @@ Una per producte, de la pantalla de compra amb el preu, feta a l'iPhone de debò
 **Nota per a la revisió** (App Review Information → Notes). Afegir-la a la nota de `FITXA.md`:
 > Levels 1 and 2 are free. Levels 3, 4 and 5 are unlocked with one non-consumable in-app purchase each. Because the app is for children, a parental gate comes before any purchase or restore: it asks a multiplication written in Catalan words (for example, "Quant fa sis per vuit?" means "What is six times eight?"; type 48). To reach a purchase: scroll down to "Nivell 3" and tap "Desbloqueja el nivell 3", or tap any lesson with a lock. "Restaura les compres" is at the bottom of the course list.
 
-## Android (Google Play): proposta, pendent d'acordar
+## Android (Google Play): fet el 2-1-2027, amb el sí d'en Sergi
 
-**No s'ha creat cap producte a Google Play.** Proposta, perquè sigui igual que a l'iPhone:
-- Tres productes únics (no consumibles), amb els mateixos identificadors: `cat.sergicastillo.clau.level3`,
-  `…level4` i `…level5`. Google Play els accepta: minúscules, números i punts.
+En Sergi ho va acordar el 2-1-2027 («Sí, fes-les»): igual que a l'iPhone. **No s'ha creat cap producte a Google Play.** Els ha de crear qui porti Play Console, amb aquestes dades:
+- Tres productes únics (no consumibles): `cat.sergicastillo.clau.level3`, `cat.sergicastillo.clau.level4` i `cat.sergicastillo.clau.level5`.
 - Preu: 2,95 € a Espanya. Els altres països, convertits per Google.
-- Codi, quan s'acordi:
-  - Play Billing Library.
-  - Consultar els productes i comprar amb `launchBillingFlow`.
-  - **Reconèixer cada compra** (`acknowledgePurchase`). Si no es reconeix en 3 dies, Google la retorna.
-  - Comprovar la signatura de la compra amb la clau pública de l'app a Play Console.
-  - En obrir l'app, `queryPurchasesAsync`. Això fa també de «restaurar».
-  - La mateixa barrera per a adults i el mateix bloqueig de totes les entrades.
-- **Cal tancar també una porta que avui és oberta a l'Android:** les proves obren l'app amb `prova`, `llico` i
-  `fetes`, i a la compilació de la botiga això s'ha de desactivar (`BuildConfig.DEBUG`). Si no, una altra app podria
-  obrir directament una lliçó de pagament.
-- Fins que no s'acordi, l'APK del Fold continua amb els cinc nivells oberts.
+
+Què fa el codi (`android/.../Store.kt` i `PurchaseScreen.kt`):
+- Fa servir Google Play Billing 8.
+- En obrir l'app i cada vegada que s'hi torna, pregunta a Google Play quines compres hi ha (`queryPurchasesAsync`). Això també fa de «restaurar».
+- Google Play és qui mana. Si una compra es retorna, el nivell es torna a tancar. Les compres que ja se saben es desen a l'aparell, perquè sense connexió el nivell continuï obert.
+- Cada compra es confirma a Google Play (`acknowledgePurchase`). Si no es confirma en 3 dies, Google la retorna.
+- Les compres pendents (per exemple, les que ha d'aprovar un pare o una mare) no obren res fins que s'aproven.
+- Les entrades a les lliçons, com a l'iPhone:
+  - Totes passen per `MainActivity.openLesson`: la llista, «Continua», «Comença la següent» i obrir-la en engegar l'app.
+  - Una lliçó tancada no es dibuixa mai.
+  - Abans del preu, surt la mateixa barrera per a adults.
+- Tot obert només a la versió de proves (`BuildConfig.DEBUG`) amb `prova`. La prova `compres` el torna a tancar. A la versió de la botiga, `llico` no obre cap lliçó tancada, i `prova` i `fetes` no obren cap nivell.
+- **Pendent:** comprovar la signatura de cada compra amb la clau pública de l'app (Play Console → Monetització). Quan la tinguem, es posa al codi.
+
+Proves (`android/app/src/test/.../CompresTest.kt`, 7 proves, totes bé):
+- sense comprar, només són obertes les lliçons de l'1 a la 52;
+- la lliçó 53 demana la barrera;
+- una resposta dolenta no deixa passar;
+- la bona ensenya el nivell i el preu;
+- la 52 s'obre;
+- obrir la 53 en engegar l'app no entra;
+- amb 52 lliçons fetes, «Continua» diu «Desbloqueja el nivell 3» i porta a la barrera;
+- el nivell 4 té el botó per desbloquejar;
+- restaurar també passa per la barrera.
+
+Captures: `botigues/google-play/compres/`.
+
+**Al Fold (APK instal·lat a mà, no des de Google Play):** els nivells 3, 4 i 5 surten tancats, i no es poden comprar, perquè Google Play només ven a les apps que s'han instal·lat des de la botiga.
 
 ## Què queda
 
