@@ -6,6 +6,10 @@ La **versió 1.0 (build 3)** de Clau ja és a App Store Connect. Porta les tres 
 
 Tots els fitxers que esmento són al repositori: https://github.com/sergicas/clau-app/tree/main/botigues
 
+## 0. La build
+
+- [ ] A la versió 1.0, a «Compilació», tria la **build 3**, no la 2. La icona de l'app (el dinosaure amb auriculars) la posa App Store Connect a partir de la build triada. La build 3 porta la icona. Si encara no surt, és perquè Apple encara està processant la build 3: pot trigar una estona.
+
 ## 1. Les tres compres
 
 Els identificadors són aquests:
